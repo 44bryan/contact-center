@@ -1,21 +1,36 @@
 /* Theme engine. A theme sets a few seed colours; everything else is derived from them.
    Staff, AI, waiting and urgent keep the same colours in every theme (index.css), so their meaning never changes. */
 
-/* Seeds: Clinical Teal is the default. */
-:root,[data-theme="clinical"]{--ground:#F1F5F9;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#0F766E;--on-primary:#FFFFFF;--rail:#102A43;--rail-ink:#C3D0DE;--control:#7F8EA3;--focus:#2563EB;--seq:#1F4468;--mark-node:#2DD4BF}
-.dark,.dark[data-theme="clinical"],[data-theme="clinical"].dark{--ground:#0B1A2B;--surface:#12263A;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#3CC4B4;--on-primary:#08121C;--rail:#081421;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BFD6EA}
+/* Seeds. "clinical" is MICEI Signature, the default. */
+:root,[data-theme="clinical"]{--ground:#F0F6F6;--surface:#FFFFFF;--ink:#0F1F1E;--ink-2:#415554;--primary:#0F766E;--on-primary:#FFFFFF;--rail:#0F766E;--rail-ink:#ECFDF5;--control:#7587A0;--focus:#2563EB;--seq:#0F766E;--mark-node:#CCFBF1}
+.dark,.dark[data-theme="clinical"],[data-theme="clinical"].dark{--ground:#08191A;--surface:#10292A;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#2DD4BF;--on-primary:#08121C;--rail:#06302C;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
 
-[data-theme="blue"]{--ground:#EFF6FF;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#1D4ED8;--on-primary:#FFFFFF;--rail:#172554;--rail-ink:#C7D2FE;--control:#7587A8;--focus:#1D4ED8;--seq:#1E40AF;--mark-node:#38BDF8}
-[data-theme="blue"].dark{--ground:#0A1228;--surface:#131F3D;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#7CB0FF;--on-primary:#08121C;--rail:#070D1F;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BFD4FF}
+[data-theme="blue"]{--ground:#EFF4FF;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#2563EB;--on-primary:#FFFFFF;--rail:#172554;--rail-ink:#C7D2FE;--control:#7587A0;--focus:#2563EB;--seq:#172554;--mark-node:#60A5FA}
+[data-theme="blue"].dark{--ground:#0A1228;--surface:#131F3D;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#7CB0FF;--on-primary:#08121C;--rail:#070D1F;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
 
-[data-theme="midnight"]{--ground:#F0F4FA;--surface:#FFFFFF;--ink:#0B1120;--ink-2:#47556D;--primary:#0369A1;--on-primary:#FFFFFF;--rail:#0B1120;--rail-ink:#C3D0DE;--control:#7587A8;--focus:#0369A1;--seq:#075985;--mark-node:#38BDF8}
-[data-theme="midnight"].dark{--ground:#0B1120;--surface:#1E293B;--ink:#F1F5F9;--ink-2:#B6C4D3;--primary:#38BDF8;--on-primary:#0B1120;--rail:#070B16;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BAE6FD}
+[data-theme="ocean"]{--ground:#EEF7FA;--surface:#FFFFFF;--ink:#0B1E26;--ink-2:#415661;--primary:#0E7490;--on-primary:#FFFFFF;--rail:#083344;--rail-ink:#CFF0F8;--control:#7587A0;--focus:#2563EB;--seq:#083344;--mark-node:#22D3EE}
+[data-theme="ocean"].dark{--ground:#061A22;--surface:#0E2A35;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#38C6E0;--on-primary:#08121C;--rail:#041218;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
 
-[data-theme="indigo"]{--ground:#EEF2FF;--surface:#FFFFFF;--ink:#111033;--ink-2:#474569;--primary:#4338CA;--on-primary:#FFFFFF;--rail:#1E1B4B;--rail-ink:#C7D2FE;--control:#7E7CA6;--focus:#4338CA;--seq:#3730A3;--mark-node:#A5B4FC}
-[data-theme="indigo"].dark{--ground:#100F2A;--surface:#1B1942;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#A5B4FC;--on-primary:#08121C;--rail:#0B0A20;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#C7D2FE}
+[data-theme="emerald"]{--ground:#EFF7F3;--surface:#FFFFFF;--ink:#0C1F18;--ink-2:#42564E;--primary:#047857;--on-primary:#FFFFFF;--rail:#064E3B;--rail-ink:#D1FAE5;--control:#7587A0;--focus:#2563EB;--seq:#064E3B;--mark-node:#34D399}
+[data-theme="emerald"].dark{--ground:#071A13;--surface:#102A20;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#34D399;--on-primary:#08121C;--rail:#04120D;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
 
-[data-theme="graphite"]{--ground:#F4F4F5;--surface:#FFFFFF;--ink:#18181B;--ink-2:#52525B;--primary:#18181B;--on-primary:#FFFFFF;--rail:#27272A;--rail-ink:#D4D4D8;--control:#80808A;--focus:#0E7490;--seq:#27272A;--mark-node:#22D3EE}
-[data-theme="graphite"].dark{--ground:#0F0F11;--surface:#1C1C1F;--ink:#EEF2F7;--ink-2:#C2C7D0;--primary:#E4E4E7;--on-primary:#08121C;--rail:#09090B;--rail-ink:#D4D4D8;--control:#80808A;--focus:#FBBF24;--seq:#E4E4E7}
+[data-theme="indigo"]{--ground:#EEF2FF;--surface:#FFFFFF;--ink:#111033;--ink-2:#474569;--primary:#4F46E5;--on-primary:#FFFFFF;--rail:#312E81;--rail-ink:#C7D2FE;--control:#7587A0;--focus:#2563EB;--seq:#312E81;--mark-node:#A5B4FC}
+[data-theme="indigo"].dark{--ground:#100F2A;--surface:#1B1942;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#A5B4FC;--on-primary:#08121C;--rail:#0B0A20;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
+
+[data-theme="platinum"]{--ground:#F3F5F8;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#475569;--on-primary:#FFFFFF;--rail:#1E293B;--rail-ink:#D5DDE8;--control:#7587A0;--focus:#2563EB;--seq:#1E293B;--mark-node:#CBD5E1}
+[data-theme="platinum"].dark{--ground:#0E131B;--surface:#1A2230;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#CBD5E1;--on-primary:#08121C;--rail:#090D13;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
+
+[data-theme="midnight"]{--ground:#F0F4FA;--surface:#FFFFFF;--ink:#0B1120;--ink-2:#47556D;--primary:#0369A1;--on-primary:#FFFFFF;--rail:#0F172A;--rail-ink:#C3D0DE;--control:#7587A0;--focus:#2563EB;--seq:#0F172A;--mark-node:#38BDF8}
+[data-theme="midnight"].dark{--ground:#0B1120;--surface:#1E293B;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#38BDF8;--on-primary:#08121C;--rail:#070B16;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
+
+[data-theme="graphite"]{--ground:#F4F4F5;--surface:#FFFFFF;--ink:#18181B;--ink-2:#52525B;--primary:#5457CD;--on-primary:#FFFFFF;--rail:#18181B;--rail-ink:#D4D4D8;--control:#7587A0;--focus:#2563EB;--seq:#18181B;--mark-node:#818CF8}
+[data-theme="graphite"].dark{--ground:#0F0F11;--surface:#1C1C1F;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#A5ADFB;--on-primary:#08121C;--rail:#09090B;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
+
+[data-theme="champagne"]{--ground:#F7F5F1;--surface:#FFFFFF;--ink:#1F1B18;--ink-2:#57504A;--primary:#7C602D;--on-primary:#FFFFFF;--rail:#292524;--rail-ink:#E7DFD2;--control:#7587A0;--focus:#2563EB;--seq:#292524;--mark-node:#B08D57}
+[data-theme="champagne"].dark{--ground:#141110;--surface:#221E1B;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#D9B87C;--on-primary:#08121C;--rail:#0D0B0A;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
+
+[data-theme="amethyst"]{--ground:#F5F2FE;--surface:#FFFFFF;--ink:#1C1033;--ink-2:#4C4466;--primary:#6D28D9;--on-primary:#FFFFFF;--rail:#4C1D95;--rail-ink:#E4DBFE;--control:#7587A0;--focus:#2563EB;--seq:#4C1D95;--mark-node:#C4B5FD}
+[data-theme="amethyst"].dark{--ground:#130B26;--surface:#211640;--ink:#EEF2F7;--ink-2:#BCC8D6;--primary:#C4B5FD;--on-primary:#08121C;--rail:#0D0719;--rail-ink:#C3D0DE;--control:#7F93AF;--focus:#FBBF24;--seq:#CFE0F0}
 
 [data-theme="contrast"]{--ground:#FFFFFF;--surface:#FFFFFF;--ink:#000000;--ink-2:#1A1A1A;--primary:#003A8C;--on-primary:#FFFFFF;--rail:#000000;--rail-ink:#FFFFFF;--control:#000000;--focus:#B35C00;--seq:#002A66;--mark-node:#5EEAD4}
 [data-theme="contrast"].dark{--ground:#000000;--surface:#000000;--ink:#FFFFFF;--ink-2:#F2F2F2;--primary:#8FC2FF;--on-primary:#000000;--rail:#000000;--rail-ink:#FFFFFF;--control:#FFFFFF;--focus:#FFD60A;--seq:#CFE4FF}
@@ -39,4 +54,6 @@
   --h4:color-mix(in srgb,var(--seq) 72%,var(--surface));
   --h5:var(--seq);
 }
+/* The signature rail is a mid teal: the selected entry is darkened, not lightened, to keep its text readable. */
+[data-theme="clinical"]:not(.dark){--rail-active:color-mix(in srgb,#000000 24%,var(--rail))}
 [data-theme="contrast"]{--line:var(--ink);--ink-3:var(--ink-2);--grid:color-mix(in srgb,var(--ink) 32%,var(--surface));--lift:0 0 0 2px var(--ink)}

@@ -82,6 +82,27 @@ def counts(db: Session, kind: str, item_id: str) -> dict[str, int]:
         Delivery.kind == kind, Delivery.target_id == item_id).group_by(Delivery.status)).all())
 
 
+def apply_receipt(db: Session, external_id: str, status: str) -> None:
+    """A provider's later word on a bulk message. Receipts can repeat or arrive out of order."""
+    row = db.scalar(select(Delivery).where(Delivery.external_id == external_id))
+    if not row or status not in ("delivered", "read", "failed"):
+        return
+    if status == "failed":
+        if row.receipt:  # it arrived; a late failure report does not undo that
+            return
+        row.status, row.error = "failed", "Reported as failed by the provider"
+    elif row.receipt != "read":
+        row.receipt = status
+    db.flush()
+    item = db.get(WhatsAppBroadcast, row.target_id) if row.kind == "broadcast" else None
+    if item:
+        c = counts(db, row.kind, item.id)
+        item.sent_count, item.failed_count = c.get("sent", 0), c.get("failed", 0)
+        got = dict(db.execute(select(Delivery.receipt, func.count()).where(
+            Delivery.kind == row.kind, Delivery.target_id == item.id).group_by(Delivery.receipt)).all())
+        item.delivered_count, item.read_count = got.get("delivered", 0) + got.get("read", 0), got.get("read", 0)
+
+
 def unsubscribe_token(contact_id: str) -> str:
     return jwt.encode({"cid": contact_id, "use": "unsubscribe"}, get_settings().jwt_secret, algorithm="HS256")
 

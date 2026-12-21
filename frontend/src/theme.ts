@@ -1,10 +1,15 @@
-/** Theme preferences. Stored in this browser only; nothing is sent to the server. */
+/** Themes. A signed-in person's choice is saved with their account; this browser keeps a copy for the sign-in page. */
 export const THEMES = [
-  { id: "clinical", name: "Clinical Teal", note: "The default. Navy navigation with teal actions." },
-  { id: "blue", name: "Enterprise Blue", note: "A familiar corporate blue." },
-  { id: "midnight", name: "Midnight Command", note: "Deep navy for wall screens and night shifts." },
+  { id: "clinical", name: "MICEI Signature", note: "The default. Teal navigation and actions." },
+  { id: "blue", name: "Executive Blue", note: "A familiar corporate blue." },
+  { id: "ocean", name: "Ocean", note: "Deep sea blue with cyan." },
+  { id: "emerald", name: "Emerald", note: "Calm, natural green." },
   { id: "indigo", name: "Royal Indigo", note: "Indigo navigation and actions." },
-  { id: "graphite", name: "Executive Graphite", note: "Neutral greys that let the figures stand out." },
+  { id: "platinum", name: "Platinum", note: "Cool slate, very restrained." },
+  { id: "midnight", name: "Midnight", note: "Deep navy for wall screens and night shifts." },
+  { id: "graphite", name: "Graphite", note: "Neutral greys that let the figures stand out." },
+  { id: "champagne", name: "Champagne", note: "Warm charcoal with gold." },
+  { id: "amethyst", name: "Amethyst", note: "Purple navigation and actions." },
   { id: "contrast", name: "High Contrast", note: "Black borders and stronger text." },
 ] as const;
 export type ThemeId = (typeof THEMES)[number]["id"];

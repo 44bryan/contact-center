@@ -17,6 +17,7 @@ from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
 from app.services import sla
 from app.services.common import hub
+from app.services.outbound import apply_receipt
 
 router = APIRouter()
 webhook_router = APIRouter()
@@ -295,6 +296,8 @@ def _process_whatsapp(payload: dict) -> None:
             m = db.scalar(select(Message).where(Message.external_id == s.external_id))
             if m:
                 m.delivery_status = s.status
+            else:
+                apply_receipt(db, s.external_id, s.status)
         db.commit()
         for m in messages:
             text = m.text or f"[{m.type} message received — media handling is not enabled yet]"

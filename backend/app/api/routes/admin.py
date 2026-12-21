@@ -16,7 +16,7 @@ from app.db.models import (AIUsageRecord, Appointment, AuditLog, Conversation, D
 from app.db.session import get_db
 from app.services import conversation as svc
 from app.services.connectors import connector_status
-from app.services.common import SETTING_DEFAULTS, audit, get_setting, hub, set_setting
+from app.services.common import SETTING_DEFAULTS, THEME_IDS, audit, get_setting, hub, set_setting
 
 router = APIRouter()
 STARTED_AT = _time.time()
@@ -226,7 +226,7 @@ def cost_summary(days: int = Query(30, ge=1, le=366), _: User = Depends(require(
 
 # ---------------------------------------------------------------- settings / audit
 EDITABLE_SETTINGS = {"ai_limits", "routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
-                     "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent"}
+                     "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent", "default_theme"}
 
 
 class BudgetIn(BaseModel):
@@ -269,6 +269,9 @@ def update_setting(key: str, body: SettingIn, user: User = Depends(require("sett
     elif key == "default_language":
         if v not in ("en", "fr"):
             raise HTTPException(422, "default_language must be 'en' or 'fr'")
+    elif key == "default_theme":
+        if v not in ("", *THEME_IDS):
+            raise HTTPException(422, "Unknown theme")
     elif key == "complaint_sla_hours":
         if not isinstance(v, int) or not 1 <= v <= 720:
             raise HTTPException(422, "complaint_sla_hours must be between 1 and 720")

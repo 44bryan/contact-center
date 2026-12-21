@@ -18,6 +18,7 @@ SETTING_DEFAULTS: dict = {
     "ai_disabled_reason": "",
     "confidence_threshold": 0.5,
     "default_language": "en",
+    "default_theme": "",                # "" = each browser's own choice
     "emergency_message": {"en": "", "fr": ""},  # hospital-approved wording; empty = built-in default
     "emergency_patterns": [],           # empty = built-in defaults (pending clinical approval)
     "complaint_sla_hours": 72,
@@ -131,3 +132,8 @@ def notify(db: Session, user_id: str, kind: str, title: str, body: str = "",
                      link=link, entity_type=entity_type, entity_id=entity_id)
     db.add(n)
     return n
+
+
+# Must match frontend/src/theme.ts
+THEME_IDS = ("clinical", "blue", "ocean", "emerald", "indigo", "platinum", "midnight", "graphite", "champagne",
+             "amethyst", "contrast")

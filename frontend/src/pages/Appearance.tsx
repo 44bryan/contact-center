@@ -1,6 +1,8 @@
-/** Theme and light or dark mode. Saved in this browser. */
+/** Theme and light or dark mode, saved with the account. Administrators also set the hospital default. */
 import { Check, Monitor, Moon, Sun } from "lucide-react";
-import { Panel, Tabs } from "../components/ui";
+import { useMutation } from "@tanstack/react-query";
+import { Field, Panel, Select, Tabs } from "../components/ui";
+import { api } from "../lib/api";
 import { Mark } from "../components/brand";
 import { useApp } from "../lib/app";
 import { Mode, THEMES } from "../theme";
@@ -8,7 +10,8 @@ import { Mode, THEMES } from "../theme";
 const MODES: [Mode, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "Same as this device"]];
 
 export function Appearance() {
-  const { t, theme, setTheme, mode, setMode, dark } = useApp();
+  const { t, theme, setTheme, mode, setMode, dark, can, user, refresh } = useApp();
+  const save = useMutation({ mutationFn: (value: string) => api("/settings/default_theme", { method: "PUT", body: { value } }), onSuccess: () => refresh() });
   const Icon = mode === "system" ? Monitor : dark ? Moon : Sun;
   return (
     <>
@@ -33,6 +36,15 @@ export function Appearance() {
           ))}
         </div>
       </Panel>
+      {can("settings.manage") && (
+        <Panel title="Hospital default" sub="Used by everyone who has not chosen a theme of their own.">
+          <Field label="Default theme">
+            <Select value={user?.default_theme ?? ""} disabled={save.isPending} onChange={(e) => save.mutate(e.target.value)}
+              opts={[["", "No hospital default"], ...THEMES.map((x) => [x.id, x.name] as [string, string])]} />
+          </Field>
+          {save.isError && <p role="alert" className="small mut">{t("The default was not saved. Try again.")}</p>}
+        </Panel>
+      )}
     </>
   );
 }

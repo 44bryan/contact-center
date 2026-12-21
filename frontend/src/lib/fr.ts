@@ -1,5 +1,51 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Wall display|Écran mural
+Contact centre now|Le centre de contact en ce moment
+Full screen|Plein écran
+Back to the application|Retour à l’application
+The figures could not be refreshed. The last figures are shown.|Les chiffres n’ont pas pu être actualisés. Les derniers chiffres sont affichés.
+Right now|En ce moment
+Patients waiting|Patients en attente
+Longest wait|Attente la plus longue
+Staff available|Personnel disponible
+Closed now|Fermé actuellement
+Waiting by channel|Attente par canal
+Nobody is waiting.|Personne n’attend.
+Replies within target, today|Réponses dans l’objectif, aujourd’hui
+No target was measured today.|Aucun objectif mesuré aujourd’hui.
+Messages received today, by hour|Messages reçus aujourd’hui, par heure
+Messages received today by hour|Messages reçus aujourd’hui par heure
+Alerts|Alertes
+Attention|Attention
+For information|Pour information
+{n} urgent or high-priority escalations are waiting|{n} escalades urgentes ou prioritaires attendent
+{n} patients have waited over 15 minutes|{n} patients attendent depuis plus de 15 minutes
+{n} conversations are past their reply target|{n} conversations ont dépassé leur objectif de réponse
+The AI assistant is switched off; staff only|L’assistant IA est désactivé ; personnel uniquement
+The contact centre is closed; no staff are expected|Le centre de contact est fermé ; aucun personnel n’est attendu
+Nothing needs attention.|Rien ne demande d’attention.
+Counts only. No patient names or messages are shown on this screen.|Chiffres uniquement. Aucun nom de patient ni message n’apparaît sur cet écran.
+MICEI Signature|MICEI Signature
+The default. Teal navigation and actions.|Thème par défaut. Navigation et actions sarcelle.
+Executive Blue|Bleu direction
+Ocean|Océan
+Deep sea blue with cyan.|Bleu profond et cyan.
+Emerald|Émeraude
+Calm, natural green.|Un vert calme et naturel.
+Platinum|Platine
+Cool slate, very restrained.|Ardoise froide, très sobre.
+Midnight|Minuit
+Graphite|Graphite
+Champagne|Champagne
+Warm charcoal with gold.|Anthracite chaud et or.
+Amethyst|Améthyste
+Purple navigation and actions.|Navigation et actions violettes.
+Hospital default|Réglage de l’hôpital
+Used by everyone who has not chosen a theme of their own.|Utilisé par toute personne qui n’a pas choisi son propre thème.
+Default theme|Thème par défaut
+No hospital default|Aucun réglage de l’hôpital
+The default was not saved. Try again.|Le réglage n’a pas été enregistré. Réessayez.
 Added an email template|Modèle d’e-mail ajouté
 Changed an email template|Modèle d’e-mail modifié
 Retried a campaign|Campagne relancée

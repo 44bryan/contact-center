@@ -67,6 +67,8 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)  # encrypted, see core/crypto.py
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    theme: Mapped[str] = mapped_column(String(20), default="", server_default="")  # "" = hospital default
+    color_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")  # light|dark|system
     created_at: Mapped[datetime] = created()
     role: Mapped[Role] = relationship(lazy="joined")
 
@@ -827,6 +829,7 @@ class Delivery(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     error: Mapped[str] = mapped_column(String(300), default="")
     external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    receipt: Mapped[str] = mapped_column(String(12), default="", server_default="")  # ""|delivered|read
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = created()
     contact: Mapped["Contact"] = relationship()

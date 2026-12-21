@@ -1,5 +1,12 @@
 # Implementation status · 21 December 2026
 
+## Master directive pass, 21 December 2026 (branch `feature/master-directive`)
+
+Ten themes (and High Contrast) with saved personal choice and a hospital default; wall display; morning briefing;
+delivery receipts reach broadcast figures. Run `alembic upgrade head` (now 0010). Details, the full matrix of what is
+still missing and the test results: [docs/MASTER_DIRECTIVE_MATRIX.md](docs/MASTER_DIRECTIVE_MATRIX.md).
+Backend 212 passed; every browser suite passed. Still not production ready (see docs/READINESS_REPORT.md).
+
 ## Stabilisation, 21 December 2026
 
 Current state, test results and open items: [docs/READINESS_REPORT.md](docs/READINESS_REPORT.md). Backend 208 passed;

@@ -14,6 +14,7 @@ import { useApp } from "./lib/app";
 
 /* ── Lazy page chunks ── */
 const Appearance         = lazy(() => import("./pages/Appearance").then(m => ({ default: m.Appearance })));
+const Wallboard         = lazy(() => import("./pages/Wallboard").then(m => ({ default: m.Wallboard })));
 const CommandCentre      = lazy(() => import("./pages/Command").then(m => ({ default: m.CommandCentre })));
 const Agents             = lazy(() => import("./pages/AI").then(m => ({ default: m.Agents })));
 const Governance         = lazy(() => import("./pages/AI").then(m => ({ default: m.Governance })));
@@ -317,7 +318,8 @@ function Login() {
 }
 
 function Root() {
-  const { user, loading } = useApp();
+  const { user, loading, can } = useApp(); const here = useLocation();
+  if (user && here.pathname === "/wallboard" && can("sla.supervise", "dashboard.view")) return <Suspense fallback={null}><Wallboard /></Suspense>;
   if (loading) return <div className="boot" role="status"><Mark /> MICEI Connect AI</div>;
   return <>{user ? <Shell /> : <Login />}<Overlays /></>;
 }

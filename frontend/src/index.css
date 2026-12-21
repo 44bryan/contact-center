@@ -304,3 +304,23 @@ th{background:var(--sunken)}
 .composer>.row:last-child{flex-wrap:wrap}
 
 .richmail p{margin:0 0 8px}.richmail ul{margin:0 0 8px;padding-left:20px;list-style:disc}.richmail a{color:var(--brand);text-decoration:underline}.richmail{overflow-wrap:anywhere}
+
+/* Wall display: large, high contrast, readable across a room. Always dark, in the chosen theme's colours. */
+.wall{min-height:100dvh;background:var(--rail);color:var(--ink);padding:28px 40px;display:flex;flex-direction:column;gap:24px;font-size:20px}
+.wall .btn{font-size:16px}
+.wall-head{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.wall-title{display:block;font-size:30px;line-height:36px}.wall-sub{display:block;color:var(--ink-2);font-size:18px}
+.wall-clock{text-align:right}.wall-clock time{display:block;font-size:52px;line-height:56px;font-weight:650;font-variant-numeric:tabular-nums}.wall-clock span{color:var(--ink-2);font-size:18px}
+.wall-tools{display:flex;gap:8px;flex-direction:column}
+.wall-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.wall-kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 26px;display:flex;flex-direction:column;gap:6px}
+.wall-kpis span{color:var(--ink-2);font-size:20px}.wall-kpis b{font-size:84px;line-height:88px;font-weight:650;font-variant-numeric:tabular-nums}.wall-kpis b small{font-size:30px;color:var(--ink-2);font-weight:500}.wall-kpis em{font-style:normal;color:var(--ink-2);font-size:18px}
+.wall-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}.wall-grid>*{grid-column:span 3}
+.wall-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 26px;min-width:0}.wall-card.wide{grid-column:span 4}.wall-grid>.wall-card:last-child{grid-column:span 2}
+.wall-card h2{font-size:20px;margin:0 0 14px;color:var(--ink-2);font-weight:600}
+.wall-big{display:block;font-size:84px;line-height:88px;font-weight:650}
+.wall-meter{height:16px;border-radius:8px;background:var(--sunken);overflow:hidden;margin-top:14px;border:1px solid var(--line)}.wall-meter i{display:block;height:100%;background:var(--primary)}
+.wall-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}.wall-list li{display:flex;gap:12px;align-items:flex-start;font-size:20px}.wall-list svg{flex:none;margin-top:2px}
+.wall-alert{display:flex;gap:10px;align-items:center;font-size:20px;margin:0}
+.wall-foot{color:var(--ink-2);font-size:15px;margin:0}
+@media (max-width:1100px){.wall{padding:20px}.wall-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wall-grid>*,.wall-card.wide,.wall-grid>.wall-card:last-child{grid-column:span 6}.wall-kpis b{font-size:56px;line-height:60px}}

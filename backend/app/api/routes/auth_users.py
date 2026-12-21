@@ -13,7 +13,7 @@ from app.db.models import Department, Role, User
 from app.db.session import get_db
 from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
 from app.core.crypto import decrypt_field, encrypt_field, is_encrypted
-from app.services.common import audit
+from app.services.common import THEME_IDS, audit, get_setting
 
 
 def _mfa_plaintext(user: User) -> str:
@@ -86,10 +86,31 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(current_user)):
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = get_settings()
     return {**user_out(user), "app_mode": s.app_mode, "hospital_name": s.hospital_name,
-            "whatsapp_live": s.whatsapp_live_enabled}
+            "whatsapp_live": s.whatsapp_live_enabled, "theme": user.theme, "color_mode": user.color_mode,
+            "default_theme": get_setting(db, "default_theme")}
+
+
+class AppearanceIn(BaseModel):
+    theme: str | None = Field(default=None, max_length=20)
+    color_mode: str | None = Field(default=None, max_length=10)
+
+
+@router.put("/auth/me/appearance")
+def set_appearance(body: AppearanceIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The signed-in person's own look. An empty value goes back to the hospital default."""
+    if body.theme is not None:
+        if body.theme not in ("", *THEME_IDS):
+            raise HTTPException(422, "Unknown theme")
+        user.theme = body.theme
+    if body.color_mode is not None:
+        if body.color_mode not in ("", "light", "dark", "system"):
+            raise HTTPException(422, "Unknown light or dark choice")
+        user.color_mode = body.color_mode
+    db.commit()
+    return {"theme": user.theme, "color_mode": user.color_mode}
 
 
 class CodeIn(BaseModel):

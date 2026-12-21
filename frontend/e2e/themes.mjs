@@ -4,11 +4,11 @@ import { launch, open, go, settle, slug } from './app.mjs';
 import fs from 'fs';
 const axeSrc = fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const PAGES = ['/', '/command', '/inbox', '/tickets', '/appointments', '/sentiment', '/costs', '/users', '/health', '/appearance', '/ai/playground', '/campaigns'];
-const themes = ['clinical', 'blue', 'midnight', 'indigo', 'graphite', 'contrast'], dir = 'e2e/shots/themes';
+const themes = ['clinical', 'blue', 'ocean', 'emerald', 'indigo', 'platinum', 'midnight', 'graphite', 'champagne', 'amethyst', 'contrast'], dir = 'e2e/shots/themes';
 fs.mkdirSync(dir, { recursive: true });
 const b = await launch(); let views = 0; const bad = [];
 for (const dark of [false, true]) {
-  await Promise.all(themes.map(async (theme) => {
+  for (const theme of themes) await (async () => {
     const p = await open(b, { dark });
     await p.evaluate(([t, d]) => { localStorage.setItem('micei_theme', t); localStorage.setItem('micei_mode', d ? 'dark' : 'light'); }, [theme, dark]);
     await p.reload(); await settle(p); await p.evaluate(axeSrc);
@@ -30,7 +30,7 @@ for (const dark of [false, true]) {
       await p.screenshot({ path: `${dir}/${slug(r)}-${k}.jpg`, type: 'jpeg', quality: 70 });
     }
     await p.context().close();
-  }));
+  })();
 }
 await b.close();
 console.log('views', views, 'problems', bad.length); for (const x of bad.slice(0, 50)) console.log(x);

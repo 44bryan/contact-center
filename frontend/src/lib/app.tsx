@@ -2,11 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { setLocale } from "./format";
-import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark, ThemeId } from "../theme";
+import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark, ThemeId, THEMES } from "../theme";
 
 export type User = {
   id: string; email: string; full_name: string; role: string; permissions: string[]; availability: string; mfa_enabled: boolean;
   app_mode: "demo" | "sandbox" | "production"; hospital_name: string; whatsapp_live: boolean;
+  theme: string; color_mode: string; default_theme: string;
 };
 
 type Lang = "en" | "fr";
@@ -48,8 +49,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [startFr] = useState(lang === "fr"); // wait for French only at the start, never while someone is working
   const [dict, setDict] = useState<Dict | null>(null);
   const [live, setLive] = useState(false);
-  const [theme, setThemeState] = useState(storedTheme);
-  const [mode, setModeState] = useState(storedMode);
+  const [localTheme, setThemeState] = useState(storedTheme);
+  const [localMode, setModeState] = useState(storedMode);
+  // Own saved choice first, then the hospital default, then what this browser last used.
+  const theme = THEMES.find((x) => x.id === (user?.theme || user?.default_theme))?.id ?? localTheme;
+  const mode = (user?.color_mode as Mode) || localMode;
+  const saveLook = useCallback((look: { theme?: ThemeId; color_mode?: Mode }) => {
+    setUser((u) => u && { ...u, ...look });
+    if (getToken()) api("/auth/me/appearance", { method: "PUT", body: look }).catch(() => { /* kept in this browser only */ });
+  }, []);
   const [system, setSystem] = useState(systemDark);
   const dark = mode === "dark" || (mode === "system" && system);
 
@@ -120,10 +128,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     t: (s, v) => translate(shown === "fr" ? dict : null, s, v),
     setLang: (l) => { setLangState(l); store("micei_lang", l); },
     theme, mode,
-    setTheme: (v) => { setThemeState(v); remember("micei_theme", v); },
-    setMode: (v) => { setModeState(v); remember("micei_mode", v); },
-    toggleDark: () => { const v: Mode = dark ? "light" : "dark"; setModeState(v); remember("micei_mode", v); },
-  }), [user, loading, live, lang, shown, dict, dark, theme, mode, refresh, logout]);
+    setTheme: (v) => { setThemeState(v); remember("micei_theme", v); saveLook({ theme: v }); },
+    setMode: (v) => { setModeState(v); remember("micei_mode", v); saveLook({ color_mode: v }); },
+    toggleDark: () => { const v: Mode = dark ? "light" : "dark"; setModeState(v); remember("micei_mode", v); saveLook({ color_mode: v }); },
+  }), [user, loading, live, lang, shown, dict, dark, theme, mode, refresh, logout, saveLook]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

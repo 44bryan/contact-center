@@ -54,6 +54,7 @@ export function CommandCentre() {
     <>
       <PageHead left={<p className="small">{t(live ? "Updating as messages arrive." : "Updating every 15 seconds.")} {!!openQ.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(openQ.dataUpdatedAt)) })} {total > 200 && t("Figures cover the 200 most recent open conversations.")}</p>}>
         <Select fit label="Channel" opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} value={channel} onChange={(e) => setChannel(e.target.value)} />
+        {can("sla.supervise", "dashboard.view") && <Button onClick={() => go("/wallboard")}>Wall display</Button>}
         {see && <Button kind="primary" onClick={() => go("/inbox?view=waiting")}>Open the inbox</Button>}
       </PageHead>
       {see && <Kpis q={openQ} items={[
