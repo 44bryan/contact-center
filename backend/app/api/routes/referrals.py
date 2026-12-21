@@ -90,7 +90,7 @@ def create_referral(body: ReferralIn, user: User = Depends(require("appointments
     get_or_404(db, Contact, body.contact_id)
     if body.department_id:
         get_or_404(db, Department, body.department_id)
-    r = Referral(ref=new_ref("REF"), **body.model_dump())
+    r = Referral(ref=new_ref("REF"), created_by=user.id, **body.model_dump())
     db.add(r)
     db.flush()
     audit(db, user, "referral.create", "referral", r.id, {"ref": r.ref, "referrer": r.referrer_name})

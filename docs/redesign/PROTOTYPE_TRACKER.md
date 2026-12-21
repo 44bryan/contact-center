@@ -1,48 +1,48 @@
 # Prototype completion tracker
 
-Updated 21 December 2026. 37 of 37 screens are built. The React application has not been changed.
+Updated 21 December 2026. 37 of 37 screens are built. The design was approved and is now in the React application: see [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 Run it: `python docs/redesign/prototype/serve.py`, then open http://127.0.0.1:4173/ (prototype) or http://127.0.0.1:4173/review.html (every page on one screen). All data is invented.
 
 | # | Route | Page | Module | Computer, tablet, phone | Light and dark | English and French | Loading, error, offline, no permission | Empty state | React implementation |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | `/` | Overview | `overview.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 2 | `/inbox` | Inbox | `inbox.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 3 | `/calls` | Calls | `work.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 4 | `/tickets` | Tickets | `work.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 5 | `/notifications` | Notifications | `work.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 6 | `/contacts` | Contacts | `patients.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 7 | `/appointments` | Appointments | `patients.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 8 | `/feedback` | Feedback | `patients.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 9 | `/referrals` | Referrals | `patients.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 10 | `/outreach` | Outreach | `patients.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 11 | `/campaigns` | Campaigns | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 12 | `/newsletters/email` | Newsletters | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 13 | `/newsletters/whatsapp` | WhatsApp | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 14 | `/webchat` | Web Chat | `marketing.js` | Yes | Yes | Yes | Yes | Always has content | Not started |
-| 15 | `/ai/agents` | AI Agents | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 16 | `/knowledge` | Knowledge Base | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 17 | `/automation` | Automation | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 18 | `/workflows` | Workflows | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 19 | `/ai/playground` | Playground | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 20 | `/ai/providers` | Providers | `ai.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 21 | `/ai/governance` | Governance | `ai.js` | Yes | Yes | Yes | Yes | Always has content | Not started |
-| 22 | `/reports` | Reports | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 23 | `/costs` | Costs | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 24 | `/sentiment` | Sentiment | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 25 | `/workforce` | Workforce | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 26 | `/qa` | QA | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 27 | `/bi-assistant` | BI Assistant | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 28 | `/services` | Services & Pricing | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 29 | `/sla` | SLA Policies | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 30 | `/users` | Users & Roles | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 31 | `/integrations` | Integrations | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Not started |
-| 32 | `/audit` | Audit Logs | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 33 | `/health` | System Health | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 34 | `/backups` | Backups | `admin.js` | Yes | Yes | Yes | Yes | Yes | Not started |
-| 35 | `/settings` | Settings | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Not started |
-| 36 | `/account` | My Account | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Not started |
-| 37 | `/login` | Sign in, with code step | `admin.js` | Yes | Yes | Yes | Yes | Not applicable | Not started |
+| 1 | `/` | Overview | `overview.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 2 | `/inbox` | Inbox | `inbox.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 3 | `/calls` | Calls | `work.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 4 | `/tickets` | Tickets | `work.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 5 | `/notifications` | Notifications | `work.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 6 | `/contacts` | Contacts | `patients.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 7 | `/appointments` | Appointments | `patients.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 8 | `/feedback` | Feedback | `patients.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 9 | `/referrals` | Referrals | `patients.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 10 | `/outreach` | Outreach | `patients.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 11 | `/campaigns` | Campaigns | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 12 | `/newsletters/email` | Newsletters | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 13 | `/newsletters/whatsapp` | WhatsApp | `marketing.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 14 | `/webchat` | Web Chat | `marketing.js` | Yes | Yes | Yes | Yes | Always has content | Done |
+| 15 | `/ai/agents` | AI Agents | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 16 | `/knowledge` | Knowledge Base | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 17 | `/automation` | Automation | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 18 | `/workflows` | Workflows | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 19 | `/ai/playground` | Playground | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 20 | `/ai/providers` | Providers | `ai.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 21 | `/ai/governance` | Governance | `ai.js` | Yes | Yes | Yes | Yes | Always has content | Done |
+| 22 | `/reports` | Reports | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 23 | `/costs` | Costs | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 24 | `/sentiment` | Sentiment | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 25 | `/workforce` | Workforce | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 26 | `/qa` | QA | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 27 | `/bi-assistant` | BI Assistant | `analytics.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 28 | `/services` | Services & Pricing | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 29 | `/sla` | SLA Policies | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 30 | `/users` | Users & Roles | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 31 | `/integrations` | Integrations | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Done |
+| 32 | `/audit` | Audit Logs | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 33 | `/health` | System Health | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 34 | `/backups` | Backups | `admin.js` | Yes | Yes | Yes | Yes | Yes | Done |
+| 35 | `/settings` | Settings | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Done |
+| 36 | `/account` | My Account | `admin.js` | Yes | Yes | Yes | Yes | Always has content | Done |
+| 37 | `/login` | Sign in, with code step | `admin.js` | Yes | Yes | Yes | Yes | Not applicable | Done |
 
 The call simulator and the patient-message simulator are inside `/calls` and `/inbox`, as in the current app.
 

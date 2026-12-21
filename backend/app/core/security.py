@@ -64,27 +64,34 @@ PERMISSIONS = [
     "costs.view", "users.manage", "audit.view", "settings.manage", "health.view",
     "campaigns.view", "campaigns.manage", "referrals.view", "referrals.manage",
     "qa.view", "qa.manage", "workflows.manage", "reports.view", "reports.export",
+    # Quality evaluations. `qa.manage` is the older name for everything below except approval.
+    "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.approve", "qa.delete", "qa.export",
+    "sla.supervise",  # receives alerts about late replies and reads the results
 ]
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
+
+_QA_STAFF = ["qa.view", "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.export"]
 
 DEFAULT_ROLES: dict[str, list[str]] = {
     "Super Administrator": ["*"],
     "IT Administrator": _VIEW_ALL + ["users.manage", "settings.manage", "ai.manage", "ai.playground"],
     "AI Administrator": ["dashboard.view", "ai.view", "ai.manage", "ai.playground", "governance.manage", "knowledge.view",
-                         "conversations.view", "costs.view", "health.view"],
+                         "conversations.view", "costs.view", "health.view", "qa.view"],
     "Contact Centre Manager": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
-                               "ai.view", "ai.playground", "governance.manage", "costs.view"],
+                               "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.delete", "qa.approve",
+                               "sla.supervise"],
     "Contact Centre Supervisor": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
-                                  "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view"],
+                                  "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
+                                  *_QA_STAFF, "sla.supervise"],
     "Contact Centre Agent": ["conversations.view", "conversations.reply", "contacts.view", "tickets.view", "tickets.manage",
-                             "appointments.view", "appointments.manage", "services.view", "knowledge.view"],
+                             "appointments.view", "appointments.manage", "services.view", "knowledge.view", "qa.view_own"],
     "Knowledge Base Manager": ["knowledge.view", "knowledge.manage", "ai.playground", "services.view"],
     "Knowledge Base Approver": ["knowledge.view", "knowledge.approve", "services.view", "pricing.approve"],
     "Appointment Officer": ["appointments.view", "appointments.manage", "contacts.view", "services.view"],
     "Department Manager": ["dashboard.view", "appointments.view", "tickets.view", "tickets.manage", "services.view", "knowledge.view"],
-    "Quality Assurance Officer": ["dashboard.view", "conversations.view", "tickets.view", "ai.view", "ai.playground", "knowledge.view"],
+    "Quality Assurance Officer": ["dashboard.view", "conversations.view", "tickets.view", "ai.view", "ai.playground", "knowledge.view", *_QA_STAFF, "qa.delete"],
     "Finance Manager": ["dashboard.view", "costs.view", "services.view", "services.manage", "pricing.approve"],
     "Auditor": _VIEW_ALL,
     "Read-only Executive": ["dashboard.view", "costs.view"],

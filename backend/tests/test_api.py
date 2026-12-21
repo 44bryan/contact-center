@@ -32,6 +32,12 @@ from app.main import app  # noqa: E402
 API = "/api/v1"
 
 
+@pytest.fixture(autouse=True)
+def fresh_login_limit():
+    from app.api.routes.auth_users import _login_limiter
+    _login_limiter._events.clear()
+
+
 @pytest.fixture(scope="module")
 def client():
     with TestClient(app) as c:
@@ -360,3 +366,27 @@ def test_budget_is_validated_together(client, admin):
     assert client.put(url, headers=admin, json=invalid).status_code == 422
     saved = client.get(f"{API}/settings", headers=admin).json()["values"]
     assert all(saved[k] == v for k, v in body.items())
+
+
+def test_create_referral_then_list(client, admin):
+    contact = client.get(f"{API}/contacts?limit=1", headers=admin).json()["items"][0]["id"]
+    r = client.post(f"{API}/referrals", headers=admin, json={"contact_id": contact, "referrer_name": "Dr Test", "referrer_type": "physician", "reason": "Test"})
+    assert r.status_code in (200, 201), r.text
+    items = client.get(f"{API}/referrals", headers=admin)
+    assert items.status_code == 200 and r.json()["id"] in [x["id"] for x in items.json()["items"]]
+
+
+def test_create_campaign_newsletter_and_event(client, admin):
+    from datetime import datetime, timedelta
+    day = (datetime.now() + timedelta(days=9)).strftime("%Y-%m-%dT00:00:00")
+    for url, body, prefix in [
+        ("campaigns", {"name": "Test", "campaign_type": "one_time", "channel": "sms"}, "CMP-"),
+        ("newsletters", {"name": "Test", "subject_en": "Test"}, "NWS-"),
+        ("outreach/events", {"name": "Test", "event_type": "screening", "location": "Yaounde", "start_date": day, "end_date": day}, "OUT-"),
+    ]:
+        r = client.post(f"{API}/{url}", headers=admin, json=body)
+        assert r.status_code in (200, 201), f"{url}: {r.text}"
+        listed = client.get(f"{API}/{url}", headers=admin)
+        assert listed.status_code == 200
+        row = next(x for x in listed.json()["items"] if x["id"] == r.json()["id"])
+        assert row["ref"].startswith(prefix)

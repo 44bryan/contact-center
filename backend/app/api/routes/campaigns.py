@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -144,6 +144,12 @@ class CampaignUpdate(BaseModel):
 
 class ScheduleIn(BaseModel):
     schedule_at: datetime
+
+    @field_validator("schedule_at")
+    @classmethod
+    def as_utc(cls, v: datetime) -> datetime:
+        """Times are stored as UTC without a zone. A time that carries a zone could not be compared before."""
+        return v.astimezone(timezone.utc).replace(tzinfo=None) if v.tzinfo else v
 
 
 @router.get("/campaigns")
@@ -389,12 +395,12 @@ def list_whatsapp_templates(_: User = Depends(require("dashboard.view", "setting
 @router.post("/whatsapp/templates/sync")
 def sync_whatsapp_templates(user: User = Depends(require("settings.manage")),
                             db: Session = Depends(get_db)):
-    """Trigger a template sync from Meta Business API. Requires WHATSAPP_TOKEN to be configured."""
+    """Trigger a template sync from Meta Business API. Not built yet: it needs the WhatsApp Business account."""
     log.info("WhatsApp template sync requested by %s — Meta credentials required", user.email)
     audit(db, user, "whatsapp.template_sync", "whatsapp_template", "", {"note": "sync requires Meta credentials"})
     db.commit()
-    return {"ok": False, "message": "Template sync requires WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID environment variables. "
-            "Configure these in your .env file and ensure the Meta Business API is accessible."}
+    return {"ok": False, "message": "Copying templates from Meta is not available yet. It needs a WhatsApp Business account "
+            "and the settings WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID."}
 
 
 @router.get("/whatsapp/broadcasts")
@@ -594,13 +600,16 @@ def update_event(event_id: str, body: EventUpdate,
     if e.status == "cancelled":
         raise HTTPException(409, "Cancelled events cannot be modified")
     updates = body.model_dump(exclude_none=True)
+    for key in ("start_date", "end_date"):  # the columns hold a date without a time
+        if key in updates:
+            updates[key] = updates[key].date()
     sd = updates.get("start_date", e.start_date)
     ed = updates.get("end_date", e.end_date)
     if sd and ed and ed < sd:
         raise HTTPException(422, "End date must be after start date")
     for field, val in updates.items():
         setattr(e, field, val)
-    audit(db, user, "outreach.update", "outreach_event", e.id, updates)
+    audit(db, user, "outreach.update", "outreach_event", e.id, body.model_dump(exclude_none=True, mode="json"))
     db.commit()
     db.refresh(e)
     return event_out(e)

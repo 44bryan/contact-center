@@ -14,7 +14,7 @@ from app.core.automation import SlidingWindowLimiter
 from app.core.config import get_settings
 from app.core.reports import PERIODS, REPORT_COLUMNS, BackupError, aggregate, to_csv, to_pdf, to_xlsx
 from app.core.security import utcnow
-from app.db.models import AutomationRun, BackupRecord, CallRecord, Contact, Conversation, ConversationTag, Message, Notification, QAScorecard, SavedReply, SLAPolicy, SurveyResponse, User, WorkflowDefinition, WorkflowRun, uid
+from app.db.models import AutomationRun, BackupRecord, CallRecord, Contact, Conversation, ConversationTag, Message, Notification, SavedReply, SurveyResponse, User, WorkflowDefinition, WorkflowRun, uid
 from app.db.session import get_db
 from app.services import automation as auto
 from app.services import conversation as svc
@@ -53,9 +53,6 @@ def mark_notification_read(notification_id: str, user: User = Depends(require("c
 
 @router.post("/notifications/read-all")
 def mark_all_read(user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
-    db.execute(
-        select(Notification).where(Notification.user_id == user.id, Notification.is_read.is_(False))
-    )
     for n in db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.is_read.is_(False))).all():
         n.is_read = True
     db.commit()
@@ -65,7 +62,7 @@ def mark_all_read(user: User = Depends(require("conversations.view")), db: Sessi
 # ---------------------------------------------------------------- automation
 @router.get("/automation")
 def automation(_: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    runs = db.scalars(select(AutomationRun).order_by(AutomationRun.created_at.desc()).limit(100)).all()
+    runs = db.scalars(select(AutomationRun).where(AutomationRun.kind.not_like("sla_%")).order_by(AutomationRun.created_at.desc()).limit(100)).all()
     s = get_settings()
     return {"settings": get_setting(db, "automation"), "scheduler_in_process": s.run_scheduler,
             "whatsapp_live": s.whatsapp_live_enabled,
@@ -365,245 +362,6 @@ def use_saved_reply(reply_id: str, user: User = Depends(require("conversations.r
     return {"ok": True, "usage_count": r.usage_count}
 
 
-# ---------------------------------------------------------------- SLA policies
-def sla_policy_out(p: SLAPolicy) -> dict:
-    return {"id": p.id, "name": p.name, "description": p.description,
-            "department_id": p.department_id, "priority": p.priority,
-            "first_response_target_min": p.first_response_minutes,
-            "resolution_target_min": p.resolution_minutes,
-            "business_hours_only": p.business_hours_only,
-            "business_start": p.business_start, "business_end": p.business_end,
-            "is_active": p.is_active,
-            "created_at": p.created_at.isoformat()}
-
-
-class SLAPolicyIn(BaseModel):
-    name: str = Field(min_length=1, max_length=160)
-    description: str = Field(default="", max_length=400)
-    department_id: str | None = None
-    priority: str = Field(default="normal", pattern="^(low|normal|high|urgent)$")
-    first_response_minutes: int = Field(default=30, ge=1, le=43200)
-    resolution_minutes: int = Field(default=1440, ge=1, le=43200)
-    business_hours_only: bool = True
-    is_active: bool = True
-
-
-@router.get("/sla/policies")
-def list_sla_policies(user: User = Depends(require("conversations.reply")),
-                      db: Session = Depends(get_db)):
-    rows = db.scalars(select(SLAPolicy).order_by(SLAPolicy.priority, SLAPolicy.name)).all()
-    return {"items": [sla_policy_out(p) for p in rows]}
-
-
-@router.post("/sla/policies")
-def create_sla_policy(body: SLAPolicyIn, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    p = SLAPolicy(**body.model_dump())
-    db.add(p)
-    db.commit()
-    db.refresh(p)
-    return sla_policy_out(p)
-
-
-@router.put("/sla/policies/{policy_id}")
-def update_sla_policy(policy_id: str, body: SLAPolicyIn,
-                      user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    p = get_or_404(db, SLAPolicy, policy_id)
-    for k, v in body.model_dump().items():
-        setattr(p, k, v)
-    db.commit()
-    db.refresh(p)
-    return sla_policy_out(p)
-
-
-@router.delete("/sla/policies/{policy_id}")
-def delete_sla_policy(policy_id: str, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    p = get_or_404(db, SLAPolicy, policy_id)
-    db.delete(p)
-    db.commit()
-    return {"ok": True}
-
-
-@router.get("/sla/status/{conversation_id}")
-def sla_status(conversation_id: str, user: User = Depends(require("conversations.reply")),
-               db: Session = Depends(get_db)):
-    conv = get_or_404(db, Conversation, conversation_id)
-    # Find matching policy: prefer exact department+priority, then department-only, then priority-only, then catch-all
-    policy = None
-    candidates = db.scalars(select(SLAPolicy).where(SLAPolicy.is_active.is_(True))).all()
-    best_score = -1
-    for c in candidates:
-        score = 0
-        dept_match = c.department_id is None or c.department_id == conv.department_id
-        prio_match = c.priority == conv.priority
-        if not dept_match:
-            continue
-        if c.department_id == conv.department_id and conv.department_id is not None:
-            score += 2
-        if prio_match:
-            score += 1
-        if score > best_score:
-            best_score, policy = score, c
-
-    if not policy:
-        raise HTTPException(404, "No matching SLA policy found for this conversation")
-
-    now = utcnow()
-    elapsed_min = (now - conv.created_at).total_seconds() / 60.0
-
-    # Find first agent/ai response
-    first_response = db.scalar(
-        select(Message).where(
-            Message.conversation_id == conv.id,
-            Message.direction == "out",
-            Message.sender_type.in_(("agent", "ai")),
-        ).order_by(Message.created_at.asc())
-    )
-    first_response_at = first_response.created_at if first_response else None
-    first_response_elapsed_min = (
-        (first_response_at - conv.created_at).total_seconds() / 60.0
-        if first_response_at else elapsed_min
-    )
-
-    is_resolved = conv.status in ("resolved", "closed")
-    resolution_elapsed_min = (
-        (conv.resolved_at - conv.created_at).total_seconds() / 60.0
-        if is_resolved and conv.resolved_at else elapsed_min
-    )
-
-    def _status(elapsed: float, target: int, is_done: bool) -> str:
-        if elapsed > target:
-            return "breached"
-        if elapsed > target * 0.8:
-            return "warning"
-        return "ok"
-
-    fr_target = policy.first_response_target_min
-    res_target = policy.resolution_target_min
-
-    return {
-        "policy_name": policy.name,
-        "first_response_target_min": fr_target,
-        "resolution_target_min": res_target,
-        "first_response_elapsed_min": round(first_response_elapsed_min, 1),
-        "resolution_elapsed_min": round(resolution_elapsed_min, 1),
-        "first_response_status": _status(first_response_elapsed_min, fr_target, first_response_at is not None),
-        "resolution_status": _status(resolution_elapsed_min, res_target, is_resolved),
-        "first_response_at": first_response_at.isoformat() if first_response_at else None,
-        "is_resolved": is_resolved,
-    }
-
-
-# ---------------------------------------------------------------- QA Scorecards
-def scorecard_out(s: QAScorecard) -> dict:
-    return {"id": s.id, "conversation_id": s.conversation_id, "call_id": s.call_id,
-            "agent_id": s.agent_id, "reviewer_id": s.reviewer_id,
-            "scores": s.scores, "overall_score": s.overall_score, "max_score": s.max_score,
-            "coaching_notes": s.coaching_notes, "status": s.status, "ai_assisted": s.ai_assisted,
-            "created_at": s.created_at.isoformat(), "updated_at": s.updated_at.isoformat()}
-
-
-class ScorecardIn(BaseModel):
-    conversation_id: str | None = None
-    call_id: str | None = None
-    agent_id: str
-    scores: dict = Field(default_factory=dict)
-    coaching_notes: str = Field(default="", max_length=2000)
-
-
-@router.get("/qa/scorecards")
-def list_scorecards(agent_id: str | None = None, status: str | None = None,
-                    page: Page = Depends(),
-                    user: User = Depends(require("conversations.view")),
-                    db: Session = Depends(get_db)):
-    stmt = select(QAScorecard).order_by(QAScorecard.created_at.desc())
-    if agent_id:
-        stmt = stmt.where(QAScorecard.agent_id == agent_id)
-    if status:
-        stmt = stmt.where(QAScorecard.status == status)
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.offset(page.offset).limit(page.limit)).all()
-    return {"total": total, "items": [scorecard_out(s) for s in rows]}
-
-
-@router.post("/qa/scorecards")
-def create_scorecard(body: ScorecardIn, user: User = Depends(require("conversations.view")),
-                     db: Session = Depends(get_db)):
-    dimensions = ["professionalism", "accuracy", "communication", "empathy",
-                  "timeliness", "privacy", "escalation", "resolution", "language"]
-    scores = {k: body.scores.get(k, 0) for k in dimensions}
-    overall = sum(scores.values())
-    s = QAScorecard(
-        conversation_id=body.conversation_id, call_id=body.call_id,
-        agent_id=body.agent_id, reviewer_id=user.id,
-        scores=scores, overall_score=overall, max_score=len(dimensions) * 5,
-        coaching_notes=body.coaching_notes, status="submitted",
-    )
-    db.add(s)
-    db.commit()
-    db.refresh(s)
-    audit(db, user, "qa.create", "qa_scorecard", s.id, {"agent_id": s.agent_id, "overall_score": overall})
-    return scorecard_out(s)
-
-
-@router.get("/qa/scorecards/{scorecard_id}")
-def get_scorecard(scorecard_id: str, user: User = Depends(require("conversations.view")),
-                  db: Session = Depends(get_db)):
-    return scorecard_out(get_or_404(db, QAScorecard, scorecard_id))
-
-
-@router.put("/qa/scorecards/{scorecard_id}")
-def update_scorecard(scorecard_id: str, body: ScorecardIn,
-                     user: User = Depends(require("conversations.view")),
-                     db: Session = Depends(get_db)):
-    s = get_or_404(db, QAScorecard, scorecard_id)
-    dimensions = ["professionalism", "accuracy", "communication", "empathy",
-                  "timeliness", "privacy", "escalation", "resolution", "language"]
-    scores = {k: body.scores.get(k, 0) for k in dimensions}
-    s.scores = scores
-    s.overall_score = sum(scores.values())
-    s.coaching_notes = body.coaching_notes
-    db.commit()
-    db.refresh(s)
-    return scorecard_out(s)
-
-
-@router.get("/qa/summary")
-def qa_summary(days: int = Query(30, ge=1, le=366),
-               user: User = Depends(require("conversations.view")),
-               db: Session = Depends(get_db)):
-    since = utcnow() - timedelta(days=days)
-    rows = db.scalars(
-        select(QAScorecard).where(QAScorecard.created_at >= since)
-    ).all()
-    if not rows:
-        return {"total_evaluations": 0, "avg_score": 0, "avg_pct": 0,
-                "by_dimension": {}, "by_agent": []}
-    total = len(rows)
-    avg_score = sum(r.overall_score for r in rows) / total
-    avg_pct = avg_score / (rows[0].max_score or 45) * 100
-
-    dimensions = ["professionalism", "accuracy", "communication", "empathy",
-                  "timeliness", "privacy", "escalation", "resolution", "language"]
-    by_dim = {}
-    for d in dimensions:
-        vals = [r.scores.get(d, 0) for r in rows if isinstance(r.scores, dict)]
-        by_dim[d] = round(sum(vals) / len(vals), 2) if vals else 0
-
-    agents: dict[str, list] = {}
-    for r in rows:
-        agents.setdefault(r.agent_id, []).append(r.overall_score)
-    by_agent = [{"agent_id": aid, "evaluations": len(scores),
-                 "avg_score": round(sum(scores) / len(scores), 1)}
-                for aid, scores in agents.items()]
-    by_agent.sort(key=lambda x: x["avg_score"], reverse=True)
-
-    return {"total_evaluations": total, "avg_score": round(avg_score, 1),
-            "avg_pct": round(avg_pct, 1), "by_dimension": by_dim, "by_agent": by_agent}
-
-
 # ---------------------------------------------------------------- Workflow Builder
 def workflow_out(w: WorkflowDefinition) -> dict:
     return {"id": w.id, "name": w.name, "description": w.description,
@@ -648,9 +406,9 @@ def create_workflow(body: WorkflowIn, user: User = Depends(require("settings.man
                     db: Session = Depends(get_db)):
     w = WorkflowDefinition(**body.model_dump(), created_by=user.id)
     db.add(w)
-    db.commit()
-    db.refresh(w)
+    db.flush()
     audit(db, user, "workflow.create", "workflow", w.id, {"name": w.name})
+    db.commit()
     return workflow_out(w)
 
 
@@ -668,6 +426,7 @@ def update_workflow(workflow_id: str, body: WorkflowIn,
     for k, v in body.model_dump().items():
         setattr(w, k, v)
     w.version += 1
+    audit(db, user, "workflow.update", "workflow", w.id, {"version": w.version})
     db.commit()
     db.refresh(w)
     return workflow_out(w)
@@ -680,8 +439,8 @@ def publish_workflow(workflow_id: str, user: User = Depends(require("settings.ma
     if w.status not in ("draft", "paused"):
         raise HTTPException(400, f"Cannot publish a workflow in '{w.status}' state")
     w.status = "published"
-    db.commit()
     audit(db, user, "workflow.publish", "workflow", w.id, {})
+    db.commit()
     return workflow_out(w)
 
 
@@ -692,6 +451,7 @@ def pause_workflow(workflow_id: str, user: User = Depends(require("settings.mana
     if w.status != "published":
         raise HTTPException(400, "Only published workflows can be paused")
     w.status = "paused"
+    audit(db, user, "workflow.pause", "workflow", w.id, {})
     db.commit()
     return workflow_out(w)
 
@@ -701,6 +461,7 @@ def archive_workflow(workflow_id: str, user: User = Depends(require("settings.ma
                      db: Session = Depends(get_db)):
     w = get_or_404(db, WorkflowDefinition, workflow_id)
     w.status = "archived"
+    audit(db, user, "workflow.archive", "workflow", w.id, {})
     db.commit()
     return workflow_out(w)
 
@@ -733,9 +494,9 @@ def trigger_workflow_run(workflow_id: str, user: User = Depends(require("setting
     run.completed_at = utcnow()
     run.execution_log = [{"step": "start", "ts": utcnow().isoformat()},
                          {"step": "complete", "ts": utcnow().isoformat(), "note": "Simulated execution"}]
+    db.flush()
+    audit(db, user, "workflow.run", "workflow_run", run.id, {"workflow_id": w.id, "simulated": True})
     db.commit()
-    db.refresh(run)
-    audit(db, user, "workflow.run", "workflow_run", run.id, {"workflow_id": w.id})
     return workflow_run_out(run)
 
 

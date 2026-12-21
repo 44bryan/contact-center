@@ -6,9 +6,11 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.security import has_permission
 from app.db.models import AppSetting, AuditLog, Notification, User
 
 SETTING_DEFAULTS: dict = {
@@ -97,6 +99,17 @@ class EventHub:
 
 
 hub = EventHub()
+
+
+def staff_with(db: Session, permission: str, department_id: str | None = None) -> list[str]:
+    """Active staff whose role has this permission. People from another department are left out.
+
+    Super Administrators can do everything, so they are only used when nobody else has the permission.
+    """
+    users = [u for u in db.scalars(select(User).where(User.is_active.is_(True))).all()
+             if not (department_id and u.department_id and u.department_id != department_id)]
+    named = [u.id for u in users if permission in (u.role.permissions or [])]
+    return named or [u.id for u in users if has_permission(u.role.permissions or [], permission)]
 
 
 def notify(db: Session, user_id: str, kind: str, title: str, body: str = "",

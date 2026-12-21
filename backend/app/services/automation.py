@@ -87,15 +87,24 @@ def notify_ticket_status(db: Session, ticket: Ticket) -> str | None:
 _stop = threading.Event()
 
 
+def run_all(db: Session) -> None:
+    """Every periodic job. One failure does not stop the others."""
+    from app.services.sla import run_sla
+    for name, job in (("automation", run_automation), ("reply targets", run_sla)):
+        try:
+            result = job(db)
+            if any(v for k, v in result.items() if k != "enabled"):
+                log.info("%s: %s", name, result)
+        except Exception:  # noqa: BLE001 - the loop must survive any single failure
+            db.rollback()
+            log.exception("%s failed", name)
+
+
 def _loop(interval: int) -> None:
     while not _stop.wait(interval):
         db = SessionLocal()
         try:
-            result = run_automation(db)
-            if result["reminders"] or result["skipped"]:
-                log.info("automation run: %s", result)
-        except Exception:  # noqa: BLE001 - the loop must survive any single failure
-            log.exception("automation run failed")
+            run_all(db)
         finally:
             db.close()
 

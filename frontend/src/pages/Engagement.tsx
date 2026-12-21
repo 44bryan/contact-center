@@ -1,350 +1,145 @@
-/**
- * Referral management, Workforce management, QA Scorecards, Workflow Builder, Integrations
- */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+/** Referrals, workforce, workflows and integrations. */
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRightLeft, Bot, Briefcase, Check, DatabaseBackup, FileText, GitBranch, Globe, History, Link2, ListChecks, LucideIcon, Mail, MessageCircle, Minus, Pause, Phone, Play, Plus, Smartphone, Zap } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorText, Field, Input, PageHeader, QueryState, Select, Stat, Table, Textarea } from "../components/ui";
-import { api, fmtUtc } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { ContactPicker, deptName, patientName, useDepartments } from "../components/records";
+import { ask, Badge, Button, Dialog, failed, Field, FormDrawer, Input, Kpis, LinkButton, Note, PageHead, Pager, Panel, QueryState, Select, Status, Table, Tabs, Textarea, toast, Values } from "../components/ui";
+import { api } from "../lib/api";
 import { useApp } from "../lib/app";
+import { date, num, pct, utc, when, words } from "../lib/format";
 
-// ------------------------------------------------------------------ Referrals
-const REF_STATUSES = ["received","contacted","booked","completed","lost"] as const;
-const REF_TYPES = ["physician","partner","self","other"] as const;
+const DM: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+
+/* ---------- Referrals ---------- */
+const STAGES = ["received", "contacted", "booked", "completed", "lost"];
+const NEXT: Record<string, [string, string]> = { received: ["contacted", "Mark as contacted"], contacted: ["booked", "Mark as booked"], booked: ["completed", "Mark as completed"] };
+const FROM: [string, string][] = [["physician", "Doctor"], ["partner", "Partner"], ["self", "The patient"], ["other", "Other"]];
+/** The referral API returns only the contact ID, so read the names from the patient directory. */
+function usePatients(ids: string[]) {
+  const { t, can } = useApp(); const see = can("contacts.view");
+  const all = useQuery({ queryKey: ["contacts", "names"], queryFn: () => api("/contacts?limit=200"), enabled: see && ids.length > 0, staleTime: 60000 });
+  const names = new Map<string, string>((all.data?.items ?? []).map((c: any) => [c.id, patientName(c)]));
+  const rest = [...new Set(ids)].filter((id) => all.data && !names.has(id)).slice(0, 60);
+  useQueries({ queries: rest.map((id) => ({ queryKey: ["contact", id], queryFn: () => api(`/contacts/${id}`), staleTime: 60000 })) }).forEach((q, i) => { const c = q.data as any; if (c) names.set(rest[i], patientName(c)); });
+  return (id: string) => names.get(id) ?? `${t("Patient")} ${id.slice(-4)}`;
+}
 export function Referrals() {
-  const qc = useQueryClient();
-  const [status, setStatus] = useState("");
-  const q = useQuery({ queryKey: ["referrals", status], queryFn: () => api(`/referrals?limit=50${status ? `&status=${status}` : ""}`) });
-  const stats = useQuery({ queryKey: ["referral-stats"], queryFn: () => api("/referrals/stats") });
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ contact_id: "", referrer_name: "", referrer_type: "physician", referrer_organization: "", referrer_phone: "", referrer_email: "", reason: "", department_id: "" });
-  const create = useMutation({
-    mutationFn: () => api("/referrals", { body: form }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["referrals"] }); qc.invalidateQueries({ queryKey: ["referral-stats"] }); setShowCreate(false); },
-  });
-  const updateStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => api(`/referrals/${id}/status`, { method: "PUT", body: { status } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["referrals"] }); qc.invalidateQueries({ queryKey: ["referral-stats"] }); },
-  });
-  const s = stats.data;
+  const { t, can, lang } = useApp(); const qc = useQueryClient(); const man = can("appointments.manage"); const deps = useDepartments();
+  const [view, setView] = useState<"board" | "list">("board"); const [form, setForm] = useState(false); const [page, setPage] = useState(0);
+  const q = useQuery({ queryKey: ["referrals", page], queryFn: () => api(`/referrals?limit=200&offset=${page * 200}`) });
+  const stats = useQuery({ queryKey: ["referrals", "stats"], queryFn: () => api("/referrals/stats") });
+  const done = () => qc.invalidateQueries({ queryKey: ["referrals"] });
+  const list: any[] = q.data?.items ?? [], s = stats.data, name = usePatients(list.map((r) => r.contact_id));
+  const move = useMutation({ mutationFn: (x: { id: string; status: string }) => api(`/referrals/${x.id}/status`, { method: "PUT", body: { status: x.status } }), onSuccess: () => toast("Referral updated"), onError: failed, onSettled: done });
+  const add = useMutation({ mutationFn: (v: Values) => api("/referrals", { body: { contact_id: v.contact, referrer_name: v.by.trim(), referrer_type: v.type, referrer_organization: v.org.trim(), referrer_phone: v.phone.trim(), referrer_email: v.email.trim(), department_id: v.dep || null, reason: v.why.trim() } }), onSuccess: () => { toast("Referral added"); setForm(false); }, onSettled: done });
+  const lose = async (r: any) => { if (await ask({ title: "Mark this referral as lost?", text: "Use this when the patient cannot be reached or chose another hospital.", yes: "Mark as lost", danger: true })) move.mutate({ id: r.id, status: "lost" }); };
+  const next = (r: any) => man && NEXT[r.status] && <Button sm disabled={move.isPending} onClick={() => move.mutate({ id: r.id, status: NEXT[r.status][0] })}>{NEXT[r.status][1]}</Button>;
+  const lost = (r: any) => man && NEXT[r.status] && <Button sm kind="quiet" disabled={move.isPending} onClick={() => lose(r)}>Mark as lost</Button>;
+  const dep = (r: any) => { const d = deps.data?.items.find((x: any) => x.id === r.department_id); return d ? deptName(d, lang) : r.department_name ?? ""; };
+  const from = (r: any) => t(FROM.find((x) => x[0] === r.referrer_type)?.[1] ?? "Other");
+  const more = (page > 0 || list.length === 200) && <Pager page={page} more={list.length === 200} busy={q.isFetching} onPage={setPage} />;
+  const addButton = man && can("contacts.view") && <Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>New referral</Button>;
   return (
     <>
-      <PageHeader title="Referrals"
-        actions={<>
-          <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            {REF_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-          </Select>
-          <Button variant="primary" onClick={() => setShowCreate(!showCreate)}>New referral</Button>
-        </>} />
-      {s && (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Total referrals" value={s.total} />
-          <Stat label="Conversion rate" value={s.conversion_rate != null ? `${s.conversion_rate}%` : "—"} hint="Received → Completed" />
-          <Stat label="Pending contact" value={s.by_status?.received || 0} />
-          <Stat label="Booked" value={s.by_status?.booked || 0} />
-        </div>
-      )}
-      {showCreate && (
-        <Card title="New referral" className="mb-4">
-          <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); create.mutate(); }}>
-            <Field label="Contact ID"><Input required value={form.contact_id} onChange={e => setForm({ ...form, contact_id: e.target.value })} /></Field>
-            <Field label="Referrer name"><Input required value={form.referrer_name} onChange={e => setForm({ ...form, referrer_name: e.target.value })} /></Field>
-            <Field label="Referrer type"><Select value={form.referrer_type} onChange={e => setForm({ ...form, referrer_type: e.target.value })}>
-              {REF_TYPES.map(t => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
-            </Select></Field>
-            <Field label="Organization"><Input value={form.referrer_organization} onChange={e => setForm({ ...form, referrer_organization: e.target.value })} /></Field>
-            <Field label="Phone"><Input value={form.referrer_phone} onChange={e => setForm({ ...form, referrer_phone: e.target.value })} /></Field>
-            <Field label="Email"><Input type="email" value={form.referrer_email} onChange={e => setForm({ ...form, referrer_email: e.target.value })} /></Field>
-            <div className="sm:col-span-2"><Field label="Reason for referral"><Textarea rows={3} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} /></Field></div>
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Button type="submit" variant="primary" disabled={create.isPending}>Create</Button>
-              <Button onClick={() => setShowCreate(false)}>Cancel</Button>
-              <ErrorText error={create.error} />
-            </div>
-          </form>
-        </Card>
-      )}
-      <QueryState q={q} empty={!q.data?.items?.length}>
-        <Table head={["Ref", "Referrer", "Type", "Organization", "Department", "Status", "Created", ""]}>
-          {q.data?.items?.map((r: any) => (
-            <tr key={r.id}>
-              <td className="font-mono text-xs">{r.ref}</td>
-              <td>{r.referrer_name}</td>
-              <td>{r.referrer_type}</td><td>{r.referrer_organization || "—"}</td>
-              <td>{r.department_name || "—"}</td>
-              <td><Badge>{r.status}</Badge></td><td>{fmtUtc(r.created_at)}</td>
-              <td>
-                <Select value={r.status} onChange={e => updateStatus.mutate({ id: r.id, status: e.target.value })}>
-                  {REF_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </Select>
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <ErrorText error={updateStatus.error} />
-      </QueryState>
+      <PageHead left={<Tabs label="View" value={view} onChange={setView} items={[["board", "By stage"], ["list", "List"]]} />}>{addButton}</PageHead>
+      <Kpis small q={stats} items={[{ label: "Total referrals", value: num(s?.total) }, { label: "Waiting for first contact", value: num(s?.by_status.received) }, { label: "Booked", value: num(s?.by_status.booked) }, { label: "Completed", value: s?.conversion_rate != null ? pct(s.conversion_rate) : "–", sub: t("Of referrals completed or lost") }]} />
+      {view === "board" && list.length ? <><div className="board" tabIndex={0} role="region" aria-label={t("Referrals by stage")}>{STAGES.map((st) => { const own = list.filter((r) => r.status === st); return (
+        <section key={st} className="lane"><h3><span>{t(words(st))}</span><span className="mut num">{num(s?.by_status[st] ?? own.length)}</span></h3>
+          {own.map((r) => <article key={r.id} className="tile stack g8"><div><b className="b">{name(r.contact_id)}</b>{r.reason && <p className="small sec">{r.reason}</p>}</div><p className="cap mut">{t("From {x}", { x: r.referrer_type === "self" ? t("The patient").toLowerCase() : r.referrer_name })}{r.referrer_organization && `, ${r.referrer_organization}`}</p><p className="cap mut">{[dep(r), date(utc(r.created_at), DM)].filter(Boolean).join(", ")}</p>{man && NEXT[r.status] && <div className="stack g4">{next(r)}{lost(r)}</div>}</article>)}
+          {!own.length && <p className="small mut">{t("None")}</p>}</section>); })}</div>{more}</>
+        : <Panel title="Referrals" flush q={q} empty={!!q.data && !list.length && { icon: ArrowRightLeft, title: "No referrals yet", text: "Add a referral when a doctor or partner sends a patient." }}>
+          <Table caption="Referrals" rows={list} rowKey={(r) => r.id} cols={[{ h: "Patient", c: "main", s: (r) => name(r.contact_id), v: (r) => <div>{name(r.contact_id)}<div className="cap mut mono" style={{ fontWeight: 400 }}>{r.ref}</div></div> }, { h: "Reason", s: (r) => r.reason, v: (r) => r.reason || "–" }, { h: "Referred by", s: (r) => `${r.referrer_name} ${r.referrer_organization}`, v: (r) => <div>{r.referrer_name}<div className="cap mut">{[from(r), r.referrer_organization, r.referrer_phone, r.referrer_email].filter(Boolean).join(", ")}</div></div> },
+            { h: "Department", s: dep, v: (r) => dep(r) || "–" }, { h: "Received", s: (r) => r.created_at, v: (r) => date(utc(r.created_at)) }, { h: "Status", c: "st", s: (r) => r.status, v: (r) => <Status value={r.status} /> }, { h: "", c: "ac", v: (r) => man && NEXT[r.status] && <div className="acts">{next(r)}{lost(r)}</div> }]} />{more}</Panel>}
+      {form && <FormDrawer title="New referral" submit="Add referral" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><div className="form">
+        <Field label="Patient" wide hint="Search the patients who have already contacted the hospital."><ContactPicker name="contact" required /></Field>
+        <Field label="Referred by"><Input name="by" required minLength={2} maxLength={160} /></Field><Field label="Type"><Select name="type" opts={FROM} /></Field><Field label="Organisation"><Input name="org" maxLength={200} /></Field>
+        <Field label="Department"><Select name="dep" raw opts={[["", t("Not decided")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.id, deptName(d, lang)])]} /></Field><Field label="Phone"><Input name="phone" type="tel" maxLength={40} /></Field><Field label="Email"><Input name="email" type="email" maxLength={200} /></Field>
+        <Field label="Reason for referral" wide><Textarea name="why" required maxLength={4000} /></Field></div></FormDrawer>}
     </>
   );
 }
 
-// ------------------------------------------------------------------ QA Scorecards
-const QA_DIMENSIONS = ["professionalism","accuracy","communication","empathy","timeliness","privacy","escalation","resolution","language"] as const;
-export function QAScorecardsPage() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["qa-scorecards"], queryFn: () => api("/qa/scorecards?limit=50") });
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ conversation_id: "", agent_id: "", scores: {} as Record<string, number>, coaching_notes: "" });
-  const create = useMutation({
-    mutationFn: () => api("/qa/scorecards", { body: form }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["qa-scorecards"] }); setShowCreate(false); },
-  });
-  return (
-    <>
-      <PageHeader title="Quality Assurance"
-        actions={<Button variant="primary" onClick={() => setShowCreate(!showCreate)}>New evaluation</Button>} />
-      {showCreate && (
-        <Card title="New QA evaluation" className="mb-4">
-          <form className="space-y-3" onSubmit={e => { e.preventDefault(); create.mutate(); }}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Conversation ID"><Input value={form.conversation_id} onChange={e => setForm({ ...form, conversation_id: e.target.value })} /></Field>
-              <Field label="Agent user ID"><Input required value={form.agent_id} onChange={e => setForm({ ...form, agent_id: e.target.value })} /></Field>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {QA_DIMENSIONS.map(dim => (
-                <Field key={dim} label={dim.charAt(0).toUpperCase() + dim.slice(1)}>
-                  <Select value={form.scores[dim] || ""} onChange={e => setForm({ ...form, scores: { ...form.scores, [dim]: Number(e.target.value) } })}>
-                    <option value="">—</option>
-                    {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
-                  </Select>
-                </Field>
-              ))}
-            </div>
-            <Field label="Coaching notes"><Textarea rows={3} value={form.coaching_notes} onChange={e => setForm({ ...form, coaching_notes: e.target.value })} /></Field>
-            <div className="flex items-center gap-3">
-              <Button type="submit" variant="primary" disabled={create.isPending}>Submit</Button>
-              <Button onClick={() => setShowCreate(false)}>Cancel</Button>
-              <ErrorText error={create.error} />
-            </div>
-          </form>
-        </Card>
-      )}
-      <QueryState q={q} empty={!q.data?.items?.length}>
-        <Table head={["Agent", "Conversation", "Score", "Status", "AI Assisted", "Created"]}>
-          {q.data?.items?.map((sc: any) => (
-            <tr key={sc.id}>
-              <td>{sc.agent_id}</td><td className="font-mono text-xs">{sc.conversation_id || "—"}</td>
-              <td className="font-medium">{sc.overall_score} / {sc.max_score}</td>
-              <td><Badge>{sc.status}</Badge></td>
-              <td>{sc.ai_assisted ? "Yes" : "No"}</td>
-              <td>{fmtUtc(sc.created_at)}</td>
-            </tr>
-          ))}
-        </Table>
-      </QueryState>
-    </>
-  );
-}
-
-// ------------------------------------------------------------------ Workforce Management
+/* ---------- Workforce ---------- */
+const AVAIL: Record<string, [string, "" | "ok" | "warn"]> = { available: ["Available", "ok"], busy: ["Busy", "warn"], in_call: ["On a call", "warn"], away: ["Away", ""], offline: ["Offline", ""] };
 export function WorkforceManagement() {
-  const { can } = useApp();
-  const q = useQuery({ queryKey: ["workforce"], queryFn: () => api("/users?limit=100"), enabled: can("users.manage") });
-  const agents = (q.data?.items || []).filter((u: any) => u.is_active);
-  const byAvail: Record<string, number> = {};
-  agents.forEach((a: any) => { byAvail[a.availability] = (byAvail[a.availability] || 0) + 1; });
+  const { t, lang } = useApp(); const deps = useDepartments(); const q = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200"), refetchInterval: 30000 });
+  const order = Object.keys(AVAIL), list: any[] = (q.data?.items ?? []).filter((u: any) => u.is_active).sort((a: any, b: any) => order.indexOf(a.availability) - order.indexOf(b.availability)), n = (...k: string[]) => num(list.filter((u) => k.includes(u.availability)).length);
+  const dep = (id?: string) => { const d = deps.data?.items.find((x: any) => x.id === id); return d ? deptName(d, lang) : ""; }, cover = (deps.data?.items ?? []).map((d: any) => ({ d, own: list.filter((u) => u.department_id === d.id) })).filter((x: any) => x.own.length);
   return (
     <>
-      <PageHeader title="Workforce" />
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Total agents" value={agents.length} />
-        <Stat label="Available" value={byAvail.available || 0} />
-        <Stat label="Busy" value={byAvail.busy || 0} />
-        <Stat label="Offline" value={byAvail.offline || 0} />
+      <Kpis q={q} items={[{ label: "Available now", value: n("available"), sub: t("of {n} staff", { n: num(list.length) }) }, { label: "Busy or on a call", value: n("busy", "in_call") }, { label: "Away", value: n("away") }, { label: "Offline", value: n("offline") }]} />
+      <div className="grid wide-side">
+        <Panel title="Staff" sub="Available staff first" flush q={q} empty={!!q.data && !list.length && { icon: Briefcase, title: "No staff accounts", text: "Create accounts in Users & Roles." }}>
+          <Table caption="Staff" rows={list} rowKey={(u) => u.id} cols={[{ h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => t(u.role) }, { h: "Department", s: (u) => dep(u.department_id), v: (u) => dep(u.department_id) || "–" }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) },
+            { h: "Status", c: "st", s: (u) => order.indexOf(u.availability), v: (u) => { const [l, tone] = AVAIL[u.availability] ?? [words(u.availability), ""]; return <Badge tone={tone}>{l}</Badge>; } }]} />
+        </Panel>
+        <Panel title="Cover by department" sub="Who can take a conversation now" q={q} empty={!!q.data && !cover.length && { icon: Briefcase, title: "Nothing to show yet", text: "No staff account is linked to a department." }}><ul className="stack">{cover.map(({ d, own }: any) => { const a = own.filter((u: any) => u.availability === "available").length; return <li key={d.id} className="row"><span className="grow">{deptName(d, lang)}</span>{a ? <Badge tone="ok">{t("{n} available", { n: a })}</Badge> : <Badge tone="warn">No one available</Badge>}</li>; })}</ul></Panel>
       </div>
-      <QueryState q={q} empty={!agents.length}>
-        <Table head={["Name", "Email", "Role", "Department", "Availability", "Last login"]}>
-          {agents.map((a: any) => (
-            <tr key={a.id}>
-              <td>{a.full_name}</td><td>{a.email}</td>
-              <td>{a.role}</td><td>{a.department || "—"}</td>
-              <td><Badge>{a.availability}</Badge></td>
-              <td>{a.last_login_at ? fmtUtc(a.last_login_at) : "Never"}</td>
-            </tr>
-          ))}
-        </Table>
-      </QueryState>
+      <p className="small mut">{t("Each person sets their own status in the top bar. Shifts and working hours are not recorded yet.")}</p>
     </>
   );
 }
 
-// ------------------------------------------------------------------ Visual Workflow Builder
-const TRIGGER_TYPES = ["event","schedule","webhook","manual"] as const;
+/* ---------- Workflows ---------- */
+const TRIGGER: [string, string][] = [["event", "When something happens"], ["schedule", "On a schedule"], ["webhook", "From another system"], ["manual", "Started by staff"]];
+const stepName = (s: any) => String(typeof s === "string" ? s : s?.label ?? s?.name ?? s?.data?.label ?? s?.type ?? "");
+function Runs({ w, onClose }: { w: any; onClose: () => void }) {
+  const { t } = useApp(); const q = useQuery({ queryKey: ["workflows", "runs", w.id], queryFn: () => api(`/workflows/${w.id}/runs?limit=50`) }); const list: any[] = q.data?.items ?? [];
+  return <Dialog drawer title="Run history" onClose={onClose}><div className="db"><QueryState q={q} empty={!!q.data && !list.length && { icon: History, title: "No runs yet", text: "Each run appears here." }}><ol className="timeline">{list.map((r) => <li key={r.id}><History size={17} aria-hidden="true" /><div className="row"><span className="grow num">{when(utc(r.started_at))}</span><Status value={r.status} /></div>{(r.execution_log ?? []).some((x: any) => /simulat/i.test(x.note ?? "")) && <p className="cap mut">{t("Simulated. No step was carried out.")}</p>}{r.error && <p className="cap" style={{ color: "var(--urgent-ink)" }}>{r.error}</p>}</li>)}</ol></QueryState></div></Dialog>;
+}
 export function WorkflowBuilder() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["workflows"], queryFn: () => api("/workflows?limit=50") });
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ name: "", description: "", trigger_type: "event" as string });
-  const create = useMutation({
-    mutationFn: () => api("/workflows", { body: form }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["workflows"] }); setShowCreate(false); },
-  });
-  const transition = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: string }) => api(`/workflows/${id}/${action}`, { method: "POST" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["workflows"] }),
-  });
+  const { t } = useApp(); const qc = useQueryClient(); const [sel, setSel] = useState<string | null>(null); const [form, setForm] = useState(false); const [runs, setRuns] = useState(false);
+  const q = useQuery({ queryKey: ["workflows"], queryFn: () => api("/workflows") }); const list: any[] = q.data?.items ?? [], w = list.find((x) => x.id === sel) ?? list[0], done = () => qc.invalidateQueries({ queryKey: ["workflows"] });
+  const act = useMutation({ mutationFn: (to: string) => api(`/workflows/${w.id}/${to}`, { method: "POST" }), onSuccess: (_, to) => toast(to === "run" ? "Run recorded. No step was carried out." : "Workflow updated"), onError: failed, onSettled: done });
+  const add = useMutation({ mutationFn: (v: Values) => api("/workflows", { body: { name: v.name.trim(), trigger_type: v.trigger, description: v.text.trim() } }), onSuccess: (r) => { toast("Workflow created"); setForm(false); setSel(r.id); }, onSettled: done });
+  const addButton = <Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>New workflow</Button>, start = (x: any) => t(TRIGGER.find((k) => k[0] === x.trigger_type)?.[1] ?? words(x.trigger_type));
   return (
     <>
-      <PageHeader title="Workflows"
-        actions={<Button variant="primary" onClick={() => setShowCreate(!showCreate)}>New workflow</Button>} />
-      {showCreate && (
-        <Card title="Create workflow" className="mb-4">
-          <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); create.mutate(); }}>
-            <Field label="Workflow name"><Input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field label="Trigger type"><Select value={form.trigger_type} onChange={e => setForm({ ...form, trigger_type: e.target.value })}>
-              {TRIGGER_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </Select></Field>
-            <div className="sm:col-span-2"><Field label="Description"><Textarea rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></Field></div>
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Button type="submit" variant="primary" disabled={create.isPending}>Create</Button>
-              <Button onClick={() => setShowCreate(false)}>Cancel</Button>
-              <ErrorText error={create.error} />
-            </div>
-          </form>
-        </Card>
-      )}
-      <QueryState q={q} empty={!q.data?.items?.length}>
-        <Table head={["Name", "Trigger", "Status", "Version", "Total runs", "Last run", ""]}>
-          {q.data?.items?.map((wf: any) => (
-            <tr key={wf.id}>
-              <td>{wf.name}</td><td>{wf.trigger_type}</td>
-              <td><Badge>{wf.status}</Badge></td>
-              <td>v{wf.version}</td><td>{wf.total_runs}</td>
-              <td>{wf.last_run_at ? fmtUtc(wf.last_run_at) : "Never"}</td>
-              <td className="flex gap-1">
-                {wf.status === "draft" && <Button size="sm" variant="primary" disabled={transition.isPending} onClick={() => transition.mutate({ id: wf.id, action: "publish" })}>Publish</Button>}
-                {wf.status === "published" && <Button size="sm" disabled={transition.isPending} onClick={() => transition.mutate({ id: wf.id, action: "pause" })}>Pause</Button>}
-                {wf.status === "paused" && <Button size="sm" variant="primary" disabled={transition.isPending} onClick={() => transition.mutate({ id: wf.id, action: "publish" })}>Resume</Button>}
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <ErrorText error={transition.error} />
-      </QueryState>
-    </>
-  );
-}
-
-// ------------------------------------------------------------------ SLA Policies
-const SLA_PRIORITIES = ["low","normal","high","urgent"] as const;
-export function SLAPolicies() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["sla-policies"], queryFn: () => api("/sla/policies") });
-  const [editing, setEditing] = useState<any | null>(null);
-  const [form, setForm] = useState({ name: "", description: "", priority: "normal", first_response_minutes: 30, resolution_minutes: 1440, business_hours_only: true, is_active: true });
-  const create = useMutation({
-    mutationFn: () => api("/sla/policies", { body: form }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["sla-policies"] }); setEditing(null); },
-  });
-  const update = useMutation({
-    mutationFn: () => api(`/sla/policies/${editing.id}`, { method: "PUT", body: form }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["sla-policies"] }); setEditing(null); },
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => api(`/sla/policies/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sla-policies"] }),
-  });
-  const openNew = () => { setEditing({ id: null }); setForm({ name: "", description: "", priority: "normal", first_response_minutes: 30, resolution_minutes: 1440, business_hours_only: true, is_active: true }); };
-  const openEdit = (p: any) => { setEditing(p); setForm({ name: p.name, description: p.description || "", priority: p.priority, first_response_minutes: p.first_response_target_min, resolution_minutes: p.resolution_target_min, business_hours_only: p.business_hours_only, is_active: p.is_active }); };
-  const fmtMin = (m: number) => m >= 60 ? `${Math.floor(m/60)}h ${m%60 ? m%60+"m" : ""}`.trim() : `${m}m`;
-  return (
-    <>
-      <PageHeader title="SLA Policies"
-        actions={<Button variant="primary" onClick={openNew}>New policy</Button>} />
-      {editing && (
-        <Card title={editing.id ? "Edit policy" : "New policy"} className="mb-4">
-          <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); editing.id ? update.mutate() : create.mutate(); }}>
-            <Field label="Policy name"><Input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field label="Priority"><Select value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value })}>
-              {SLA_PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
-            </Select></Field>
-            <Field label="First response target (min)"><Input type="number" min={1} required value={form.first_response_minutes} onChange={e => setForm({ ...form, first_response_minutes: Number(e.target.value) })} /></Field>
-            <Field label="Resolution target (min)"><Input type="number" min={1} required value={form.resolution_minutes} onChange={e => setForm({ ...form, resolution_minutes: Number(e.target.value) })} /></Field>
-            <div className="sm:col-span-2"><Field label="Description"><Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></Field></div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.business_hours_only} onChange={e => setForm({ ...form, business_hours_only: e.target.checked })} /> Business hours only</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Active</label>
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Button type="submit" variant="primary" disabled={create.isPending || update.isPending}>{editing.id ? "Save" : "Create"}</Button>
-              <Button onClick={() => setEditing(null)}>Cancel</Button>
-              <ErrorText error={create.error || update.error} />
-            </div>
-          </form>
-        </Card>
-      )}
-      <QueryState q={q} empty={!q.data?.items?.length}>
-        <Table head={["Name", "Priority", "First response", "Resolution", "Hours", "Active", ""]}>
-          {q.data?.items?.map((p: any) => (
-            <tr key={p.id}>
-              <td><div className="font-medium">{p.name}</div>{p.description && <div className="text-xs text-slate-500">{p.description}</div>}</td>
-              <td><Badge>{p.priority}</Badge></td>
-              <td>{fmtMin(p.first_response_target_min)}</td>
-              <td>{fmtMin(p.resolution_target_min)}</td>
-              <td>{p.business_hours_only ? `${p.business_start}–${p.business_end}` : "24/7"}</td>
-              <td><Badge tone={p.is_active ? "green" : "slate"}>{p.is_active ? "Active" : "Inactive"}</Badge></td>
-              <td className="flex gap-1">
-                <Button size="sm" onClick={() => openEdit(p)}>Edit</Button>
-                <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => { if (confirm("Delete this SLA policy?")) remove.mutate(p.id); }}>Delete</Button>
-              </td>
-            </tr>
-          ))}
-        </Table>
-        <ErrorText error={remove.error} />
-      </QueryState>
-    </>
-  );
-}
-
-// ------------------------------------------------------------------ Integrations
-export function Integrations() {
-  const q = useQuery({ queryKey: ["health"], queryFn: () => api("/health/status") });
-  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api("/settings") });
-  const integrations = [
-    { key: "whatsapp", label: "WhatsApp Business", description: "Meta Cloud API for inbound/outbound messaging", configFields: ["WHATSAPP_ACCESS_TOKEN","WHATSAPP_PHONE_NUMBER_ID","WHATSAPP_APP_SECRET","WHATSAPP_VERIFY_TOKEN"] },
-    { key: "ai", label: "AI Providers", description: "LLM providers for chatbot, sentiment and content generation", configFields: ["OPENAI_API_KEY or equivalent"] },
-    { key: "email", label: "Email (SMTP/IMAP)", description: "Transactional and marketing email delivery", configFields: ["SMTP_HOST","SMTP_PORT","SMTP_USER","SMTP_PASSWORD","SMTP_FROM"] },
-    { key: "telephony", label: "Issabel/Asterisk", description: "PBX integration for voice calls", configFields: ["AMI_HOST","AMI_USER","AMI_SECRET"] },
-    { key: "ehr", label: "EHR System", description: "Electronic Health Records for patient data", configFields: ["EHR_API_URL","EHR_API_KEY"] },
-    { key: "sms", label: "SMS Gateway", description: "SMS sending for notifications and OTP", configFields: ["SMS_API_URL","SMS_API_TOKEN"] },
-    { key: "database", label: "Database", description: "SQLite (dev) or PostgreSQL (production)", configFields: ["DATABASE_URL"] },
-    { key: "backup", label: "Backup System", description: "Encrypted database backups", configFields: ["BACKUP_KEY","BACKUP_DIR"] },
-  ];
-  const healthData = q.data?.components || {};
-  return (
-    <>
-      <PageHeader title="Integrations" />
-      <div className="grid gap-3 md:grid-cols-2">
-        {integrations.map(int => {
-          const h = healthData[int.key];
-          const status = h?.status || "not_configured";
-          return (
-            <Card key={int.key} title={int.label}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">{int.description}</p>
-                  <div className="mt-2"><Badge>{status}</Badge></div>
-                </div>
-              </div>
-              <div className="mt-3 border-t border-slate-100 pt-3 dark:border-navy-700">
-                <p className="text-xs font-medium text-slate-500">Required environment variables:</p>
-                <ul className="mt-1 space-y-0.5">
-                  {int.configFields.map(f => (
-                    <li key={f} className="font-mono text-xs text-slate-500">{f}</li>
-                  ))}
-                </ul>
-              </div>
-            </Card>
-          );
-        })}
+      <Note tone="warn">Workflows can be recorded and published, but the steps are not carried out yet. Every run is simulated.</Note>
+      <PageHead>{addButton}</PageHead>
+      <div className="grid wide-side">
+        <Panel title="Workflows" flush q={q} empty={!!q.data && !list.length && { icon: GitBranch, title: "No workflows yet", text: "Create one to describe a repeated task." }}><Table caption="Workflows" rows={list} rowKey={(x) => x.id} onRow={(x) => setSel(x.id)} isOn={(x) => x.id === w?.id} cols={[{ h: "Name", c: "main", s: (x) => x.name, v: (x) => <div><LinkButton onClick={() => setSel(x.id)}>{x.name}</LinkButton><div className="cap mut" style={{ fontWeight: 400 }}>{t("Version {n}", { n: x.version })}</div></div> }, { h: "Starts", s: start, v: start }, { h: "Runs", c: "n", s: (x) => x.total_runs, v: (x) => num(x.total_runs) }, { h: "Last run", s: (x) => x.last_run_at, v: (x) => (x.last_run_at ? when(utc(x.last_run_at)) : t("Never")) }, { h: "Status", c: "st", s: (x) => x.status, v: (x) => <Status value={x.status} /> }]} /></Panel>
+        {w && <Panel title={<>{w.name}</>} sub={w.description && <>{w.description}</>}><div className="stack g16">
+          {w.nodes?.length ? <ol className="flow">{w.nodes.map((s: any, i: number) => { const I = i === 0 ? Zap : ListChecks; return <li key={i}><I size={18} aria-hidden="true" /><div><span className="cap mut">{i === 0 ? t("Starts") : t("Step {n}", { n: i })}</span><p>{words(stepName(s))}</p></div></li>; })}</ol> : <p className="sec">{t("No steps are recorded for this workflow.")}</p>}
+          <div className="row wrap">
+            {w.status === "draft" && <Button kind="primary" busy={act.isPending} onClick={() => act.mutate("publish")}>Publish</Button>}{w.status === "paused" && <Button kind="primary" icon={Play} busy={act.isPending} onClick={() => act.mutate("publish")}>Resume</Button>}
+            {w.status === "published" && <><Button icon={Pause} disabled={act.isPending} onClick={() => act.mutate("pause")}>Pause</Button><Button icon={Play} disabled={act.isPending} onClick={() => act.mutate("run")}>Simulate a run</Button></>}
+            <Button kind="quiet" icon={History} onClick={() => setRuns(true)}>Run history</Button>
+            {w.status !== "archived" && <Button kind="quiet" disabled={act.isPending} onClick={async () => { if (await ask({ title: "Archive this workflow?", text: "An archived workflow cannot be published again.", yes: "Archive", danger: true })) act.mutate("archive"); }}>Archive</Button>}
+          </div></div></Panel>}
       </div>
+      {runs && w && <Runs w={w} onClose={() => setRuns(false)} />}
+      {form && <FormDrawer title="New workflow" submit="Create workflow" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Workflow name"><Input name="name" required maxLength={200} /></Field><Field label="Starts"><Select name="trigger" opts={TRIGGER} /></Field><Field label="Description"><Textarea name="text" maxLength={1000} /></Field></FormDrawer>}
     </>
+  );
+}
+
+/* ---------- Integrations. The server says what each one still needs. It gives the names of settings, never their values. ---------- */
+const LINKS: Record<string, [LucideIcon, string]> = {
+  ai: [Bot, "Automatic replies"], whatsapp: [MessageCircle, "Messages with patients"], email: [Mail, "Newsletters and messages"], sms: [Smartphone, "Codes and reminders"],
+  voice: [Phone, "Voice calls"], webchat: [Globe, "Messages from the website"], ehr: [FileText, "Medical records"], backup: [DatabaseBackup, "Encrypted copies of the data"],
+};
+const STATE: Record<string, [string, "" | "ok" | "warn", string]> = {
+  live: ["In use", "ok", ""], ready: ["Ready", "warn", "Everything is set, but it is not in use yet."], simulated: ["Simulated", "warn", "Simulated for now. Nothing leaves this system."],
+  not_configured: ["Not connected", "", ""], not_built: ["Not built yet", "", "The connection is not built yet."],
+};
+export function Integrations() {
+  const { t, can } = useApp(); const go = useNavigate();
+  const q = useQuery({ queryKey: ["integrations"], queryFn: () => api("/integrations/status") }), all: any[] = q.data?.items ?? [], on = all.filter((x) => x.status === "live"), off = all.filter((x) => x.status !== "live");
+  const row = (x: any) => {
+    const [Icon, what] = LINKS[x.key] ?? [Link2, ""], [label, tone, note] = STATE[x.status] ?? [words(x.status), "", ""], other = x.missing.filter((m: string) => !x.needs.some((n: any) => n.name === m));
+    return <li key={x.key} className="row top" style={{ padding: "16px 20px", gap: 14 }}><span className="chan"><Icon size={16} aria-hidden="true" /></span><div className="grow stack g4"><b className="b">{t(x.name)}</b><p className="small sec">{t(what)}. {t(note)}</p>
+      {(!!x.needs.length || !!other.length || !!x.remaining.length) && <details className="small"><summary className="link" style={{ cursor: "pointer" }}>{t("What is needed")}</summary><ul className="stack g4" style={{ marginTop: 6, overflowWrap: "anywhere" }}>
+        {x.needs.map((n: any) => <li key={n.name} className="row">{n.set ? <Check size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}<span className="mono">{n.name}</span><span className="mut">{t(n.set ? "Set" : "Not set")}</span></li>)}
+        {other.map((m: string) => <li key={m} className="row"><Minus size={14} aria-hidden="true" />{t(m)}</li>)}{x.remaining.map((m: string) => <li key={m} className="sec">{t(m)}</li>)}
+        {!!x.optional.length && <li className="mut">{t("Optional")}: <span className="mono">{x.optional.join(", ")}</span></li>}</ul></details>}</div>
+      <Badge tone={tone} icon={x.status === "live" ? Check : tone ? undefined : Minus}>{label}</Badge></li>;
+  };
+  return (
+    <div className="grid c2">
+      <Panel title="Not in use" sub="An IT administrator sets these on the server, then restarts it." flush q={q} n={8} empty={!!q.data && !off.length && { icon: Check, title: "Everything is connected", text: "There is nothing left to set up." }}><ul className="divide" style={{ borderTop: "1px solid var(--line)" }}>{off.map(row)}</ul></Panel>
+      <Panel title="In use" flush q={q} n={5} acts={can("health.view") && <Button sm kind="quiet" onClick={() => go("/health")}>System health</Button>} empty={!!q.data && !on.length && { icon: Minus, title: "Nothing is connected", text: "Open System Health for details." }}><ul className="divide" style={{ borderTop: "1px solid var(--line)" }}>{on.map(row)}</ul></Panel>
+    </div>
   );
 }

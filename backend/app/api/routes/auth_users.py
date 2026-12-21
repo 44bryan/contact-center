@@ -159,6 +159,13 @@ def create_role(body: RoleIn, user: User = Depends(require("users.manage")), db:
     return {"id": role.id, "name": role.name, "permissions": role.permissions, "is_system": False}
 
 
+@router.get("/staff")
+def staff_names(_: User = Depends(require("conversations.view", "tickets.view", "qa.view", "qa.view_own", "users.manage")), db: Session = Depends(get_db)):
+    """Names of staff, so that records do not show internal codes. No email, role or status."""
+    return {"items": [{"id": i, "full_name": n, "is_active": a} for i, n, a in db.execute(
+        select(User.id, User.full_name, User.is_active).order_by(User.full_name)).all()]}
+
+
 @router.get("/users")
 def list_users(page: Page = Depends(), _: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
     rows = db.scalars(select(User).order_by(User.full_name).limit(page.limit).offset(page.offset)).all()

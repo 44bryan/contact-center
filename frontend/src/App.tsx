@@ -1,23 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Search, Bell, X, ChevronDown, Eye, EyeOff, LucideIcon,
-  Activity, BarChart3, DatabaseBackup, Globe, Phone, UserCircle,
-  Workflow, BookOpen, Bot, CalendarDays, Cloud, FlaskConical,
-  Inbox as InboxIcon, LayoutDashboard, LogOut, Menu, Moon,
-  ScrollText, Settings as SettingsIcon, ShieldCheck, Stethoscope,
-  Sun, Ticket, UserCog, Users as UsersIcon, Wallet, MessageCircle,
-  Megaphone, Mail, Send, Star, HeartPulse, BellRing,
-  GitBranch, Award, Briefcase, Link2, ArrowRightLeft, Sparkles, Timer,
+  Activity, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
+  PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
+  UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
 } from "lucide-react";
-import {
-  Component, ReactNode, lazy, Suspense,
-  useRef, useEffect, FormEvent, useState,
-} from "react";
-import {
-  BrowserRouter, Link, Navigate, NavLink,
-  Route, Routes, useLocation,
-} from "react-router-dom";
-import { Button, ErrorText, Field, Input, Notice, Select } from "./components/ui";
+import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { createBrowserRouter, Link, Navigate, NavLink, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Badge, Button, Dialog, failed, Field, Form, IconButton, Input, Note, Overlays, Select, Skeleton, State, toast, useDebounced, Values } from "./components/ui";
 import { api } from "./lib/api";
 import { useApp } from "./lib/app";
 
@@ -53,27 +43,28 @@ const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ 
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
-const QAScorecardsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.QAScorecardsPage })));
+const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
 const WorkforcePage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkforceManagement })));
 const WorkflowBuilderPage= lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
-const SLAPoliciesPage    = lazy(() => import("./pages/Engagement").then(m => ({ default: m.SLAPolicies })));
+const SLAPoliciesPage    = lazy(() => import("./pages/Targets").then(m => ({ default: m.SLAPolicies })));
 
 /* ── Route / nav definition ── */
-type NavItem = { path: string; label: string; icon: LucideIcon; perms: string[]; element: JSX.Element };
+/** Needs one of `perms`. `also` lists a second group when the page API asks for another permission. */
+type NavItem = { path: string; label: string; icon: LucideIcon; perms: string[]; also?: string[]; element: JSX.Element };
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: "Workspace", items: [
     { path: "/",               label: "Overview",            icon: LayoutDashboard, perms: ["dashboard.view"],              element: <Dashboard /> },
     { path: "/inbox",          label: "Inbox",               icon: InboxIcon,       perms: ["conversations.view"],          element: <Inbox /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
-    { path: "/notifications",  label: "Notifications",       icon: BellRing,        perms: ["conversations.view"],          element: <NotificationsPage /> }] },
+    { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: ["conversations.view"],          element: <NotificationsPage /> }] },
   { section: "Patient Engagement", items: [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },
     { path: "/appointments",   label: "Appointments",        icon: CalendarDays,    perms: ["appointments.view"],           element: <Appointments /> },
     { path: "/feedback",       label: "Feedback",            icon: Star,            perms: ["dashboard.view","tickets.view"],element: <PatientFeedbackPage /> },
     { path: "/referrals",      label: "Referrals",           icon: ArrowRightLeft,  perms: ["appointments.view"],           element: <ReferralsPage /> },
-    { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"],           element: <OutreachPage /> }] },
+    { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"], also: ["dashboard.view","settings.manage"],           element: <OutreachPage /> }] },
   { section: "Marketing", items: [
     { path: "/campaigns",      label: "Campaigns",           icon: Megaphone,       perms: ["settings.manage"],             element: <CampaignsPage /> },
     { path: "/newsletters/email",label:"Newsletters",        icon: Mail,            perms: ["settings.manage"],             element: <EmailNewsletterPage /> },
@@ -92,11 +83,11 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/costs",          label: "Costs",               icon: Wallet,          perms: ["costs.view"],                  element: <Costs /> },
     { path: "/sentiment",      label: "Sentiment",           icon: HeartPulse,      perms: ["dashboard.view"],              element: <SentimentPage /> },
     { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["users.manage"],                element: <WorkforcePage /> },
-    { path: "/qa",             label: "QA",                  icon: Award,           perms: ["dashboard.view"],              element: <QAScorecardsPage /> },
+    { path: "/qa",             label: "QA",                  icon: Award,           perms: ["qa.view","qa.view_own","qa.manage"], element: <QAScorecardsPage /> },
     { path: "/bi-assistant",   label: "BI Assistant",        icon: Sparkles,        perms: ["dashboard.view"],              element: <BIAssistantPage /> }] },
   { section: "Administration", items: [
     { path: "/services",       label: "Services & Pricing",  icon: Stethoscope,     perms: ["services.view"],               element: <Services /> },
-    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage"],             element: <SLAPoliciesPage /> },
+    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage","sla.supervise","dashboard.view"], element: <SLAPoliciesPage /> },
     { path: "/users",          label: "Users & Roles",       icon: UserCog,         perms: ["users.manage"],                element: <Users /> },
     { path: "/integrations",   label: "Integrations",        icon: Link2,           perms: ["settings.manage"],             element: <IntegrationsPage /> },
     { path: "/audit",          label: "Audit Logs",          icon: ScrollText,      perms: ["audit.view"],                  element: <AuditLogs /> },
@@ -106,591 +97,222 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/account",        label: "My Account",          icon: UserCircle,      perms: [],                              element: <Account /> }] },
 ];
 
-/* ── MICEI brand mark ── */
-function Mark({ size = 32 }: { size?: number }) {
-  const r = size / 40;
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
-      {/* Background tile */}
-      <rect width="40" height="40" rx="10" fill="#0d9488"/>
-      {/* Eye outline */}
-      <path d="M6 20 C10 11, 30 11, 34 20 C30 29, 10 29, 6 20Z"
-        fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
-      {/* Iris */}
-      <circle cx="20" cy="20" r="6.5" fill="white"/>
-      {/* Pupil */}
-      <circle cx="20" cy="20" r="3.8" fill="#0d9488"/>
-      {/* Highlight */}
-      <circle cx="22.2" cy="17.8" r="1.5" fill="white" opacity=".9"/>
-      {/* Medical plus — top right corner */}
-      <rect x="27" y="7"   width="2.4" height="7.5" rx="1.2" fill="white"/>
-      <rect x="24.3" y="9.6" width="7.5" height="2.4" rx="1.2" fill="white"/>
-    </svg>
-  );
-}
+/* ── Shell ── */
+const FLAT = NAV.flatMap((s) => s.items.map((i) => ({ ...i, section: s.section })));
+const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* preference not remembered */ } };
+const Mark = () => <span className="mark"><Eye size={22} strokeWidth={1.75} aria-hidden="true" /></span>;
+const initials = (n: string) => { const p = n.split(" ").filter(Boolean); return [p[0], p.length > 1 ? p[p.length - 1] : ""].map((x) => x?.[0] ?? "").join("").toUpperCase(); };
 
-/* ── Error boundary ── */
 class RouteBoundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    if (this.state.failed) return (
-      <div style={{ padding: 32 }}>
-        <Notice tone="red">Unable to display this page. <Button onClick={() => location.reload()}>Reload</Button></Notice>
-      </div>
-    );
-    return this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return <div className="page"><section className="panel"><State icon={AlertTriangle} color="var(--urgent-ink)" title="This page stopped working" text="Reload the page. If it happens again, tell your administrator." action={<Button icon={RefreshCw} onClick={() => location.reload()}>Reload</Button>} /></section></div>;
   }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   SHELL — authenticated app layout
-   ═══════════════════════════════════════════════════════════ */
+type Counts = Record<string, number | undefined>;
+function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: typeof NAV; onNavigate?: () => void }) {
+  const { t } = useApp(); const { pathname } = useLocation(); const nav = useRef<HTMLElement>(null);
+  const [closed, setClosed] = useState<Record<string, boolean>>(() => read("micei_nav") ?? {});
+  const active = sections.find((s) => s.items.some((i) => i.path === pathname))?.section;
+  const shut = (s: string) => (closed[s] ?? NAV.findIndex((n) => n.section === s) > 1) && s !== active;
+  // Bring the current page into view. Set scrollTop directly so nothing else moves.
+  useEffect(() => { const n = nav.current, c = n?.querySelector<HTMLElement>("[aria-current]"); if (n && c && c.getBoundingClientRect().bottom > n.getBoundingClientRect().bottom) n.scrollTop = c.offsetTop - n.clientHeight / 2; }, [pathname]);
+  return (
+    <div className="rail">
+      <div className="brand"><Mark /><span><b>MICEI</b><small>{t("Contact Centre")}</small></span></div>
+      <nav ref={nav} aria-label={t("Main")}>
+        {sections.map((s) => (
+          <div key={s.section} className="navgroup">
+            <button type="button" className="navhead" aria-expanded={!shut(s.section)} onClick={() => { const next = { ...closed, [s.section]: !shut(s.section) }; setClosed(next); write("micei_nav", next); }}>{t(s.section)}<ChevronDown size={14} aria-hidden="true" /></button>
+            <ul style={shut(s.section) ? { display: "none" } : undefined}>
+              {s.items.map((i) => (
+                <li key={i.path}><NavLink to={i.path} end className="navlink" title={t(i.label)} onClick={onNavigate}>
+                  <i.icon size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t(i.label)}</span>
+                  {!!counts[i.path] && <span className="count">{counts[i.path]}<span className="sr"> {t(i.path === "/inbox" ? "waiting" : "unread")}</span></span>}
+                </NavLink></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Finder({ allowed, onClose }: { allowed: typeof FLAT; onClose: () => void }) {
+  const { t, can } = useApp(); const go = useNavigate();
+  const [text, setText] = useState(""); const q = useDebounced(text.trim(), 250);
+  const people = useQuery({ queryKey: ["find-contacts", q], queryFn: () => api(`/contacts?limit=5&q=${encodeURIComponent(q)}`), enabled: q.length > 1 && can("contacts.view") });
+  const pages = allowed.filter((i) => [i.label, t(i.label)].some((l) => l.toLowerCase().includes(text.trim().toLowerCase()))).slice(0, 6);
+  const found = q && text.trim() ? people.data?.items ?? [] : [];
+  const open = (to: string) => { onClose(); go(to); };
+  return (
+    <Dialog title="Search" labelHidden className="cmd" onClose={onClose}>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); if (pages[0]) open(pages[0].path); else if (found[0]) open(`/contacts?id=${found[0].id}`); }}>
+        <div className="withicon"><Search size={20} aria-hidden="true" /><input autoFocus className="in" type="search" maxLength={100} value={text} aria-label={t("Search patients or pages")} placeholder={t("Search patients or pages")} onChange={(e) => setText(e.target.value)} /></div>
+      </form>
+      <ul>
+        {pages.map((i) => <li key={i.path}><button type="button" onClick={() => open(i.path)}><i.icon size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t(i.label)}</span><span className="end mut small">{t(i.section)}</span></button></li>)}
+        {found.map((c: any) => <li key={c.id}><button type="button" onClick={() => open(`/contacts?id=${c.id}`)}><User size={18} strokeWidth={1.75} aria-hidden="true" /><span>{c.display_name || c.phone}</span><span className="end mut small num">{c.phone}</span></button></li>)}
+        {!pages.length && !found.length && <li className="mut" style={{ padding: 14 }}>{t(people.isFetching ? "Loading" : "Nothing matches your search.")}</li>}
+      </ul>
+    </Dialog>
+  );
+}
+
+const AVAILABILITY: [string, string][] = [["available", "Available"], ["busy", "Busy"], ["away", "Away"], ["in_call", "In a call"], ["offline", "Offline"]];
+
 function Shell() {
-  const { user, can, t, lang, setLang, dark, toggleDark, logout, refresh } = useApp();
+  const { user, can, t, lang, setLang, dark, toggleDark, logout, refresh, live } = useApp();
+  const location = useLocation(); const go = useNavigate(); const main = useRef<HTMLElement>(null); const first = useRef(true);
+  const [compact, setCompact] = useState(() => { try { return localStorage.getItem("micei_sidebar") === "0"; } catch { return false; } });
+  const [panel, setPanel] = useState<"" | "nav" | "find">(""); const [menu, setMenu] = useState(false); const pop = useRef<HTMLSpanElement>(null);
+  const [online, setOnline] = useState(navigator.onLine); const [saving, setSaving] = useState(false);
 
-  /* Sidebar collapsed state — persisted in localStorage */
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    try { return localStorage.getItem("micei_sidebar") !== "0"; } catch { return true; }
-  });
-  const toggleSidebar = () => {
-    const next = !sidebarOpen;
-    try { localStorage.setItem("micei_sidebar", next ? "1" : "0"); } catch { /* ok */ }
-    setSidebarOpen(next);
-  };
+  const gov = useQuery({ queryKey: ["governance"], queryFn: () => api("/ai/governance"), enabled: can("ai.view", "governance.manage"), refetchInterval: 30000 });
+  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: can("conversations.view"), refetchInterval: 30000 });
+  const waiting = useQuery({ queryKey: ["waiting", "count"], queryFn: () => api("/conversations?status=needs_human&limit=1"), enabled: can("conversations.view"), refetchInterval: 30000 });
+  const counts: Counts = { "/inbox": waiting.data?.total, "/notifications": notif.data?.unread };
 
-  const location  = useLocation();
-  const modal     = useRef<HTMLDialogElement>(null);
-  const main      = useRef<HTMLElement>(null);
-  const [panel, setPanel]     = useState("");
-  const [search, setSearch]   = useState("");
-  const [online, setOnline]   = useState(navigator.onLine);
-  const [saving, setSaving]   = useState(false);
-  const [failure,setFailure]  = useState<Error | null>(null);
+  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also))) })).filter((s) => s.items.length);
+  const allowed = FLAT.filter((i) => (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also)));
+  const known = FLAT.find((i) => i.path === location.pathname), current = allowed.find((i) => i.path === location.pathname);
+  const title = t(known?.label ?? "Page not found");
 
-  const gov = useQuery({
-    queryKey: ["governance"],
-    queryFn: () => api("/ai/governance"),
-    enabled: can("ai.view","governance.manage"),
-    refetchInterval: 30000,
-  });
-  const notifQ = useQuery({
-    queryKey: ["notif-count"],
-    queryFn: () => api("/notifications?limit=0&unread_only=true"),
-    enabled: can("conversations.view"),
-    refetchInterval: 30000,
-  });
-  const unreadNotifs = notifQ.data?.unread || 0;
-
-  const openPanel = (name: string) => { setSearch(""); setPanel(name); };
-
-  useEffect(() => { if (panel) modal.current?.showModal(); }, [panel]);
+  useEffect(() => { document.title = `${title} · MICEI`; }, [title]);
   useEffect(() => {
-    modal.current?.close();
-    main.current?.scrollTo(0, 0);
-    main.current?.focus({ preventScroll: true });
-  }, [location.key]);
+    setPanel(""); setMenu(false);
+    if (first.current) { first.current = false; return; }
+    main.current?.scrollTo(0, 0); main.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
   useEffect(() => {
-    const up = () => setOnline(navigator.onLine);
-    const kb = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
-        e.preventDefault(); openPanel("Search");
-      }
+    const net = () => setOnline(navigator.onLine);
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) { e.preventDefault(); setPanel("find"); }
+      if (e.key === "Escape") setMenu(false);
     };
-    window.addEventListener("online", up); window.addEventListener("offline", up);
-    window.addEventListener("keydown", kb);
-    return () => {
-      window.removeEventListener("online", up); window.removeEventListener("offline", up);
-      window.removeEventListener("keydown", kb);
-    };
+    const away = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node)) setMenu(false); };
+    window.addEventListener("online", net); window.addEventListener("offline", net); window.addEventListener("keydown", key); window.addEventListener("mousedown", away);
+    return () => { window.removeEventListener("online", net); window.removeEventListener("offline", net); window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away); };
   }, []);
-
   if (!user) return null;
 
-  const sections = NAV
-    .map(s => ({ ...s, items: s.items.filter(i => !i.perms.length || can(...i.perms)) }))
-    .filter(s => s.items.length);
-  const allowed  = sections.flatMap(s => s.items);
-  const current  = allowed.find(i => i.path === location.pathname);
-  const hasAlert = !online || gov.isError || gov.data?.ai_enabled === false;
-
-  const setAvailability = async (av: string) => {
-    setFailure(null); setSaving(true);
-    try { await api("/auth/me/availability", { method: "PUT", body: { availability: av } }); await refresh(); }
-    catch (err) { setFailure(err as Error); }
-    finally { setSaving(false); }
+  const setAvailability = async (availability: string) => {
+    setSaving(true);
+    try { await api("/auth/me/availability", { method: "PUT", body: { availability } }); await refresh(); toast("Availability updated"); } catch (e) { failed(e); } finally { setSaving(false); }
   };
-
-  /* Nav tree rendered inside sidebar or mobile drawer */
-  const navTree = (
-    <nav className="app-nav" aria-label={t("Main navigation")}>
-      {sections.map(s => (
-        <div key={s.section} className="nav-group">
-          {sidebarOpen && <span className="nav-group-label">{t(s.section)}</span>}
-          {s.items.map(i => (
-            <NavLink key={i.path} to={i.path} end
-              className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
-              title={!sidebarOpen ? t(i.label) : undefined}
-              onClick={() => modal.current?.close()}>
-              <i.icon className="nav-icon" aria-hidden="true"/>
-              {sidebarOpen && <span className="nav-label">{t(i.label)}</span>}
-              {i.path === "/notifications" && unreadNotifs > 0 && (
-                <span style={{
-                  marginLeft:"auto", minWidth:18, height:18, borderRadius:9,
-                  background:"var(--danger)", color:"#fff", fontSize:10, fontWeight:700,
-                  display:"inline-flex", alignItems:"center", justifyContent:"center",
-                  padding:"0 5px", lineHeight:1,
-                }}>{unreadNotifs > 99 ? "99+" : unreadNotifs}</span>
-              )}
-            </NavLink>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
-
-  /* Search results */
-  const results = allowed.filter(i =>
-    [i.label, t(i.label)].some(l => l.toLowerCase().includes(search.trim().toLowerCase()))
-  );
-
-  const modeBanner = {
-    demo:       { text: t("DEMONSTRATION MODE — synthetic data, simulated integrations"), cls: "mode-demo" },
-    sandbox:    { text: t("SANDBOX MODE — test traffic only"),                            cls: "mode-sandbox" },
-    production: { text: t("PRODUCTION"),                                                  cls: "mode-prod" },
-  }[user.app_mode];
-
+  const tabs = ["/", "/inbox", "/calls", "/tickets"].map((p) => allowed.find((i) => i.path === p)).filter((x) => !!x);
   return (
-    <div className="app-shell">
-      {/* ── Skip link ── */}
-      <a className="skip-link" href="#main-content">{t("Skip to content")}</a>
-
-      {/* ════════════════════════════════
-          LEFT SIDEBAR
-          ════════════════════════════════ */}
-      <aside
-        id="app-sidebar"
-        className={`app-sidebar${sidebarOpen ? "" : " collapsed"}`}
-        aria-label={t("Main navigation")}
-      >
-        {/* Logo — no hamburger here */}
-        <div className="sidebar-brand">
-          <Mark size={30}/>
-          {sidebarOpen && (
-            <div className="sidebar-brand-text">
-              <strong>MICEI</strong>
-              <span>{t("Contact Centre")}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Navigation */}
-        {navTree}
-      </aside>
-
-      {/* ════════════════════════════════
-          RIGHT — topbar + page content
-          ════════════════════════════════ */}
-      <div className="app-body">
-
-        {/* ── TOPBAR ── */}
-        <header className="app-topbar" role="banner">
-
-          {/* Hamburger — ALWAYS in topbar, opens/closes sidebar */}
-          <button
-            className="topbar-icon-btn"
-            onClick={toggleSidebar}
-            aria-label={t(sidebarOpen ? "Collapse menu" : "Expand menu")}
-            aria-expanded={sidebarOpen}
-            aria-controls="app-sidebar"
-          >
-            <Menu size={20}/>
-          </button>
-
-          {/* Mobile drawer trigger (shown only on small screens) */}
-          <button
-            className="topbar-icon-btn mobile-only"
-            aria-label={t("Main menu")}
-            onClick={() => openPanel("Main menu")}
-          >
-            <Menu size={20}/>
-          </button>
-
-          {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="topbar-breadcrumb">
-            <Link to={allowed[0].path} className="bc-root">{user.hospital_name}</Link>
-            <span className="bc-sep" aria-hidden="true">/</span>
-            <span className="bc-current">{current ? t(current.label) : ""}</span>
+    <>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>{t("Skip to content")}</a>
+      <div className={compact ? "app compact" : "app"}>
+        <Rail counts={counts} sections={sections} />
+        <div className="col">
+          <header className="bar">
+            <span className="only-m"><IconButton icon={Menu} label="Open menu" onClick={() => setPanel("nav")} /></span>
+            <span className="hide-m"><IconButton icon={PanelLeft} label={compact ? "Expand menu" : "Collapse menu"} onClick={() => { const c = !compact; setCompact(c); try { localStorage.setItem("micei_sidebar", c ? "0" : "1"); } catch { /* not remembered */ } }} /></span>
+            <span className="crumb">{known ? `${t(known.section)} /` : ""}</span><h1 className="trunc">{title}</h1>
+            {user.app_mode !== "production" && <span className="hide-m"><Badge tone="warn">{user.app_mode === "demo" ? "Demo data" : "Test mode"}</Badge></span>}
+            <span className="row end">
+              <span className="conn hide-m"><span className="row g4 small sec">{online && live ? <Check size={14} aria-hidden="true" /> : online ? <RefreshCw size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}{t(!online ? "Offline" : live ? "Connected" : "Connecting")}</span></span>
+              <button type="button" className="searchbtn hide-m" onClick={() => setPanel("find")}><Search size={16} aria-hidden="true" /><span className="trunc">{t("Search patients or pages")}</span></button>
+              <span className="only-m"><IconButton icon={Search} label="Search patients or pages" onClick={() => setPanel("find")} /></span>
+              <span className="hide-m"><Select fit opts={AVAILABILITY} label="Your availability" value={user.availability} disabled={saving || !online} onChange={(e) => setAvailability(e.target.value)} /></span>
+              <span className="lang hide-m" role="group" aria-label={t("Language")}>{(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === "en" ? "EN, English" : "FR, Français"} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span>
+              <span className="hide-m"><IconButton icon={dark ? Sun : Moon} label={dark ? "Use light theme" : "Use dark theme"} onClick={toggleDark} /></span>
+              {can("conversations.view") && <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>}
+              <span className="pop hide-m" ref={pop}>
+                <button type="button" className="row" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.full_name)}</span><span className="username b trunc">{user.full_name}</span><span className="sr">{t("Your account")}</span></button>
+                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
+              </span>
+            </span>
+          </header>
+          {!online && <div className="banner" role="alert" style={{ background: "var(--urgent-soft)", color: "var(--urgent-ink)" }}><WifiOff size={18} aria-hidden="true" />{t("You are offline. Changes are not saved until the connection returns.")}</div>}
+          {gov.data?.ai_enabled === false && <div className="banner" role="status" style={{ background: "var(--wait-soft)", color: "var(--wait-ink)" }}><Bot size={18} aria-hidden="true" />{t("AI replies are off. Staff must answer every new conversation.")}</div>}
+          <main className="content" id="main" ref={main} tabIndex={0}>
+            <RouteBoundary key={location.pathname}>
+              <Suspense fallback={<div className="page"><section className="panel"><Skeleton /></section></div>}>
+                <Routes>
+                  {allowed.map((i) => <Route key={i.path} path={i.path} element={<div className={i.path === "/inbox" ? "page full" : "page"}>{i.element}</div>} />)}
+                  <Route path="*" element={!current && location.pathname === "/" ? <Navigate to={allowed[0].path} replace /> : (
+                    <div className="page"><section className="panel">{known
+                      ? <State icon={Lock} title="You cannot open this page" text="Ask an administrator if you need access." action={<Link className="btn" to="/account">{t("Go to My Account")}</Link>} />
+                      : <State icon={Search} title="Page not found" text="Check the address, or choose a page from the menu." action={<Link className="btn" to={allowed[0].path}>{t(allowed[0].label)}</Link>} />}</section></div>)} />
+                </Routes>
+              </Suspense>
+            </RouteBoundary>
+          </main>
+          <nav className="tabbar" aria-label={t("Quick links")}>
+            {tabs.map((f) => <NavLink key={f.path} to={f.path} end><f.icon size={20} strokeWidth={1.75} aria-hidden="true" />{t(f.path === "/" ? "Overview#tab" : f.label)}{f.path === "/inbox" && !!counts["/inbox"] && <span className="sr"> {counts["/inbox"]} {t("waiting")}</span>}</NavLink>)}
+            <button type="button" onClick={() => setPanel("nav")}><Menu size={20} strokeWidth={1.75} aria-hidden="true" />{t("More")}</button>
           </nav>
-
-          <div className="topbar-spacer"/>
-
-          {/* Global search */}
-          <button
-            className="topbar-search"
-            onClick={() => openPanel("Search")}
-            aria-label={t("Search")}
-          >
-            <Search size={15}/>
-            <span className="ts-placeholder">{t("Search pages…")}</span>
-            <kbd>⌘K</kbd>
-          </button>
-
-          {/* Agent availability */}
-          <Select
-            aria-label={t("Availability")}
-            disabled={saving}
-            className="topbar-availability"
-            value={user.availability}
-            onChange={e => setAvailability(e.target.value)}
-          >
-            {["available","busy","away","in_call","offline"].map(a =>
-              <option key={a} value={a}>{t(a.replace("_"," "))}</option>
-            )}
-          </Select>
-
-          {/* Notifications */}
-          <button
-            className="topbar-icon-btn"
-            aria-label={t("Notifications")}
-            onClick={() => openPanel("Notifications")}
-          >
-            <Bell size={18}/>
-            {(hasAlert || unreadNotifs > 0) && <span className="topbar-dot" aria-hidden="true"/>}
-            {unreadNotifs > 0 && <span className="sr-only">{unreadNotifs} unread</span>}
-          </button>
-
-          {/* Dark mode */}
-          <button
-            className="topbar-icon-btn"
-            onClick={toggleDark}
-            aria-label={t(dark ? "Light mode" : "Dark mode")}
-          >
-            {dark ? <Sun size={17}/> : <Moon size={17}/>}
-          </button>
-
-          {/* User profile */}
-          <button
-            className="topbar-user"
-            aria-label={t("My Account")}
-            onClick={() => openPanel("My Account")}
-          >
-            <span className="user-avatar" aria-hidden="true">
-              {user.full_name.split(" ").slice(0,2).map(n => n[0]).join("")}
-            </span>
-            <span className="user-info">
-              <span className="user-name">{user.full_name}</span>
-              <span className="user-role">{user.role}</span>
-            </span>
-            <ChevronDown size={13} className="user-caret"/>
-          </button>
-        </header>
-
-        {/* Mode banner */}
-        {modeBanner && <div className={`mode-banner ${modeBanner.cls}`}>{modeBanner.text}</div>}
-
-        {/* System alerts */}
-        {!online         && <div role="alert" className="system-alert alert-red">{t("Offline. Check your connection.")}</div>}
-        {gov.data?.ai_enabled === false && <div role="status" className="system-alert alert-amber">{t("AI responses are disabled — human agents only")}</div>}
-        {failure         && <div role="alert" className="system-alert alert-red">{failure.message}</div>}
-
-        {/* ── Page content ── */}
-        <main
-          id="main-content"
-          ref={main}
-          tabIndex={-1}
-          className="app-content"
-        >
-          <RouteBoundary key={location.pathname}>
-            <Suspense fallback={<PageLoading/>}>
-              <Routes>
-                {allowed.map(i => <Route key={i.path} path={i.path} element={i.element}/>)}
-                <Route path="*" element={
-                  location.pathname === "/"
-                    ? <Navigate to={allowed[0].path} replace/>
-                    : <div style={{ padding: 32 }}>
-                        <Notice tone="amber">
-                          {t("Page unavailable for this account.")}{" "}
-                          <Link style={{ textDecoration:"underline" }} to={allowed[0].path}>
-                            {t(allowed[0].label)}
-                          </Link>
-                        </Notice>
-                      </div>
-                }/>
-              </Routes>
-            </Suspense>
-          </RouteBoundary>
-        </main>
+        </div>
       </div>
-
-      {/* ════════════════════════════════
-          DIALOGS (search, notifications, account, mobile menu)
-          ════════════════════════════════ */}
-      <dialog
-        ref={modal}
-        aria-label={t(panel)}
-        onClose={() => setPanel("")}
-        className={panel === "Main menu" ? "mobile-nav-drawer" : "app-dialog"}
-      >
-        <div className="dialog-header">
-          <h2>{t(panel)}</h2>
-          <button className="dialog-close" aria-label={t("Close")} onClick={() => modal.current?.close()}>
-            <X size={18}/>
-          </button>
-        </div>
-
-        {panel === "Main menu" && (
-          <nav aria-label={t("Main menu")} className="app-nav drawer-nav">
-            {sections.map(s => (
-              <div key={s.section} className="nav-group">
-                <span className="nav-group-label">{t(s.section)}</span>
-                {s.items.map(i => (
-                  <NavLink key={i.path} to={i.path} end
-                    className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
-                    onClick={() => modal.current?.close()}>
-                    <i.icon className="nav-icon" aria-hidden="true"/>
-                    <span className="nav-label">{t(i.label)}</span>
-                  </NavLink>
-                ))}
-              </div>
-            ))}
-          </nav>
-        )}
-
-        {panel === "Search" && (
-          <div role="search">
-            <Input
-              autoFocus type="search"
-              aria-label={t("Search pages")}
-              placeholder={t("Search pages")}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") modal.current?.querySelector("a")?.click(); }}
-            />
-            <div className="search-results">
-              {results.map(i => (
-                <Link key={i.path} to={i.path} className="search-result-item"
-                  onClick={() => modal.current?.close()}>
-                  <i.icon size={15} className="sr-icon"/>
-                  {t(i.label)}
-                </Link>
-              ))}
-              {!results.length && (
-                <p className="search-empty">{t("No matching pages")}</p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {panel === "Notifications" && (
-          <div className="notif-body">
-            {!online && <Notice tone="red">{t("Offline. Check your connection.")}</Notice>}
-            {gov.isError && <Notice tone="amber">{t("AI status unavailable")} <Button size="sm" onClick={() => gov.refetch()}>{t("Refresh")}</Button></Notice>}
-            {gov.data?.ai_enabled === false && <Notice tone="red">{t("AI responses are disabled")}</Notice>}
-            {online && !gov.isError && gov.data?.ai_enabled !== false && (
-              <p className="notif-empty">No new notifications.</p>
-            )}
-          </div>
-        )}
-
-        {panel === "My Account" && (
-          <div className="account-menu">
-            <div className="account-identity">
-              <span className="user-avatar lg">{user.full_name.split(" ").slice(0,2).map(n=>n[0]).join("")}</span>
-              <div>
-                <div className="account-name">{user.full_name}</div>
-                <div className="account-meta">{user.role} · {user.email}</div>
-              </div>
-            </div>
-            <Link to="/account" className="account-link" onClick={() => modal.current?.close()}>{t("My Account")}</Link>
-            <button className="account-action" onClick={() => setLang(lang === "en" ? "fr" : "en")}>
-              {lang === "en" ? "Français" : "English"}
-            </button>
-            <button className="account-action" onClick={toggleDark}>
-              {dark ? <Sun size={14}/> : <Moon size={14}/>}
-              {t(dark ? "Light mode" : "Dark mode")}
-            </button>
-            <button className="account-action danger" onClick={logout}>
-              <LogOut size={14}/>
-              {t("Sign out")}
-            </button>
-          </div>
-        )}
-      </dialog>
-    </div>
+      {panel === "find" && <Finder allowed={allowed} onClose={() => setPanel("")} />}
+      {panel === "nav" && <Dialog title="Menu" labelHidden className="navd" onClose={() => setPanel("")}>
+        <Rail counts={counts} sections={sections} onNavigate={() => setPanel("")} />
+        <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 4 }}><Button sm lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>FR</> : <>EN</>}</Button><Button sm onClick={toggleDark}>{dark ? "Light" : "Dark"}</Button></div>
+      </Dialog>}
+    </>
   );
 }
 
-function PageLoading() {
-  return (
-    <div style={{ padding: 32, display:"flex", alignItems:"center", gap: 10, color:"var(--muted)", fontSize: 13 }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-        style={{ animation:"spin .8s linear infinite" }}>
-        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-      </svg>
-      Loading…
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════
-   LOGIN PAGE
-   ═══════════════════════════════════════════════════════════ */
+/* ── Sign in ── */
+const SHOW_DEMO = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGIN === "true";
 function Login() {
-  const [visible, setVisible]   = useState(false);
   const { login, t, lang, setLang } = useApp();
-  const [email, setEmail]       = useState("");
-  const [password, setPassword] = useState("");
-  const [otp, setOtp]           = useState("");
-  const [needOtp, setNeedOtp]   = useState(false);
-  const [error, setError]       = useState<Error | null>(null);
-  const [expired, setExpired]   = useState(() => {
-    try { return sessionStorage.getItem("micei_expired") === "1"; } catch { return false; }
-  });
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); setBusy(true); setExpired(false); setError(null);
-    try { sessionStorage.removeItem("micei_expired"); } catch { /* ok */ }
-    try { await login(email, password, needOtp ? otp : undefined); }
-    catch (err) {
-      if ((err as Error).message === "mfa_required") setNeedOtp(true);
-      else setError(err as Error);
-    } finally { setBusy(false); }
+  const [creds, setCreds] = useState<{ email: string; password: string } | null>(null); const [show, setShow] = useState(false);
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [expired, setExpired] = useState(() => { try { return sessionStorage.getItem("micei_expired") === "1"; } catch { return false; } });
+  useEffect(() => { document.title = `${t("Sign in")} · MICEI`; }, [t]);
+  const submit = async (v: Values) => {
+    const c = creds ?? { email: v.email, password: v.password };
+    setBusy(true); setError(""); setExpired(false);
+    try { sessionStorage.removeItem("micei_expired"); } catch { /* storage blocked */ }
+    try { await login(c.email, c.password, creds ? v.code : undefined); }
+    catch (e) { if ((e as Error).message === "mfa_required") setCreds(c); else setError((e as Error).message); }
+    finally { setBusy(false); }
   };
-
   return (
-    <div className="login-shell">
-      {/* ── Brand panel (left) ── */}
-      <div className="login-brand-panel">
-        <div className="lbp-logo">
-          <Mark size={44}/>
-          <div>
-            <div className="lbp-name">MICEI</div>
-            <div className="lbp-sub">Intelligent Contact Centre</div>
-          </div>
-        </div>
-
-        <div className="lbp-art" aria-hidden="true">
-          <svg viewBox="0 0 480 300" fill="none">
-            {/* Concentric eye rings */}
-            {Array.from({length:18},(_,i)=>(
-              <ellipse key={i} cx="240" cy="150" rx={190-i*7} ry={55+i*2}
-                transform={`rotate(${i*3-27} 240 150)`}
-                stroke="currentColor" strokeWidth=".8" opacity={.07+i*.025}/>
-            ))}
-            <ellipse cx="240" cy="150" rx="78" ry="46" stroke="currentColor" strokeWidth="2" opacity=".5"/>
-            <circle cx="240" cy="150" r="20" fill="currentColor" opacity=".25"/>
-            <circle cx="248" cy="142" r="7" fill="currentColor" opacity=".5"/>
-          </svg>
-        </div>
-
-        <div className="lbp-footer">
-          <div className="lbp-hospital">Magrabi ICO Cameroon Eye Institute</div>
-          <div className="lbp-desc">
-            Patient communication · Appointment management · Service excellence
-          </div>
-        </div>
-      </div>
-
-      {/* ── Login form (right) ── */}
-      <div className="login-form-panel">
-        <div className="lfp-inner">
-          <div className="lfp-header">
-            <div>
-              <div className="lfp-eyebrow">{t("Contact Centre")}</div>
-              <h1 className="lfp-title">{t("Sign in")}</h1>
+    <main className="login">
+      <section className="lbrand">
+        <div className="row" style={{ gap: 12 }}><Mark /><div><b style={{ fontSize: 17, fontWeight: 600, display: "block" }}>MICEI</b><span style={{ color: "#C3D0DE" }}>{t("Contact Centre")}</span></div></div>
+        <div className="chart" aria-hidden="true">{([["E", 104], ["F P", 74], ["T O Z", 54], ["L P E D", 39], ["P E C F D", 28], ["E D F C Z P", 20]] as const).map(([s, n]) => <span key={s} style={{ fontSize: n }}>{s}</span>)}</div>
+        <div className="lfoot" style={{ color: "#C3D0DE" }}>Magrabi ICO Cameroon Eye Institute</div>
+      </section>
+      <section className="lform"><div className="stack g20">
+        <div className="row"><h1 className="grow" style={{ fontSize: 28, lineHeight: "34px" }}>{t(creds ? "Enter your code" : "Sign in")}</h1><Button sm kind="quiet" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>Français</> : <>English</>}</Button></div>
+        {expired && <Note tone="warn">Your session expired. Sign in to continue.</Note>}
+        {error && <Note tone="bad">{error}</Note>}
+        <Form key={creds ? "code" : "password"} onSubmit={submit}>
+          {creds ? <>
+            <p className="sec">{t("Open your authenticator app and enter the 6-digit code for MICEI.")}</p>
+            <Field label="Code"><Input name="code" required autoFocus pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="one-time-code" /></Field>
+          </> : <>
+            <Field label="Email"><Input name="email" type="email" required autoComplete="username" /></Field>
+            <div style={{ position: "relative" }}>
+              <Field label="Password"><Input name="password" type={show ? "text" : "password"} required autoComplete="current-password" style={{ paddingRight: 48 }} /></Field>
+              <IconButton icon={show ? EyeOff : Eye} size={18} label="Show password" aria-pressed={show} style={{ position: "absolute", right: 0, top: 23 }} onClick={() => setShow(!show)} />
             </div>
-            <button
-              type="button"
-              className="lang-toggle"
-              onClick={() => setLang(lang === "en" ? "fr" : "en")}
-            >
-              {lang === "en" ? "Français" : "English"}
-            </button>
-          </div>
-
-          <form onSubmit={submit} className="lfp-form">
-            <Field label={t("Email")}>
-              <Input
-                type="email" autoComplete="username" required
-                value={email} onChange={e => setEmail(e.target.value)}
-              />
-            </Field>
-
-            <div style={{ position:"relative" }}>
-              <Field label={t("Password")}>
-                <Input
-                  type={visible ? "text" : "password"}
-                  autoComplete="current-password" required
-                  style={{ paddingRight: 44 }}
-                  value={password} onChange={e => setPassword(e.target.value)}
-                />
-              </Field>
-              <button
-                type="button"
-                aria-label={t(visible ? "Hide password" : "Show password")}
-                onClick={() => setVisible(!visible)}
-                style={{
-                  position:"absolute", bottom:0, right:0,
-                  width:40, height:36, display:"grid", placeItems:"center",
-                  color:"var(--muted)",
-                }}
-              >
-                {visible ? <EyeOff size={15}/> : <Eye size={15}/>}
-              </button>
-            </div>
-
-            {needOtp && (
-              <Field label={t("Authentication code")} hint={t("6-digit code from your authenticator app")}>
-                <Input
-                  inputMode="numeric" autoComplete="one-time-code" autoFocus
-                  pattern="[0-9]{6}" maxLength={6}
-                  value={otp} onChange={e => setOtp(e.target.value)}
-                />
-              </Field>
-            )}
-
-            {expired && (
-              <Notice tone="amber">{t("Your session expired. Sign in to continue.")}</Notice>
-            )}
-            {error && (
-              <div role="alert" className="form-error">{error.message}</div>
-            )}
-
-            <button type="submit" className="login-btn" disabled={busy}>
-              {busy ? <><Spinner/> {t("Loading…")}</> : t("Sign in")}
-            </button>
-          </form>
-
-          <p className="lfp-hint">
-            Demo: <code>admin@micei.local</code> / <code>ChangeMe-Demo-2026</code>
-          </p>
-        </div>
-      </div>
-    </div>
+          </>}
+          <Button type="submit" kind="primary" block busy={busy}>{creds ? "Continue" : "Sign in"}</Button>
+          {creds && <Button kind="quiet" block onClick={() => { setCreds(null); setError(""); }}>Back</Button>}
+        </Form>
+        {SHOW_DEMO && !creds && <p className="small mut">{t("Demonstration account")}: <span className="mono">admin@micei.local</span> / <span className="mono">ChangeMe-Demo-2026</span></p>}
+      </div></section>
+    </main>
   );
 }
 
-function Spinner() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-      style={{ animation:"spin .7s linear infinite", flexShrink:0 }}>
-      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-    </svg>
-  );
-}
-
-export default function App() {
+function Root() {
   const { user, loading } = useApp();
-  if (loading) return (
-    <div style={{
-      display:"flex", alignItems:"center", justifyContent:"center", height:"100vh",
-      gap:12, color:"var(--muted)", fontSize:14,
-    }}>
-      <Mark size={28}/> Loading…
-    </div>
-  );
-  return <BrowserRouter>{user ? <Shell/> : <Login/>}</BrowserRouter>;
+  if (loading) return <div className="boot" role="status"><Mark /> MICEI</div>;
+  return <>{user ? <Shell /> : <Login />}<Overlays /></>;
 }
+// A data router is needed to ask before unsaved changes are lost. The paths are unchanged.
+const router = createBrowserRouter([{ path: "*", element: <Root /> }]);
+export default function App() { return <RouterProvider router={router} />; }

@@ -20,6 +20,10 @@ export function setToken(value: string | null): void {
   }
 }
 
+export class ApiError extends Error {
+  constructor(message: string, public status = 0) { super(message); }
+}
+
 type Options = { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal };
 
 export async function api<T = any>(path: string, opts: Options = {}): Promise<T> {
@@ -36,7 +40,7 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
     res = await fetch(`/api/v1${path}`, { method: opts.method ?? (body ? "POST" : "GET"), headers, body, signal: opts.signal, cache: "no-store" });
   } catch (error) {
     if (opts.signal?.aborted) throw error;
-    throw new Error("Cannot reach the server. Check that the backend is running.");
+    throw new ApiError(navigator.onLine ? "The server did not answer. Try again in a moment." : "You are offline. Nothing was saved.");
   }
   if (res.status === 401 && token && headers.Authorization === `Bearer ${token}` && path !== "/auth/login") {
     try { sessionStorage.setItem("micei_expired","1"); } catch { /* blocked storage */ }
@@ -47,8 +51,10 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
   if (!res.ok) {
     const d = data?.detail;
     const message =
-      typeof d === "string" ? d : Array.isArray(d) ? d.map((x: any) => `${(x.loc || []).slice(1).join(".")}: ${x.msg}`).join("; ") : `Request failed (${res.status})`;
-    throw new Error(message);
+      typeof d === "string" ? d : Array.isArray(d) ? d.map((x: any) => `${(x.loc || []).slice(1).join(".")}: ${x.msg}`).join("; ") : res.status < 500 ? `Request failed (${res.status})`
+        : (opts.method ?? (body ? "POST" : "GET")) === "GET" ? "The server had a problem. Try again in a moment."
+        : "The server had a problem. Check the list before you try again, because your change may have been saved.";
+    throw new ApiError(message, res.status);
   }
   return data as T;
 }
@@ -58,27 +64,12 @@ export async function download(path: string, filename: string): Promise<void> {
   const res = await fetch(`/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new Error(typeof data?.detail === "string" ? data.detail : `Download failed (${res.status})`);
+    throw new ApiError(typeof data?.detail === "string" ? data.detail : `Download failed (${res.status})`, res.status);
   }
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
-}
-
-export function fmtDate(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso);
-  return d.toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
-
-// Server timestamps are naive UTC; slot times are hospital local time and must be shown as-is.
-export function fmtUtc(iso?: string | null): string {
-  return iso ? fmtDate(iso + "Z") : "—";
-}
-
-export function fmtXaf(n?: number | null): string {
-  return n == null ? "—" : `${n.toLocaleString("fr-FR")} FCFA`;
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

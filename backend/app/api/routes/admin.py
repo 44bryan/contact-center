@@ -15,6 +15,7 @@ from app.core.security import has_permission, utcnow
 from app.db.models import (AIUsageRecord, Appointment, AuditLog, Conversation, Document, Escalation, Message, SentimentResult, Ticket, User)
 from app.db.session import get_db
 from app.services import conversation as svc
+from app.services.connectors import connector_status
 from app.services.common import SETTING_DEFAULTS, audit, get_setting, hub, set_setting
 
 router = APIRouter()
@@ -359,6 +360,12 @@ def health_status(_: User = Depends(require("health.view")), db: Session = Depen
             "websocket_clients": len(hub.clients)}
 
 
+@router.get("/integrations/status")
+def integrations(_: User = Depends(require("settings.manage", "health.view")), db: Session = Depends(get_db)):
+    """What each outside service still needs. Never returns the value of a setting."""
+    return {"app_mode": get_settings().app_mode, "items": connector_status(db)}
+
+
 # ---------------------------------------------------------------- sentiment analysis
 SENTIMENT_VALUES = ("positive", "negative", "neutral", "mixed", "uncertain")
 
@@ -448,7 +455,7 @@ def sentiment_dashboard(days: int = Query(30, ge=1, le=366), department: str | N
         "by_channel": {ch: dict(counts) for ch, counts in by_channel.items()},
         "by_department": {dept: dict(counts) for dept, counts in by_department.items()},
         "top_negative_topics": [{"topic": t, "count": n} for t, n in neg_topics.most_common(20)],
-        "recent_negative": [{"conversation_id": r.conversation_id, "sentiment": effective(r),
+        "recent_negative": [{"id": r.id, "conversation_id": r.conversation_id, "sentiment": effective(r),
                              "confidence": r.confidence, "created_at": r.created_at.isoformat()} for r in neg_results],
     }
 
@@ -519,7 +526,7 @@ class SentimentCorrectionIn(BaseModel):
 
 @router.post("/analytics/sentiment/{result_id}/correct")
 def correct_sentiment(result_id: str, body: SentimentCorrectionIn,
-                      user: User = Depends(require("dashboard.view")), db: Session = Depends(get_db)):
+                      user: User = Depends(require("ai.manage", "qa.edit", "qa.manage", "settings.manage")), db: Session = Depends(get_db)):
     """Human correction of a sentiment classification."""
     sr = db.get(SentimentResult, result_id)
     if not sr:
