@@ -2,15 +2,15 @@ from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import Page, get_or_404, require
 from app.core.security import utcnow
-from app.db.models import Appointment, AppointmentSlot, Contact, Department, HospitalService, ServicePrice, Ticket, User
+from app.db.models import Appointment, AppointmentSlot, Contact, Department, HospitalService, ServicePrice, Ticket, User, WaitingEntry
 from app.db.session import get_db
-from app.services.common import audit, get_setting, local_now, new_ref
+from app.services.common import audit, get_setting, local_now, new_ref, notify, staff_with
 from app.services.conversation import get_or_create_contact
 from app.services.hospital import DbHospitalBackend, appointment_dict, slot_dict
 
@@ -198,8 +198,22 @@ def cancel(ref: str, user: User = Depends(require("appointments.manage")), db: S
     if not backend.cancel_appointment(ref, None)["ok"]:
         raise HTTPException(404, "No active appointment with this reference")
     audit(db, user, "appointment.cancel", "appointment", ref)
+    _announce_free_place(db, ref)
     db.commit()
     return backend.get_appointment(ref)
+
+
+def _announce_free_place(db: Session, ref: str) -> None:
+    """Tell booking staff that someone on the waiting list may now be seen. The patient is not messaged."""
+    a = db.scalar(select(Appointment).where(Appointment.ref == ref))
+    if a.slot.start_at <= local_now():
+        return
+    waiting = db.scalar(select(func.count()).select_from(WaitingEntry).where(
+        WaitingEntry.department_id == a.slot.department_id, WaitingEntry.status == "waiting"))
+    if waiting:
+        for uid in staff_with(db, "appointments.manage", a.slot.department_id):
+            notify(db, uid, "waiting_list", "A place opened for the waiting list",
+                   f"{a.slot.department.name_en}: {waiting}", link="/appointments", entity_type="appointment", entity_id=ref)
 
 
 # ---------------------------------------------------------------- tickets and complaints

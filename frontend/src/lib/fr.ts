@@ -1,5 +1,24 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Last 30 days: {a} attended, {b} did not ({p}). Times are in Cameroon local time.|30 derniers jours : {a} venus, {b} absents ({p}). Heures locales du Cameroun.
+Added to the waiting list|Ajouté à la liste d’attente
+Waiting list updated|Liste d’attente mise à jour
+Waiting list|Liste d’attente
+Longest wait first. Patients are not messaged automatically: call them, then book under Available times.|Les plus anciens d’abord. Aucun message automatique aux patients : appelez-les, puis réservez dans Créneaux disponibles.
+Add patient|Ajouter un patient
+No one is on the waiting list|La liste d’attente est vide
+Add patients who want an earlier appointment.|Ajoutez les patients qui souhaitent un rendez-vous plus tôt.
+Note|Note
+Waiting since|En attente depuis
+Next free place|Prochaine place libre
+Remove from the waiting list?|Retirer de la liste d’attente ?
+The patient will no longer be listed.|Le patient ne sera plus sur la liste.
+Remove|Retirer
+Add to the waiting list|Ajouter à la liste d’attente
+Add|Ajouter
+Attendance recorded|Présence enregistrée
+Did not attend|Absent
+A place opened for the waiting list|Une place s’est libérée pour la liste d’attente
 Routing|Acheminement
 Who receives a conversation that needs a person.|Qui reçoit une conversation qui demande une personne.
 Assign automatically|Attribuer automatiquement

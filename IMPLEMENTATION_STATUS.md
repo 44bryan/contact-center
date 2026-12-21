@@ -2,6 +2,19 @@
 
 Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
 
+## Phase 4: appointments and patient engagement (partly done)
+
+| Item | Status |
+|---|---|
+| Record attended / did not attend, with 30-day no-show rate | **Tested** |
+| Waiting list with next free place; booking staff alerted when a place is freed by a cancellation | **Tested** (no automatic patient message) |
+| Reminders and surveys | Implemented earlier, **Simulated** |
+| Follow-up and referral messages, specialist calendars | Not Started |
+| EHR connector abstraction and mock | Not Started |
+
+Database: migration `0005_waiting_list` (run `alembic upgrade head`). Checks: backend 192 passed; 31 of 31 browser flows;
+`e2e/waiting.mjs`, `e2e/attendance.mjs` and role checks passed.
+
 ## Phase 3: conversation management (partly done)
 
 | Item | Status |
@@ -74,8 +87,7 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 
 1. Email composer, templates and signatures.
 2. Skill-based routing and out-of-hours rules (§19).
-3. Waiting list and no-show tracking (§13 of the prompt, Module 7).
-4. Mock EHR connector with retries and circuit breaker (§14).
+3. Mock EHR connector with retries and circuit breaker (§14).
 
 Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
 

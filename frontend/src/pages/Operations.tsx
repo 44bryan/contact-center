@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { Bars, share } from "../components/charts";
 import { ContactPicker, deptName, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { ask, Badge, Button, Dialog, failed, Field, Form, FormDrawer, IconButton, Input, Kpis, KV, LinkButton, Note, PageHead, Pager, Panel, SearchBox, Select, Stars, State, Status, Table, Tabs, Textarea, toast, Values } from "../components/ui";
+import { useAttendanceLine, WaitingList } from "../components/waiting";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, dec, hospitalNow, hospitalToday, isoDay, local, newKey, num, time, utc, when, words, xaf } from "../lib/format";
@@ -19,8 +20,9 @@ function useSlots(from: string, days: number, dep: string) {
   return useQuery({ queryKey: ["slots", from, days, dep], queryFn: () => api(`/appointments/slots?days=${days}&date_from=${from}${dep ? `&department=${dep}` : ""}`), refetchInterval: 60000 });
 }
 export function Appointments() {
+  const attendanceLine = useAttendanceLine();
   const { t, can, lang } = useApp(); const qc = useQueryClient(); const man = can("appointments.manage"); const deps = useDepartments();
-  const [tab, setTab] = useState<"slots" | "list">("slots"); const [dep, setDep] = useState(""); const [week, setWeek] = useState(0);
+  const [tab, setTab] = useState<"slots" | "list" | "waiting">("slots"); const [dep, setDep] = useState(""); const [week, setWeek] = useState(0);
   const [status, setStatus] = useState("booked"); const [from, setFrom] = useState(hospitalToday()); const [page, setPage] = useState(0);
   const [form, setForm] = useState<null | { kind: "book"; slot: any } | { kind: "move"; appt: any } | { kind: "add" }>(null);
   const today = hospitalToday(), now = hospitalNow(), start = addDays(today, week * 7), days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -29,12 +31,13 @@ export function Appointments() {
   const rows: any[] = [...(appts.data?.items ?? [])].reverse(); // the API sends the latest first
   const done = () => { for (const k of ["slots", "appointments", "dashboard", "contact"]) qc.invalidateQueries({ queryKey: [k] }); };
   const cancel = useMutation({ mutationFn: (ref: string) => api(`/appointments/${ref}/cancel`, { method: "POST" }), onSuccess: () => toast("Appointment cancelled"), onError: failed, onSettled: done });
+  const attend = useMutation({ mutationFn: (x: { ref: string; status: string }) => api(`/appointments/${x.ref}/attendance`, { body: { status: x.status } }), onSuccess: () => toast("Attendance recorded"), onError: failed, onSettled: done });
   const free = list.reduce((n, s) => n + (s.start_at > now ? Math.max(0, s.capacity - s.booked_count) : 0), 0);
   const depName = (s: any) => { const d = deps.data?.items.find((x: any) => x.code === s.department || x.name_en === s.department); return d ? deptName(d, lang) : words(s.department); };
   return (
     <>
-      <PageHead left={<Tabs label="Appointments" value={tab} onChange={setTab} items={[["slots", "Available times"], ["list", "Appointments"]]} />}>{man && <Button icon={Plus} onClick={() => setForm({ kind: "add" })}>Add times</Button>}</PageHead>
-      {tab === "slots" ? (
+      <PageHead left={<Tabs label="Appointments" value={tab} onChange={setTab} items={[["slots", "Available times"], ["list", "Appointments"], ["waiting", "Waiting list"]]} />}>{man && <Button icon={Plus} onClick={() => setForm({ kind: "add" })}>Add times</Button>}</PageHead>
+      {tab === "waiting" ? <WaitingList /> : tab === "slots" ? (
         <Panel title="Available times" sub={t("{n} places free this week. Times are in Cameroon local time.", { n: num(free) })} flush q={slots}
           acts={<><Select fit raw label="Department" value={dep} opts={[["", t("All departments")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.code, deptName(d, lang)])]} onChange={(e) => setDep(e.target.value)} />
             <span className="row g4"><IconButton icon={ChevronLeft} label="Previous week" disabled={!week} onClick={() => setWeek(week - 1)} /><span className="small b">{date(local(days[0] + "T12:00"), DM)} – {date(local(days[6] + "T12:00"), DM)}</span><IconButton icon={ChevronRight} label="Next week" disabled={week > 25} onClick={() => setWeek(week + 1)} /></span></>}
@@ -48,13 +51,13 @@ export function Appointments() {
           {list.length >= 500 && <p className="small sec" style={{ padding: "10px 20px" }}>{t("Only the first 500 times are shown. Choose a department to see the rest.")}</p>}
         </Panel>
       ) : (
-        <Panel title="Appointments" sub="Times are in Cameroon local time." flush q={appts}
-          acts={<><Input type="date" className="sel" aria-label={t("From day")} title={t("From day")} value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} /><Select fit label="Status" value={status} opts={["booked", "cancelled", "completed", ["", "All statuses"]]} onChange={(e) => { setStatus(e.target.value); setPage(0); }} /></>}
+        <Panel title="Appointments" sub={attendanceLine} flush q={appts}
+          acts={<><Input type="date" className="sel" aria-label={t("From day")} title={t("From day")} value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} /><Select fit label="Status" value={status} opts={["booked", "cancelled", "completed", "no_show", ["", "All statuses"]]} onChange={(e) => { setStatus(e.target.value); setPage(0); }} /></>}
           empty={!!appts.data && !rows.length && { icon: CalendarDays, title: "No appointments", text: from || status ? "No appointment matches this day and status." : "Booked appointments appear here.", action: (!!from || !!status) && <Button onClick={() => { setFrom(""); setStatus(""); }}>Clear filters</Button> }}>
           <Table caption="Appointments" rows={rows} rowKey={(a) => a.ref} cols={[
             { h: "Patient", c: "main", s: (a) => `${a.patient_name} ${a.contact_phone}`, v: (a) => <div>{a.patient_name}<div className="cap mut num" style={{ fontWeight: 400 }}>{a.contact_phone}</div></div> }, { h: "When", s: (a) => a.start_at, v: (a) => <span className="num">{slotTime(a.start_at)}</span> }, { h: "Department", s: depName, v: depName },
             { h: "Reference", s: (a) => a.ref, v: (a) => <span className="mono">{a.ref}</span> }, { h: "Booked by", s: (a) => a.source, v: (a) => (a.source === "ai" ? <Badge tone="ai">AI assistant</Badge> : <Badge tone="ok" icon={User}>Staff</Badge>) }, { h: "Status", c: "st", s: (a) => a.status, v: (a) => <Status value={a.status} /> },
-            { h: "", c: "ac", v: (a) => man && a.status === "booked" && a.start_at > now && <div className="acts"><Button sm onClick={() => setForm({ kind: "move", appt: a })}>Reschedule</Button><Button sm kind="quiet" disabled={cancel.isPending} onClick={async () => { if (await ask({ title: "Cancel this appointment?", text: "The time becomes free for another patient.", yes: "Cancel appointment", danger: true })) cancel.mutate(a.ref); }}>Cancel appointment</Button></div> }]} />
+            { h: "", c: "ac", v: (a) => man && a.status !== "cancelled" && a.start_at <= now ? <div className="acts">{a.status !== "completed" && <Button sm disabled={attend.isPending} onClick={() => attend.mutate({ ref: a.ref, status: "completed" })}>Attended</Button>}{a.status !== "no_show" && <Button sm kind="quiet" disabled={attend.isPending} onClick={() => attend.mutate({ ref: a.ref, status: "no_show" })}>Did not attend</Button>}</div> : man && a.status === "booked" && a.start_at > now && <div className="acts"><Button sm onClick={() => setForm({ kind: "move", appt: a })}>Reschedule</Button><Button sm kind="quiet" disabled={cancel.isPending} onClick={async () => { if (await ask({ title: "Cancel this appointment?", text: "The time becomes free for another patient.", yes: "Cancel appointment", danger: true })) cancel.mutate(a.ref); }}>Cancel appointment</Button></div> }]} />
           {(page > 0 || rows.length === 200) && <Pager page={page} more={rows.length === 200} busy={appts.isFetching} onPage={setPage} />}
         </Panel>
       )}

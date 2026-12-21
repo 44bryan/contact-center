@@ -815,3 +815,18 @@ class Delivery(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = created()
     contact: Mapped["Contact"] = relationship()
+
+
+class WaitingEntry(Base):
+    """A patient who wants an earlier or any appointment in a department."""
+    __tablename__ = "waiting_list"
+    id: Mapped[str] = pk()
+    department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    patient_name: Mapped[str] = mapped_column(String(120))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(12), default="waiting", index=True)  # waiting|booked|removed
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    department: Mapped["Department"] = relationship(lazy="joined")
+    contact: Mapped["Contact"] = relationship(lazy="joined")
