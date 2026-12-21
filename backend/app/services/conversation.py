@@ -12,7 +12,7 @@ import logging
 import os
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
 from app.services.routing import URGENT, auto_assign, is_open
+from app.services.ai_control import LimitedProvider
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
 from app.services.ehr import hospital_backend
 from app.services.hospital import DbIdentity, load_retriever
@@ -64,7 +65,7 @@ def build_orchestrator(db: Session, synthetic: bool = False) -> Orchestrator:
         confidence_threshold=float(get_setting(db, "confidence_threshold") or 0.5),
         emergency_patterns=get_setting(db, "emergency_patterns") or None,
         emergency_message={k: v for k, v in emergency.items() if v} or None)
-    return Orchestrator(provider_from_row(default_provider_row(db)), ToolRegistry(hospital_backend(db, synthetic)),
+    return Orchestrator(LimitedProvider(db, provider_from_row(default_provider_row(db))), ToolRegistry(hospital_backend(db, synthetic)),
                         load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
 
 
@@ -229,6 +230,11 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
 
     # 16-19. deliver, record, update status
     usage = r.usage or {}
+    # A long back-and-forth goes to a person. Applied after the reply is worked out, so emergencies are handled as usual.
+    most = (get_setting(db, "ai_limits") or {}).get("max_replies_per_conversation")
+    if most and not r.escalate and not is_test and db.scalar(select(func.count()).select_from(Message).where(
+            Message.conversation_id == conv.id, Message.sender_type == "ai")) >= most:
+        r.escalate, r.escalation_reason, r.reply = True, "reply_limit", msg("handoff", r.language)
     if not r.reply:
         r.reply = msg("handoff", r.language)
     _add_out(db, conv, r.reply, "ai", meta={

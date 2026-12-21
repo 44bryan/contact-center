@@ -317,6 +317,18 @@ class AIUsageRecord(Base):
     created_at: Mapped[datetime] = created()
 
 
+class AIFeedback(Base):
+    """What a member of staff thought of one AI reply."""
+    __tablename__ = "ai_feedback"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", name="uq_ai_feedback"),)
+    id: Mapped[str] = pk()
+    message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    verdict: Mapped[str] = mapped_column(String(10))  # good | wrong | unsafe
+    note: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = created()
+
+
 class AIToolExecution(Base):
     __tablename__ = "ai_tool_executions"
     id: Mapped[str] = pk()

@@ -1,5 +1,37 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Rating saved|Évaluation enregistrée
+Rate this AI reply|Évaluer cette réponse de l’IA
+Helpful|Utile
+Wrong|Fausse
+Unsafe|Dangereuse
+Summarise|Résumer
+Written by an AI model. Check it.|Rédigé par un modèle d’IA. À vérifier.
+Put together from the record by fixed rules, not by AI.|Composé à partir du dossier par des règles fixes, sans IA.
+Draft a reply|Préparer une réponse
+Draft placed in the reply box. Check it before sending.|Brouillon placé dans la zone de réponse. Vérifiez avant d’envoyer.
+Limits saved|Limites enregistrées
+Usage limits|Limites d’utilisation
+0 means no limit. When a limit is reached, patients receive approved document text instead of a model answer.|0 signifie sans limite. Une limite atteinte, les patients reçoivent le texte des documents approuvés au lieu d’une réponse du modèle.
+A limit is reached now. No model is being called.|Une limite est atteinte. Aucun modèle n’est appelé.
+Model requests per day|Requêtes au modèle par jour
+Tokens per day|Jetons par jour
+AI replies per conversation|Réponses de l’IA par conversation
+After this many, the patient goes to staff.|Au-delà, le patient est confié au personnel.
+Stop at the monthly budget|Arrêter au budget mensuel
+The budget is set on the Costs page. Amounts are estimates.|Le budget se règle sur la page Coûts. Les montants sont des estimations.
+No, only warn|Non, seulement avertir
+Staff drafts with an outside model|Brouillons avec un modèle externe
+Sends conversation text, with names, phone numbers and emails masked, to the provider. Needs hospital authorisation.|Envoie le texte de la conversation au fournisseur, noms, téléphones et e-mails masqués. Nécessite l’autorisation de l’hôpital.
+Not authorised|Non autorisés
+Authorised|Autorisés
+Staff ratings of AI replies|Évaluation des réponses de l’IA par le personnel
+Last 30 days.|30 derniers jours.
+Rated|Évaluées
+No reply has been marked wrong or unsafe.|Aucune réponse signalée comme fausse ou dangereuse.
+The AI usage limit was reached|La limite d’utilisation de l’IA est atteinte
+Patients now receive approved document text instead of model answers.|Les patients reçoivent le texte des documents approuvés au lieu des réponses du modèle.
+An AI reply was marked unsafe|Une réponse de l’IA a été jugée dangereuse
 Routing saved|Routage enregistré
 Limits which conversations and mailboxes this person receives.|Limite les conversations et les boîtes que cette personne reçoit.
 Languages spoken|Langues parlées

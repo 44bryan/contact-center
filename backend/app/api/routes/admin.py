@@ -225,7 +225,7 @@ def cost_summary(days: int = Query(30, ge=1, le=366), _: User = Depends(require(
 
 
 # ---------------------------------------------------------------- settings / audit
-EDITABLE_SETTINGS = {"routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
+EDITABLE_SETTINGS = {"ai_limits", "routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
                      "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent"}
 
 
@@ -284,6 +284,12 @@ def update_setting(key: str, body: SettingIn, user: User = Depends(require("sett
                 or not whole(v.get("reassign_minutes", 0), 0, 1440):
             raise HTTPException(422, "routing needs auto_assign (true or false), max_open_per_agent (1 to 100) "
                                      "and reassign_minutes (0 to 1440)")
+    elif key == "ai_limits":
+        numbers = ("daily_requests", "daily_tokens", "max_replies_per_conversation")
+        flags = ("stop_at_budget", "external_assist")
+        if not isinstance(v, dict) or set(v) != set(numbers + flags) or not all(isinstance(v[k], bool) for k in flags) \
+                or not all(type(v[k]) is int and 0 <= v[k] <= 1_000_000_000 for k in numbers):
+            raise HTTPException(422, "Limits must be whole numbers of zero or more")
     elif key == "opening_hours":
         import re
         clock = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")

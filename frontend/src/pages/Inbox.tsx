@@ -72,6 +72,13 @@ function SavedReplies({ french, onPick }: { french: boolean; onPick: (text: stri
   );
 }
 
+function Rate({ id }: { id: string }) {
+  const { t, can } = useApp(); const [done, setDone] = useState("");
+  if (!can("conversations.reply")) return null;
+  const rate = (verdict: string) => api(`/messages/${id}/feedback`, { body: { verdict } }).then(() => { setDone(verdict); toast("Rating saved"); }, failed);
+  return <div className="row wrap g4" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
+}
+
 function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void }) {
   const { t } = useApp();
   const kind = m.direction === "note" ? "note-m" : m.direction === "in" ? "" : m.sender_type === "ai" ? "ai" : "staff";
@@ -83,6 +90,7 @@ function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?
         <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${t(words(m.delivery_status)).toLowerCase()}`}</span>
       </header>
       <div className="bub">{m.body}</div>
+      {kind === "ai" && <Rate id={m.id} />}
       {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
   );

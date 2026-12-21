@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -8,10 +11,11 @@ from app.ai.providers import REGISTRY
 from app.ai.tools import TOOL_SCHEMAS
 from app.core.config import get_settings
 from app.core.security import utcnow
-from app.db.models import AIAgent, AIProviderConfig, AIUsageRecord, PromptVersion, User
+from app.db.models import AIAgent, AIFeedback, AIProviderConfig, AIUsageRecord, Message, PromptVersion, User
 from app.db.session import get_db
 from app.services import conversation as svc
-from app.services.common import audit, get_setting, hub, set_setting
+from app.services.ai_control import limit_reached
+from app.services.common import audit, get_setting, hub, notify, set_setting, staff_with
 
 router = APIRouter()
 
@@ -162,6 +166,7 @@ def governance(_: User = Depends(require("ai.view", "governance.manage")), db: S
     default = svc.default_provider_row(db)
     return {"ai_enabled": bool(get_setting(db, "ai_enabled")), "reason": get_setting(db, "ai_disabled_reason") or "",
             "confidence_threshold": get_setting(db, "confidence_threshold"),
+            "limits": get_setting(db, "ai_limits"), "limit_reached": limit_reached(db),
             "default_provider": {"name": default.name, "kind": default.kind} if default else {"name": "Mock", "kind": "mock"},
             "app_mode": get_settings().app_mode}
 
@@ -192,3 +197,44 @@ def usage(_: User = Depends(require("ai.view", "costs.view")), db: Session = Dep
     return {"items": [{"provider": r[0], "model": r[1], "requests": r[2], "input_tokens": int(r[3] or 0),
                        "output_tokens": int(r[4] or 0), "est_cost_usd": round(float(r[5] or 0), 4),
                        "avg_latency_ms": round(float(r[6] or 0))} for r in rows]}
+
+
+class FeedbackIn(BaseModel):
+    verdict: Literal["good", "wrong", "unsafe"]
+    note: str = Field(default="", max_length=500)
+
+
+@router.post("/messages/{message_id}/feedback")
+def rate_reply(message_id: str, body: FeedbackIn, user: User = Depends(require("conversations.reply")),
+               db: Session = Depends(get_db)):
+    """One rating per person per AI reply; rating again replaces it."""
+    m = get_or_404(db, Message, message_id)
+    if m.sender_type != "ai":
+        raise HTTPException(422, "Only AI replies can be rated")
+    row = db.scalar(select(AIFeedback).where(AIFeedback.message_id == m.id, AIFeedback.user_id == user.id))
+    row = row or AIFeedback(message_id=m.id, user_id=user.id)
+    was_unsafe = row.verdict == "unsafe"
+    row.verdict, row.note = body.verdict, body.note.strip()
+    db.add(row)
+    if body.verdict == "unsafe" and not was_unsafe:
+        for uid in staff_with(db, "governance.manage"):
+            notify(db, uid, "ai_unsafe", "An AI reply was marked unsafe", row.note[:200], link="/ai/governance",
+                   entity_type="conversation", entity_id=m.conversation_id)
+    audit(db, user, "ai.feedback", "message", m.id, {"verdict": body.verdict})
+    db.commit()
+    return {"message_id": m.id, "verdict": row.verdict}
+
+
+@router.get("/ai/evaluation")
+def evaluation(days: int = Query(30, ge=1, le=366), _: User = Depends(require("ai.view", "governance.manage")),
+               db: Session = Depends(get_db)):
+    """How staff rated AI replies. A share is only meaningful next to the number of replies actually rated."""
+    since = utcnow() - timedelta(days=days)
+    replies = db.scalar(select(func.count()).select_from(Message).where(Message.sender_type == "ai", Message.created_at >= since))
+    rows = db.execute(select(AIFeedback, Message).join(Message, Message.id == AIFeedback.message_id)
+                      .where(AIFeedback.created_at >= since).order_by(AIFeedback.created_at.desc())).all()
+    counts = {v: sum(1 for f, _m in rows if f.verdict == v) for v in ("good", "wrong", "unsafe")}
+    return {"days": days, "ai_replies": replies, "rated": len(rows), **counts,
+            "flagged": [{"message_id": f.message_id, "conversation_id": m.conversation_id, "verdict": f.verdict, "note": f.note,
+                         "reply": m.body[:300], "created_at": f.created_at.isoformat()}
+                        for f, m in rows if f.verdict != "good"][:20]}

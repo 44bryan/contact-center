@@ -15,6 +15,8 @@ from app.api.routes.conversations import _lock_thread, conv_out
 from app.core.security import has_permission
 from app.db.models import Conversation, Department, Escalation, Message, User
 from app.db.session import get_db
+from app.services import ai_control
+from app.services.conversation import default_provider_row, provider_from_row
 from app.services.common import audit, get_setting, hub, notify, staff_with
 from app.services.hospital import load_retriever
 from app.services.routing import open_load
@@ -115,6 +117,26 @@ def assist(conv_id: str, _: User = Depends(require("conversations.reply")), db: 
                         "ai_replies": counts.get("ai", 0), "staff_replies": counts.get("agent", 0),
                         "reasons": list(dict.fromkeys(reasons)), "recent": [m[:300] for m in reversed(recent)]},
             "suggestions": suggestions[:3]}
+
+
+class DraftIn(BaseModel):
+    kind: Literal["summary", "reply"]
+
+
+@router.post("/conversations/{conv_id}/assist/draft")
+def assist_draft(conv_id: str, body: DraftIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """A draft for the person asking. Nothing is sent; they edit and send it themselves, or not at all."""
+    c = get_or_404(db, Conversation, conv_id)
+    if not get_setting(db, "ai_enabled"):
+        raise HTTPException(409, "AI is switched off")
+    provider = provider_from_row(default_provider_row(db))
+    try:
+        out = ai_control.draft(db, c, body.kind, assist(conv_id, user, db)["suggestions"], provider, provider.kind != "mock")
+    except ai_control.DraftRefused as exc:
+        raise HTTPException(409, str(exc)) from None
+    audit(db, user, "ai.draft", "conversation", c.id, {"kind": body.kind, "generated_by": out["generated_by"]})
+    db.commit()
+    return out
 
 
 @router.get("/supervision/workload")

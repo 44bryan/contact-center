@@ -89,13 +89,15 @@ _stop = threading.Event()
 
 def run_all(db: Session) -> None:
     """Every periodic job. One failure does not stop the others."""
+    from app.services.ai_control import run_limit_alert
     from app.services.mail import run_incoming, run_scheduled
     from app.services.outbound import run_outbound
     from app.services.routing import run_routing
     from app.services.sla import run_sla
     for name, job in (("automation", run_automation), ("reply targets", run_sla), ("bulk messages", run_outbound),
                       ("routing", run_routing),
-                      ("scheduled email", run_scheduled), ("incoming email", run_incoming)):
+                      ("scheduled email", run_scheduled), ("incoming email", run_incoming),
+                      ("AI limits", run_limit_alert)):
         try:
             result = job(db)
             if any(v for k, v in result.items() if k != "enabled"):

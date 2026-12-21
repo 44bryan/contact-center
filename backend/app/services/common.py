@@ -35,6 +35,9 @@ SETTING_DEFAULTS: dict = {
         "fr": "Notre équipe n'est pas disponible pour le moment. Votre message est enregistré et une réponse vous sera "
               "donnée à la réouverture. En cas d'urgence pour vos yeux ou votre santé, rendez-vous immédiatement au "
               "service d'urgence le plus proche."},
+    # 0 = no limit. external_assist: may staff send conversation text to an outside model to draft with.
+    "ai_limits": {"daily_requests": 0, "daily_tokens": 0, "stop_at_budget": False, "max_replies_per_conversation": 0,
+                  "external_assist": False},
     "monthly_budget_usd": 0,            # 0 = no budget set
     "budget_alert_percent": 80,
 }
