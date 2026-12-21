@@ -2,6 +2,7 @@ import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, use
 import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { ask, Badge, Button, channelLabel, CHANNELS, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
@@ -139,7 +140,8 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
           <ErrorNote error={send.error} />
           <div className="row">
             {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
-            <span className="end cap mut hide-m">{t("Ctrl + Enter to send")}</span>
+            {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
+            <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
             <Button type="submit" kind="primary" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}>{note ? "Add note" : SEND[c.channel] ?? "Send reply"}</Button>
           </div>
         </form>
@@ -201,6 +203,7 @@ function Details({ id, back }: { id: string; back: () => void }) {
           <Tags id={id} edit={can("conversations.reply") && !closed} />
           {seeContact && <p style={{ marginTop: 12 }}><Link className="link small" to={`/contacts?id=${c.contact.id}`}>{t("Open full record")}</Link></p>}
         </section>
+        {can("conversations.reply") && <Handover c={c} />}
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
         {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}
       </>}</div>

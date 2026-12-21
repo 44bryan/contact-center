@@ -1,5 +1,15 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Handover|Passation
+Nobody|Personne
+Conversation updated|Conversation mise à jour
+Patient messages|Messages du patient
+Staff replies|Réponses du personnel
+Why passed to staff|Motif du transfert
+Latest from the patient|Derniers messages du patient
+Suggested replies|Réponses suggérées
+No published document answers the last message.|Aucun document publié ne répond au dernier message.
+A conversation was assigned to you|Une conversation vous a été attribuée
 Under 5 min|Moins de 5 min
 5 to 15 min|5 à 15 min
 15 to 60 min|15 à 60 min

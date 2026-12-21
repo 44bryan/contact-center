@@ -300,3 +300,5 @@ th{background:var(--sunken)}
 @media (min-width:901px) and (max-width:1439px){.bar .username{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .compact .navgroup ul{display:block!important}
 @media (max-width:360px){.rail .brand{gap:6px;padding-inline:10px}.rail .brand .wordmark b{font-size:12px}}
+.sendhint{white-space:nowrap}@media (max-width:1599px){.sendhint{visibility:hidden;width:0;overflow:hidden}}
+.composer>.row:last-child{flex-wrap:wrap}

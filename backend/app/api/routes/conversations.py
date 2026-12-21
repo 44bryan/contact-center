@@ -32,7 +32,7 @@ def contact_out(c: Contact) -> dict:
 
 def conv_out(c: Conversation) -> dict:
     return {"id": c.id, "channel": c.channel, "status": c.status, "control": c.control, "priority": c.priority,
-            "assigned_user_id": c.assigned_user_id, "agent_key": c.agent_key, "last_intent": c.last_intent,
+            "assigned_user_id": c.assigned_user_id, "department_id": c.department_id, "agent_key": c.agent_key, "last_intent": c.last_intent,
             "language": c.language, "unread": c.unread, "is_test": c.is_test, "is_synthetic": c.is_synthetic,
             "tags": c.tags or [], "created_at": c.created_at.isoformat(), "updated_at": c.updated_at.isoformat(),
             "contact": contact_out(c.contact)}

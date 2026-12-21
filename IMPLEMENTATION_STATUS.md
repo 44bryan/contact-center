@@ -1,4 +1,37 @@
-# Implementation status · 16 December 2026
+# Implementation status · 21 December 2026
+
+Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
+
+## Latest checkpoint: human agent workspace (§8, §18)
+
+| Item | Status |
+|---|---|
+| Assign, transfer, return to queue; notification to the new owner | **Tested** |
+| Priority and department on a conversation | **Tested** |
+| Handover summary built from the record (no AI model) | **Tested** |
+| Suggested replies from published documents, edited by staff before sending (no AI model) | **Tested** |
+| AI-written summaries and replies | Not Started (needs a real AI provider) |
+| Attachments, archiving, reopening | Not Started |
+
+No database migration: the columns already existed. New endpoints: `GET /assignees`, `POST /conversations/{id}/route`, `GET /conversations/{id}/assist`.
+An agent can route only unowned conversations or their own; `sla.supervise` can route any.
+
+Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `live.mjs` and role checks passed;
+30 of 31 flows (`notifications` had no alert to open).
+
+## Next, in order (none needs outside credentials)
+
+1. Encrypt two-step sign-in secrets in the database (§26).
+2. Send worker for campaigns and newsletters, simulated, with opt-out enforced (§21).
+3. Routing and escalation settings (§19).
+4. Waiting list and no-show tracking (§13 of the prompt, Module 7).
+5. Mock EHR connector with retries and circuit breaker (§14).
+
+Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
+
+---
+
+## Earlier record (16 December 2026)
 
 Local demonstration only. The backend suite passed 133 tests with one Starlette TestClient dependency warning. TypeScript and the Vite production build passed. The Chrome checks covered 22 staff routes, synthetic agent messaging, booking and rescheduling. See [test evidence](UI_UX_TEST_REPORT.md), [frontend changes](FRONTEND_CHANGELOG.md) and [release blockers](KNOWN_ISSUES.md). No live integrations or production deployment were verified.
 

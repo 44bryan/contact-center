@@ -1,0 +1,116 @@
+"""Human agent workspace: hand a conversation to someone, set its priority, and help them pick it up.
+
+Nothing here sends a message to a patient. A suggested reply is only text that a member of staff may copy,
+edit and send with the normal reply endpoint.
+"""
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_or_404, require
+from app.api.routes.conversations import _lock_thread, conv_out
+from app.core.security import has_permission
+from app.db.models import Conversation, Department, Escalation, Message, User
+from app.db.session import get_db
+from app.services.common import audit, get_setting, hub, notify
+from app.services.hospital import load_retriever
+
+router = APIRouter()
+
+
+def _can(user: User, permission: str) -> bool:
+    return has_permission(user.role.permissions or [], permission)
+
+
+@router.get("/assignees")
+def assignees(_: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """Staff who can answer patients. No email or role."""
+    users = db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)).all()
+    return {"items": [{"id": u.id, "full_name": u.full_name, "availability": u.availability, "department_id": u.department_id}
+                      for u in users if _can(u, "conversations.reply")]}
+
+
+class RouteIn(BaseModel):
+    """Only the fields that are sent are changed. `user_id: null` puts the conversation back in the queue."""
+    user_id: str | None = None
+    department_id: str | None = None
+    priority: Literal["low", "normal", "high", "urgent"] | None = None
+
+
+@router.post("/conversations/{conv_id}/route")
+def route_conversation(conv_id: str, body: RouteIn, user: User = Depends(require("conversations.reply")),
+                       db: Session = Depends(get_db)):
+    c = _lock_thread(db, conv_id)
+    if c.status in ("resolved", "closed"):
+        raise HTTPException(409, "Conversation is already resolved")
+    if c.assigned_user_id not in (None, user.id) and not _can(user, "sla.supervise"):
+        raise HTTPException(409, "Another agent handles this conversation")
+    sent, changed, notes = body.model_fields_set, {}, []
+
+    if "department_id" in sent and body.department_id != c.department_id:
+        dep = db.get(Department, body.department_id) if body.department_id else None
+        if body.department_id and not (dep and dep.is_active):
+            raise HTTPException(422, "Choose an active department")
+        c.department_id = body.department_id
+        changed["department_id"] = body.department_id
+        notes.append(f"moved the conversation to {dep.name_en}" if dep else "removed the department")
+
+    if "priority" in sent and body.priority and body.priority != c.priority:
+        c.priority = changed["priority"] = body.priority
+        notes.append(f"set the priority to {body.priority}")
+
+    if "user_id" in sent and body.user_id != c.assigned_user_id:
+        target = db.get(User, body.user_id) if body.user_id else None
+        if body.user_id and not (target and target.is_active and _can(target, "conversations.reply")):
+            raise HTTPException(422, "Choose an active member of staff who can reply to patients")
+        escalations = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id,
+                                                          Escalation.status != "closed")).all()
+        c.control, c.assigned_user_id = "human", body.user_id
+        c.status = "assigned" if target else "awaiting_human"
+        for e in escalations:
+            e.status, e.claimed_by = ("claimed", target.id) if target else ("open", None)
+        changed["user_id"] = body.user_id
+        notes.append(f"assigned the conversation to {target.full_name}" if target else "returned the conversation to the queue")
+        if target and target.id != user.id:
+            notify(db, target.id, "assignment", "A conversation was assigned to you", c.contact.display_name or "",
+                   f"/inbox?id={c.id}", "conversation", c.id)
+
+    if changed:
+        db.add(Message(conversation_id=c.id, direction="note", sender_type="system",
+                       body=f"{user.full_name} {' and '.join(notes)}"))
+        audit(db, user, "conversation.route", "conversation", c.id, changed)
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": c.id})
+        if "user_id" in changed:
+            hub.publish({"type": "notification.created"})
+    return conv_out(c)
+
+
+@router.get("/conversations/{conv_id}/assist")
+def assist(conv_id: str, _: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """A handover summary taken from the record, and passages from published documents. No AI model writes either."""
+    c = get_or_404(db, Conversation, conv_id)
+    counts = dict(db.execute(select(Message.sender_type, func.count()).where(Message.conversation_id == c.id,
+                                                                             Message.direction != "note")
+                             .group_by(Message.sender_type)).all())
+    recent = db.scalars(select(Message.body).where(Message.conversation_id == c.id, Message.sender_type == "contact")
+                        .order_by(Message.created_at.desc()).limit(3)).all()
+    reasons = db.scalars(select(Escalation.reason).where(Escalation.conversation_id == c.id)
+                         .order_by(Escalation.created_at.desc())).all()
+    language = c.language or c.contact.preferred_language or "en"
+
+    suggestions, seen = [], set()
+    if recent:
+        threshold = float(get_setting(db, "confidence_threshold") or 0.5)
+        for hit in load_retriever(db).search(recent[0], language=language, allowed_access=("public",), k=5):
+            if hit.score >= threshold and hit.chunk.language == language and hit.chunk.document_id not in seen:
+                seen.add(hit.chunk.document_id)
+                suggestions.append({"text": hit.chunk.text, "source": hit.chunk.title, "document_id": hit.chunk.document_id,
+                                    "score": hit.score})
+    return {"summary": {"language": language, "intent": c.last_intent, "patient_messages": counts.get("contact", 0),
+                        "ai_replies": counts.get("ai", 0), "staff_replies": counts.get("agent", 0),
+                        "reasons": list(dict.fromkeys(reasons)), "recent": [m[:300] for m in reversed(recent)]},
+            "suggestions": suggestions[:3]}
