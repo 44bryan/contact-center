@@ -1,5 +1,37 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Write|Rédiger
+My signature|Ma signature
+Emails are recorded as simulated unless real delivery has been set up on the server. Replies from patients do not arrive here yet.|Les e-mails sont enregistrés comme simulés tant que l’envoi réel n’est pas configuré sur le serveur. Les réponses des patients n’arrivent pas encore ici.
+The email could not be sent|L’e-mail n’a pas pu être envoyé
+Recorded as simulated. Nothing left this computer.|Enregistré comme simulé. Rien n’a quitté cet ordinateur.
+Email sent|E-mail envoyé
+Replace what you wrote?|Remplacer votre texte ?
+The template takes the place of the subject and message.|Le modèle remplace l’objet et le message.
+Replace|Remplacer
+New email|Nouvel e-mail
+Find a patient with an email address|Trouver un patient avec une adresse e-mail
+No patient with a usable email address matches. Add the address on the patient record.|Aucun patient avec une adresse utilisable ne correspond. Ajoutez l’adresse sur la fiche du patient.
+Choose the patient first so that the name and language are filled in.|Choisissez d’abord le patient pour remplir le nom et la langue.
+Choose a template|Choisir un modèle
+Your signature is added when you send.|Votre signature est ajoutée à l’envoi.
+Send email|Envoyer l’e-mail
+Your messages. Supervisors and administrators see everyone's.|Vos messages. Les superviseurs et administrateurs voient ceux de tous.
+No emails yet|Aucun e-mail
+Emails you write appear here.|Les e-mails que vous rédigez apparaissent ici.
+Written by|Rédigé par
+Write {name} where the patient's name belongs.|Écrivez {name} à l’emplacement du nom du patient.
+New template|Nouveau modèle
+No templates yet|Aucun modèle
+Save wording that staff send often.|Enregistrez les textes souvent envoyés.
+Delete this template?|Supprimer ce modèle ?
+Emails already sent are not changed.|Les e-mails déjà envoyés ne changent pas.
+Edit template|Modifier le modèle
+Template saved|Modèle enregistré
+Template deleted|Modèle supprimé
+Added under every email you write.|Ajoutée sous chaque e-mail que vous rédigez.
+Signature|Signature
+Signature saved|Signature enregistrée
 Sending stays simulated until OUTBOUND_BULK_ENABLED is true.|L’envoi reste simulé tant que OUTBOUND_BULK_ENABLED n’est pas activé.
 Bounces and delivery receipts are not processed.|Les rejets et accusés de réception ne sont pas traités.
 A real records connector|Un véritable connecteur de dossiers

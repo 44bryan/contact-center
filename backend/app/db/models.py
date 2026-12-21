@@ -830,3 +830,36 @@ class WaitingEntry(Base):
     created_at: Mapped[datetime] = created()
     department: Mapped["Department"] = relationship(lazy="joined")
     contact: Mapped["Contact"] = relationship(lazy="joined")
+
+
+class EmailTemplate(Base):
+    __tablename__ = "email_templates"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    subject_fr: Mapped[str] = mapped_column(String(200), default="")
+    body_fr: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = created()
+
+
+class EmailSignature(Base):
+    __tablename__ = "email_signatures"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    body: Mapped[str] = mapped_column(String(1000), default="")
+
+
+class EmailMessage(Base):
+    """An email one member of staff wrote to one patient. Exactly what was submitted is kept."""
+    __tablename__ = "email_messages"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    address: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(12))  # sending|simulated|sent|failed
+    error: Mapped[str] = mapped_column(String(300), default="")
+    idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = created()
+    contact: Mapped["Contact"] = relationship(lazy="joined")

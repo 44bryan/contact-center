@@ -28,6 +28,7 @@ const Dashboard          = lazy(() => import("./pages/Analytics").then(m => ({ d
 const SentimentPage      = lazy(() => import("./pages/Analytics").then(m => ({ default: m.Sentiment })));
 const BIAssistantPage    = lazy(() => import("./pages/Analytics").then(m => ({ default: m.BIAssistant })));
 const Contacts           = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Contacts })));
+const EmailPage          = lazy(() => import("./pages/Email").then(m => ({ default: m.EmailPage })));
 const Inbox              = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Inbox })));
 const Knowledge          = lazy(() => import("./pages/Knowledge").then(m => ({ default: m.Knowledge })));
 const Account            = lazy(() => import("./pages/Extras").then(m => ({ default: m.Account })));
@@ -60,6 +61,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/",               label: "Overview",            icon: LayoutDashboard, perms: ["dashboard.view"],              element: <Dashboard /> },
     { path: "/command",        label: "Command Centre",      icon: RadioTower,      perms: ["conversations.view"], element: <CommandCentre /> },
     { path: "/inbox",          label: "Inbox",               icon: InboxIcon,       perms: ["conversations.view"],          element: <Inbox /> },
+    { path: "/email",          label: "Email",               icon: Mail,            perms: ["conversations.reply"],         element: <EmailPage /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
     { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: ["conversations.view"],          element: <NotificationsPage /> }] },

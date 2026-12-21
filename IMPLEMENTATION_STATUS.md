@@ -42,7 +42,8 @@ Checks: backend 191 passed; 31 of 31 browser flows; 228 page views without error
 | Delivery numbers per item (simulated, sent, failed, skipped) | **Tested** |
 | Real email, SMS or WhatsApp delivery | **Blocked** (credentials); off unless `OUTBOUND_BULK_ENABLED=true` |
 | HTML email, open and click tracking, delivery receipts, bounce handling | Not Started |
-| Mailbox, composer, email templates and signatures | Not Started |
+| Email composer to one patient, templates (EN/FR), personal signatures, sent list | **Tested**, **Simulated** |
+| Shared mailbox: receiving replies, threading, attachments | Not Started (needs mailbox access) |
 | Segmentation beyond language and tag; second-person approval rule | Not Started (approval rule needs a hospital decision) |
 | Communication analytics page | Not Started |
 
@@ -53,6 +54,11 @@ recipient names need `contacts.view` or `settings.manage`.
 
 Checks: backend 178 passed; build passed; 228 page views without errors; 30 of 31 flows, the remaining `campaigns` flow
 passed after adding the now-required message; `e2e/outbound.mjs` and role checks passed.
+
+## Latest: email (21 December)
+
+Migration `0006_email` (`alembic upgrade head`). Backend 195 passed; type check and build passed; `e2e/email.mjs`,
+the `/email` page sweep and role checks passed. The 31 task flows were not rerun after this change.
 
 ## Phase 1: security and stabilisation
 
@@ -87,10 +93,9 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 
 ## Next, in order (none needs outside credentials)
 
-1. Email composer, templates and signatures.
-2. Skill-based routing and out-of-hours rules (§19).
-3. AI usage limits and response evaluation (§AI).
-4. Deployment configuration (production compose, reverse proxy, HTTPS), and documentation.
+1. Skill-based routing and out-of-hours rules (§19).
+2. AI usage limits and response evaluation (§AI).
+3. Deployment configuration (production compose, reverse proxy, HTTPS), and documentation.
 
 
 Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
