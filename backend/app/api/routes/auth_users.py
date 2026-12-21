@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import Page, client_ip, current_user, get_or_404, require
 from app.core.config import get_settings
 from app.core.security import (LOCKOUT, MAX_FAILED_LOGINS, PERMISSIONS, create_token, hash_password, password_problem,
-                               utcnow, verify_password)
+                               session_mark, utcnow, verify_password)
 from app.db.models import Role, User
 from app.db.session import get_db
 from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
@@ -17,7 +17,10 @@ from app.services.common import audit
 def _mfa_plaintext(user: User) -> str:
     """Return the MFA secret in plaintext, transparently decrypting if stored encrypted."""
     raw = user.mfa_secret or ""
-    return decrypt_field(raw) if is_encrypted(raw) else raw
+    try:
+        return decrypt_field(raw) if is_encrypted(raw) else raw
+    except ValueError:
+        raise HTTPException(503, "Two-step sign-in cannot be checked. Ask your administrator.") from None
 
 router = APIRouter()
 
@@ -73,7 +76,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     audit(db, user, "auth.login", "user", user.id, ip=client_ip(request))
     db.commit()
     s = get_settings()
-    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes), "token_type": "bearer", "user": user_out(user)}
+    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes, session_mark(user.password_hash)), "token_type": "bearer", "user": user_out(user)}
 
 
 @router.get("/auth/me")

@@ -4,7 +4,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import decode_token, has_permission
+from app.core.security import decode_token, has_permission, session_mark
 from app.db.models import User
 from app.db.session import get_db
 
@@ -12,9 +12,9 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def user_from_token(db: Session, token: str | None) -> User | None:
-    uid = decode_token(token, get_settings().jwt_secret) if token else None
-    user = db.get(User, uid) if uid else None
-    return user if user and user.is_active else None
+    claims = decode_token(token, get_settings().jwt_secret) if token else None
+    user = db.get(User, claims[0]) if claims else None
+    return user if user and user.is_active and claims[1] == session_mark(user.password_hash) else None
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:

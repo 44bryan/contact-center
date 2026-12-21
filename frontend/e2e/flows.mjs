@@ -17,6 +17,10 @@ const ok = (c, m) => { if (!c) throw Error(m); };
 const flows = {
   // Defect: the navigation did nothing when a notification was opened, and the links were not checked.
   async notifications(p) {
+    await go(p, '/notifications');
+    // Make the alert this test needs: an agent hands a new conversation to the administrator.
+    const me = await p.evaluate(async () => (await (await fetch('/api/v1/auth/me', { headers: { Authorization: `Bearer ${sessionStorage.micei_token}` } })).json()).id);
+    const agent = await open(b, { role: 'agent' }); await agent.evaluate(async ([me, phone]) => { const h = { Authorization: `Bearer ${sessionStorage.micei_token}`, 'Content-Type': 'application/json' }; const post = (u, body) => fetch('/api/v1' + u, { method: 'POST', headers: h, body: JSON.stringify(body) }); await post('/simulator/inbound', { phone, text: 'What are your opening hours?' }); const c = (await (await fetch('/api/v1/conversations?q=' + encodeURIComponent(phone), { headers: h })).json()).items[0]; await post(`/conversations/${c.id}/route`, { user_id: me }); }, [me, '+2376' + String(Date.now()).slice(-8)]); await agent.context().close();
     await go(p, '/notifications'); const before = await main(p).innerText();
     const n = await p.evaluate(async () => (await (await fetch('/api/v1/notifications?limit=50', { headers: { Authorization: `Bearer ${sessionStorage.micei_token}` } })).json()));
     ok(n.items.length, 'no notifications to test'); const it = n.items.find(x => x.link && !x.is_read) ?? n.items.find(x => x.link); ok(it, 'none with a link');

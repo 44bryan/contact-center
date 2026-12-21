@@ -2,7 +2,21 @@
 
 Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
 
-## Latest checkpoint: human agent workspace (§8, §18)
+## Phase 1: security and stabilisation
+
+| Item | Status |
+|---|---|
+| Two-step secrets encrypted with their own key; migration `0003_mfa_secret`; rotation and reset commands | **Tested** (SQLite only) |
+| Password change or reset ends existing sessions | **Tested** |
+| Every endpoint except the public ones requires sign-in (automated test) | **Tested** |
+| Notification task flow creates its own test alert | **Tested** |
+| Server-side sign-out list, shared rate limiting | Not Started |
+| Migration on PostgreSQL | Blocked (not installed here) |
+
+Full browser run: 28 of 31; `users`, `calls` and `agents` failed with pages still loading and passed when rerun alone
+(intermittent, cause not established).
+
+## Earlier checkpoint: human agent workspace
 
 | Item | Status |
 |---|---|
@@ -21,11 +35,10 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 
 ## Next, in order (none needs outside credentials)
 
-1. Encrypt two-step sign-in secrets in the database (§26).
-2. Send worker for campaigns and newsletters, simulated, with opt-out enforced (§21).
-3. Routing and escalation settings (§19).
-4. Waiting list and no-show tracking (§13 of the prompt, Module 7).
-5. Mock EHR connector with retries and circuit breaker (§14).
+1. Send worker for campaigns and newsletters, simulated, with opt-out enforced (§21).
+2. Routing and escalation settings (§19).
+3. Waiting list and no-show tracking (§13 of the prompt, Module 7).
+4. Mock EHR connector with retries and circuit breaker (§14).
 
 Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
 

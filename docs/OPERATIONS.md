@@ -57,7 +57,7 @@ Run one API replica until the in-process pieces (WebSocket hub, rate limiter, sc
 ## Troubleshooting
 | Symptom | Likely cause / fix |
 |---|---|
-| Backend exits at start in production | Default `JWT_SECRET`, or `SEED_DEMO_DATA=true` — both are refused in production |
+| Backend exits at start in production | Default `JWT_SECRET`, no `MFA_ENCRYPTION_KEY`, or `SEED_DEMO_DATA=true`: all are refused in production |
 | `no such column users.mfa_secret` or similar | Database created by v0.1.0 — recreate it (see CHANGELOG) |
 | Login always fails after several tries | Account locked for 15 minutes after 5 failures |
 | AI answers "I don't have approved information" | No *published* document matches; check Knowledge Base → Retrieval testing; lower the threshold only with care |

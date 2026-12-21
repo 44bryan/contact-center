@@ -43,14 +43,20 @@ def password_problem(password: str) -> str | None:
     return None
 
 
-def create_token(user_id: str, secret: str, ttl_minutes: int) -> str:
+def session_mark(password_hash: str) -> str:
+    """Changes when the password changes, which ends the sessions signed in with the old one."""
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
+
+
+def create_token(user_id: str, secret: str, ttl_minutes: int, mark: str = "") -> str:
     now = datetime.now(timezone.utc)
-    return jwt.encode({"sub": user_id, "iat": now, "exp": now + timedelta(minutes=ttl_minutes)}, secret, algorithm="HS256")
+    return jwt.encode({"sub": user_id, "pv": mark, "iat": now, "exp": now + timedelta(minutes=ttl_minutes)}, secret, algorithm="HS256")
 
 
-def decode_token(token: str, secret: str) -> str | None:
+def decode_token(token: str, secret: str) -> tuple[str, str] | None:
     try:
-        return jwt.decode(token, secret, algorithms=["HS256"]).get("sub")
+        claims = jwt.decode(token, secret, algorithms=["HS256"])
+        return claims.get("sub", ""), claims.get("pv", "")
     except jwt.PyJWTError:
         return None
 
