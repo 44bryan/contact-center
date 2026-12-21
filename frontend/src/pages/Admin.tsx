@@ -1,180 +1,91 @@
+/** Users and roles, audit log, system health and settings. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Badge, Button, Card, ConfirmButton, ErrorText, Field, Input, Notice, PageHeader, QueryState, Select, Table, Textarea } from "../components/ui";
-import { api, fmtUtc } from "../lib/api";
+import { Activity, AlertTriangle, Check, Minus, Plus, RefreshCw, ScrollText, UserCog } from "lucide-react";
+import { useState } from "react";
+import { ask, Badge, Button, failed, Field, Form, FormDrawer, Input, KV, Kpis, Note, PageHead, Pager, Panel, QueryState, SearchBox, Select, Table, Tabs, Textarea, toast, Tone, useDebounced, Values } from "../components/ui";
+import { api } from "../lib/api";
 import { useApp } from "../lib/app";
+import { num, time, utc, when, words } from "../lib/format";
 
-// ------------------------------------------------------------------ Users
+/* ---------- Users and roles ---------- */
+const GROUPS: [string, string[]][] = [["Conversations", ["conversations", "contacts"]], ["Appointments and tickets", ["appointments", "tickets", "referrals"]], ["Services and prices", ["services", "pricing"]], ["AI and knowledge", ["ai", "governance", "knowledge", "workflows"]], ["Analytics", ["dashboard", "costs", "reports", "qa"]], ["Marketing", ["campaigns"]]];
+const groupsOf = (all: string[]) => { const known = GROUPS.flatMap((g) => g[1]); return [...GROUPS.map(([h, k]) => [h, all.filter((p) => k.includes(p.split(".")[0]))] as [string, string[]]), ["Administration", all.filter((p) => !known.includes(p.split(".")[0]))] as [string, string[]]].filter((g) => g[1].length); };
 export function Users() {
-  const { user: me } = useApp();
-  const qc = useQueryClient();
-  const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200") });
-  const roles = useQuery({ queryKey: ["roles"], queryFn: () => api("/roles") });
-  const [form, setForm] = useState({ email: "", full_name: "", password: "", role_id: "" });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["users"] });
-  const create = useMutation({ mutationFn: () => api("/users", { body: form }), onSuccess: () => { setForm({ email: "", full_name: "", password: "", role_id: form.role_id }); refresh(); } });
-  const patch = useMutation({ mutationFn: ({ id, body }: { id: string; body: object }) => api(`/users/${id}`, { method: "PATCH", body }), onSuccess: refresh });
+  const { t, user } = useApp(); const qc = useQueryClient(); const [tab, setTab] = useState<"u" | "r">("u"); const [pick, setPick] = useState<string | null>(null); const [form, setForm] = useState(false);
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200") }), roles = useQuery({ queryKey: ["roles"], queryFn: () => api("/roles") }), U: any[] = users.data?.items ?? [], R: any[] = roles.data?.items ?? [], r = R.find((x) => x.id === pick) ?? R[0], done = () => qc.invalidateQueries({ queryKey: ["users"] });
+  const patch = useMutation({ mutationFn: (x: { id: string; body: object; say: string }) => api(`/users/${x.id}`, { method: "PATCH", body: x.body }), onSuccess: (_, x) => toast(x.say), onError: failed, onSettled: done });
+  const add = useMutation({ mutationFn: (v: Values) => api("/users", { body: { full_name: v.name.trim(), email: v.email.trim(), role_id: v.role, password: v.pw } }), onSuccess: () => { toast("User created"); setForm(false); }, onSettled: done });
+  const setRole = async (u: any, role_id: string) => { if (await ask({ title: "Change the role of this user?", text: "What they can see and do changes at once.", yes: "Change role" })) patch.mutate({ id: u.id, body: { role_id }, say: "Role changed" }); };
+  const flip = async (u: any) => { if (await ask(u.is_active ? { title: "Deactivate this account?", text: "This person is signed out and cannot sign in again.", yes: "Deactivate", danger: true } : { title: "Activate this account?", text: "This person can sign in again.", yes: "Activate" })) patch.mutate({ id: u.id, body: { is_active: !u.is_active }, say: u.is_active ? "Account deactivated" : "Account activated" }); };
+  const roleOpts = R.map((x): [string, string] => [x.id, x.name]);
   return (
     <>
-      <PageHeader title="Users &amp; Roles" />
-      <Card title="Accounts">
-        <ErrorText error={patch.error} />
-        <QueryState q={users} empty={!users.data?.items?.length}>
-          <Table head={["Name", "Email", "Role", "Availability", "Last sign-in", "Status", ""]}>
-            {users.data?.items?.map((u: any) => (
-              <tr key={u.id}>
-                <td className="font-medium">{u.full_name}</td><td>{u.email}</td>
-                <td><Select aria-label={`Role for ${u.full_name}`} className="!w-auto !py-1 text-xs" value={u.role_id} disabled={patch.isPending || u.id === me?.id} onChange={(e) => patch.mutate({ id: u.id, body: { role_id: e.target.value } })}>
-                  {roles.data?.items?.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></td>
-                <td><Badge>{u.availability}</Badge></td><td>{fmtUtc(u.last_login_at)}</td><td><Badge tone={u.is_active ? "green" : "red"}>{u.is_active ? "active" : "deactivated"}</Badge></td>
-                <td>{u.id !== me?.id && <ConfirmButton label={u.is_active ? "Deactivate" : "Activate"} variant={u.is_active ? "danger" : "secondary"} message={`${u.is_active ? "Deactivate" : "Activate"} the account of ${u.full_name}?`} onConfirm={() => patch.mutate({ id: u.id, body: { is_active: !u.is_active } })} />}</td>
-              </tr>
-            ))}
-          </Table>
-        </QueryState>
-      </Card>
-      <Card title="Create a user" className="mt-4">
-        <form className="grid gap-3 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-          <Field label="Full name"><Input required minLength={2} value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></Field>
-          <Field label="Email"><Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-          <Field label="Temporary password" hint="At least 10 characters, with an upper-case letter and a digit."><Input type="password" required minLength={10} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
-          <Field label="Role"><Select required value={form.role_id} onChange={(e) => setForm({ ...form, role_id: e.target.value })}><option value="">Select…</option>{roles.data?.items?.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
-          <div className="flex items-center gap-3 md:col-span-4"><Button type="submit" variant="primary" disabled={create.isPending}>Create user</Button><ErrorText error={create.error} /></div>
-        </form>
-      </Card>
-      <Card title="Roles and permissions" className="mt-4">
-        <QueryState q={roles}>
-          <Table head={["Role", "Permissions"]}>
-            {roles.data?.items?.map((r: any) => (
-              <tr key={r.id}><td className="whitespace-nowrap font-medium">{r.name}</td>
-                <td><div className="flex flex-wrap gap-1">{r.permissions.includes("*") ? <Badge tone="red">all permissions</Badge> : r.permissions.map((p: string) => <Badge key={p} tone="slate">{p}</Badge>)}</div></td></tr>
-            ))}
-          </Table>
-        </QueryState>
-      </Card>
+      <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["u", "Accounts", users.data ? U.length : null], ["r", "Roles", roles.data ? R.length : null]]} />}><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Create user</Button></PageHead>
+      {tab === "u" ? <Panel title="Accounts" flush q={users} empty={!!users.data && !U.length && { icon: UserCog, title: "No accounts", text: "Create an account for each member of staff." }}><Table caption="Accounts" rows={U} rowKey={(u) => u.id} cols={[
+        { h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => (u.id === user!.id ? t(u.role) : <select className="in sel" aria-label={`${t("Role")}: ${u.full_name}`} value={u.role_id} disabled={patch.isPending || !R.length} onChange={(e) => setRole(u, e.target.value)}>{roleOpts.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>) },
+        { h: "Two-step sign-in", s: (u) => Number(u.mfa_enabled), v: (u) => t(u.mfa_enabled ? "On" : "Off") }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) }, { h: "Status", c: "st", s: (u) => Number(u.is_active), v: (u) => <Badge tone={u.is_active ? "ok" : ""}>{u.is_active ? "Active" : "Inactive"}</Badge> }, { h: "", c: "ac", v: (u) => (u.id === user!.id ? <span className="small mut">{t("This is you")}</span> : <div className="acts"><Button sm disabled={patch.isPending} onClick={() => flip(u)}>{u.is_active ? "Deactivate" : "Activate"}</Button></div>) }]} /></Panel>
+        : <QueryState q={roles}>{r && <div className="grid side-main"><Panel title="Roles" flush><ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{R.map((x) => <li key={x.id}><button type="button" className="row" aria-current={x.id === r.id} onClick={() => setPick(x.id)}><span className="grow">{t(x.name)}</span><span className="small mut num" title={t("Accounts")}>{num(U.filter((u) => u.role_id === x.id).length)}</span></button></li>)}</ul></Panel>
+          <Panel title={r.name} sub="Permissions are set by the system and cannot be edited here."><div className="grid c2">{groupsOf(roles.data.permissions).map(([h, L]) => <div key={h}><h3 style={{ marginBottom: 8 }}>{t(h)}</h3><ul className="stack g8 small">{L.map((p) => { const y = r.permissions.includes("*") || r.permissions.includes(p), I = y ? Check : Minus; return <li key={p} className={`row ${y ? "" : "mut"}`}><I size={16} aria-hidden="true" style={y ? { color: "var(--staff)" } : undefined} /><span>{t(words(p.replace(".", " ")))}<span className="sr">: {t(y ? "Yes" : "No")}</span></span></li>; })}</ul></div>)}</div></Panel></div>}</QueryState>}
+      {form && <FormDrawer title="Create user" submit="Create user" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Full name"><Input name="name" required minLength={2} maxLength={120} autoComplete="off" /></Field><Field label="Email"><Input name="email" type="email" required autoComplete="off" /></Field><Field label="Role"><Select name="role" required opts={[["", "Select a role"], ...roleOpts]} /></Field><Field label="Temporary password" hint="At least 10 characters, with a capital letter and a number."><Input name="pw" type="password" required minLength={10} pattern="(?=.*[A-Z])(?=.*[0-9]).{10,}" autoComplete="new-password" /></Field></FormDrawer>}
     </>
   );
 }
 
-// ------------------------------------------------------------------ Audit
+/* ---------- Audit log ---------- */
+const DONE: Record<string, string> = {
+  "auth.login": "Signed in", "auth.login_failed": "Failed sign-in", "auth.lockout": "Account locked", "auth.mfa_enabled": "Turned on two-step sign-in", "auth.mfa_disabled": "Turned off two-step sign-in", "auth.mfa_failed": "Wrong sign-in code",
+  "conversation.takeover": "Took over a conversation", "conversation.release": "Gave a conversation back", "conversation.resolve": "Resolved a conversation", "appointment.book": "Booked an appointment", "appointment.cancel": "Cancelled an appointment", "appointment.reschedule": "Moved an appointment", "slots.create": "Added appointment times",
+  "price.propose": "Proposed a price", "price.approve": "Approved a price", "price.retire": "Retired a price", "service.create": "Added a service", "ticket.create": "Created a ticket", "ticket.update": "Changed a ticket", "referral.create": "Added a referral", "referral.update": "Changed a referral", "referral.status": "Moved a referral",
+  "knowledge.create": "Added a document", "knowledge.edit": "Edited a document", "knowledge.status": "Changed a document status", "user.create": "Created a user", "user.update": "Changed a user", "role.create": "Created a role", "backup.create": "Created a backup", "backup.verify": "Verified a backup", "settings.update": "Changed a setting", "report.export": "Downloaded a report",
+  "ai.agent.update": "Changed an AI agent", "ai.kill_switch": "Turned AI replies on or off", "ai.provider.create": "Added an AI provider", "ai.provider.update": "Changed an AI provider", "ai.provider.test": "Tested an AI provider", "ai.provider.set_default": "Changed the default AI provider", "automation.run": "Sent reminders", "automation.settings": "Changed automatic messages",
+};
+const AREAS: [string, string][] = [["", "All actions"], ["auth.", "Sign-in"], ["conversation.", "Conversations"], ["appointment.", "Appointments"], ["ticket.", "Tickets"], ["referral.", "Referrals"], ["price.", "Prices"], ["knowledge.", "Documents"], ["ai.", "AI"], ["user.", "Users"], ["settings.", "Settings"], ["report.", "Reports"], ["backup.", "Backups"], ["campaign.", "Campaigns"], ["newsletter.", "Newsletters"], ["broadcast.", "WhatsApp"], ["outreach.", "Outreach"], ["workflow.", "Workflows"]];
 export function AuditLogs() {
-  const [term,setTerm]=useState("");
-  const [action, setAction] = useState("");
-  useEffect(()=>{
-    const timer=setTimeout(()=>setAction(term.trim()),300);
-    return ()=>clearTimeout(timer);
-  },[term]);
-  const q = useQuery({ queryKey: ["audit", action], queryFn: ({signal}) => api(`/audit?limit=200${action ? `&action=${encodeURIComponent(action)}` : ""}`,{signal}) });
+  const { t } = useApp(); const [term, setTerm] = useState(""); const [page, setPage] = useState(0); const action = useDebounced(term.trim());
+  const q = useQuery({ queryKey: ["audit", action, page], queryFn: ({ signal }) => api(`/audit?limit=50&offset=${page * 50}${action ? `&action=${encodeURIComponent(action)}` : ""}`, { signal }) }), list: any[] = q.data?.items ?? [];
+  const set = (v: string) => { setTerm(v); setPage(0); }, act = (a: any) => t(DONE[a.action] ?? words(a.action.replace(/\./g, " "))), text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v)), bad = (a: any) => /failed|lockout/.test(a.action);
   return (
-    <>
-      <PageHeader title="Audit Logs" />
-      <Card actions={<Input aria-label="Filter by action prefix" placeholder="Filter by action, e.g. auth. or knowledge." value={term} onChange={(e) => setTerm(e.target.value)} />}>
-        <QueryState q={q} empty={!q.data?.items?.length}>
-          <Table head={["When", "Actor", "Action", "Entity", "Detail", "IP"]}>
-            {q.data?.items?.map((a: any) => (
-              <tr key={a.id}><td className="whitespace-nowrap">{fmtUtc(a.created_at)}</td><td>{a.actor}</td><td><code className="text-xs">{a.action}</code></td>
-                <td className="text-xs">{a.entity} {a.entity_id && <span className="text-slate-500">{String(a.entity_id).slice(0, 10)}</span>}</td>
-                <td className="max-w-md truncate text-xs text-slate-600 dark:text-slate-300" title={JSON.stringify(a.detail)}>{Object.keys(a.detail || {}).length ? JSON.stringify(a.detail) : "—"}</td><td className="text-xs">{a.ip || "—"}</td></tr>
-            ))}
-          </Table>
-        </QueryState>
-      </Card>
-    </>
+    <Panel title="Activity" sub="Newest first. Records cannot be changed or deleted here." flush>
+      <div className="row wrap" style={{ padding: "2px 20px 12px" }}><SearchBox label="Action code, for example auth.login" value={term} onChange={set} /><Select fit label="Action" value={AREAS.some((a) => a[0] === term) ? term : ""} onChange={(e) => set(e.target.value)} opts={AREAS} /></div>
+      <QueryState q={q} n={10} empty={!!q.data && !list.length && { icon: ScrollText, title: action ? "No activity matches your search." : "No activity recorded", text: action ? "Choose another action." : "Actions by staff and the system appear here." }}><Table caption="Activity" rows={list} rowKey={(a) => a.id} size={50} cols={[{ h: "Action", c: "main", s: act, v: (a) => <span className="row g8">{bad(a) && <AlertTriangle size={16} aria-hidden="true" style={{ color: "var(--urgent)" }} />}<span>{act(a)}<span className="cap mut mono" style={{ display: "block", fontWeight: 400 }}>{a.action}</span></span></span> }, { h: "Person", s: (a) => a.actor, v: (a) => (a.actor === "system" ? t("System") : a.actor) },
+        { h: "Details", s: (a) => JSON.stringify(a.detail), v: (a) => (Object.keys(a.detail ?? {}).length ? <span className="small" style={{ display: "block", maxWidth: 380, overflowWrap: "anywhere" }}>{Object.entries(a.detail).map(([k, v]) => `${words(k)}: ${text(v)}`).join(", ")}</span> : "–") }, { h: "Record", s: (a) => a.entity, v: (a) => (a.entity ? <span className="mono" title={a.entity_id}>{words(a.entity)}{a.entity_id && ` ${String(a.entity_id).slice(0, 8)}`}</span> : "–") }, { h: "Address", s: (a) => a.ip, v: (a) => <span className="mono">{a.ip || "–"}</span> }, { h: "Time", s: (a) => a.created_at, v: (a) => <span className="num">{when(utc(a.created_at))}</span> }]} /></QueryState>
+      {(page > 0 || list.length === 50) && <Pager page={page} more={list.length === 50} busy={q.isFetching} onPage={setPage} />}
+    </Panel>
   );
 }
 
-// ------------------------------------------------------------------ Health
+/* ---------- System health ---------- */
+const HEALTH: Record<string, [string, Tone, number]> = { down: ["Not working", "bad", 0], disabled: ["Turned off", "bad", 1], unknown: ["Needs attention", "warn", 2], warning: ["Needs attention", "warn", 2], simulated: ["Simulated", "warn", 3], not_implemented: ["Not built yet", "", 4], ok: ["Working", "ok", 5], live: ["Working", "ok", 5] };
+const NOTES: Record<string, string> = { "Deterministic mock — no real model": "Demo model. No real AI is used.", "Not configured — messages are simulated": "Not set up. Messages are simulated.", "Running inside the API process": "Runs together with the server.", "Expected to run as a separate worker (python -m app.worker)": "Must run as a separate program on the server.", "Public widget API": "", "Call simulator only — live SIP bridge not implemented": "Only the call simulator works.", "Not configured — demo outbox only": "Not set up. Messages are simulated.", "Encryption key configured": "The encryption key is set.", "BACKUP_KEY not set — backups cannot be created": "BACKUP_KEY is not set, so backups cannot be created.", "See IMPLEMENTATION_STATUS.md": "This part has not been built.", "Live sending enabled": "Messages are really sent.", "Credentials present, live sending disabled": "Access is set up, but sending is turned off.", "Configured (not health-checked)": "Set up, but not tested." };
 export function Health() {
-  const q = useQuery({ queryKey: ["health"], queryFn: () => api("/health/status"), refetchInterval: 15000 });
-  const h = q.data;
+  const { t } = useApp(); const q = useQuery({ queryKey: ["health"], queryFn: () => api("/health/status"), refetchInterval: 15000 }), h = q.data, list: any[] = [...(h?.checks ?? [])].sort((a, b) => (HEALTH[a.status]?.[2] ?? 2) - (HEALTH[b.status]?.[2] ?? 2)), bad = list.filter((c) => (HEALTH[c.status]?.[2] ?? 2) < 3).length, up = h?.uptime_seconds ?? 0, days = Math.floor(up / 86400);
+  const off = list.filter((c) => ["simulated", "not_implemented"].includes(c.status)).length;
   return (
     <>
-      <PageHeader title="System Health" actions={<Button onClick={() => q.refetch()}>Refresh</Button>} />
-      <QueryState q={q}>
-        {h && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              {[["Mode", h.app_mode], ["Uptime", `${Math.floor(h.uptime_seconds / 3600)}h ${Math.floor((h.uptime_seconds % 3600) / 60)}m`], ["Open escalations", h.open_escalations],
-                ["Failed messages", h.failed_messages], ["Published documents", h.published_documents]].map(([label, value]) => (
-                <div key={label} className="rounded-lg border border-slate-200 bg-white p-4 dark:border-navy-800 dark:bg-navy-900"><div className="text-xs uppercase tracking-wide text-slate-500">{label}</div><div className="mt-1 text-xl font-semibold">{value}</div></div>
-              ))}
-            </div>
-            <Card title="Components">
-              <Table head={["Component", "Status", "Detail"]}>
-                {h.checks.map((c: any) => <tr key={c.name}><td className="font-medium">{c.name}</td><td><Badge>{c.status}</Badge></td><td className="text-slate-600 dark:text-slate-300">{c.detail || "—"}</td></tr>)}
-              </Table>
-            </Card>
-          </div>
-        )}
-      </QueryState>
+      {h && !q.isError && <Note tone={bad ? "warn" : "ok"}><>{bad ? t(bad === 1 ? "{n} part needs attention." : "{n} parts need attention.", { n: bad }) : t("Everything that is connected is working.")}{!!off && ` ${t("{n} parts are simulated or not built yet.", { n: off })}`}</></Note>}
+      <Kpis small q={q} items={[{ label: "Running for", value: `${days ? `${days} ${t("d#days")} ` : ""}${Math.floor((up % 86400) / 3600)} h ${days ? "" : `${Math.floor((up % 3600) / 60)} min`}`, sub: t("Since the last restart") }, { label: "Waiting for staff", value: num(h?.open_escalations) }, { label: "Messages not sent", value: num(h?.failed_messages) }, { label: "Published documents", value: num(h?.published_documents) }, { label: "Open live connections", value: num(h?.websocket_clients) }]} />
+      <Panel title="Parts of the system" sub={q.dataUpdatedAt ? t("Problems first. Checked every 15 seconds, last at {x}.", { x: time(new Date(q.dataUpdatedAt)) }) : undefined} flush q={q} acts={<Button sm icon={RefreshCw} busy={q.isFetching} onClick={async () => { const r = await q.refetch(); r.isError ? failed(r.error) : toast("Checked just now"); }}>Check now</Button>} empty={!!h && !list.length && { icon: Activity, title: "No checks yet", text: "Results appear in a few seconds." }}><Table caption="Parts of the system" filter={false} rows={list} rowKey={(c) => c.name} cols={[{ h: "Part", c: "main", s: (c) => c.name, v: (c) => t(c.name) }, { h: "Details", s: (c) => c.detail, v: (c) => (c.detail ? t(NOTES[c.detail] ?? c.detail) || "–" : "–") }, { h: "Status", c: "st", s: (c) => HEALTH[c.status]?.[2] ?? 2, v: (c) => { const [l, tone] = HEALTH[c.status] ?? [words(c.status), ""]; return <Badge tone={tone}>{l}</Badge>; } }]} /></Panel>
     </>
   );
 }
 
-// ------------------------------------------------------------------ Settings
+/* ---------- Settings. The API saves one key at a time. ---------- */
+type Section = "ai" | "emergency" | "contact" | "system";
 export function SettingsPage() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["settings"], queryFn: () => api("/settings") });
-  const [v, setV] = useState<any | null>(null);
-  const [saved, setSaved] = useState("");
-  useEffect(() => { if (q.data && !v) setV({ ...q.data.values, emergency_patterns_text: (q.data.values.emergency_patterns || []).join("\n") }); }, [q.data, v]);
-  const save = useMutation({
-    mutationFn: ({ key, value }: { key: string; value: unknown }) => api(`/settings/${key}`, { method: "PUT", body: { value } }),
-    onSuccess: (_d, vars) => { setSaved(vars.key); qc.invalidateQueries({ queryKey: ["settings"] }); qc.invalidateQueries({ queryKey: ["governance"] }); },
-  });
-  const env = q.data?.environment;
-  useEffect(()=>{setSaved("")},[v]);
-  const SaveBtn = ({ k, value }: { k: string; value: unknown }) => (
-    <span className="flex items-center gap-2"><Button size="sm" variant="primary" disabled={save.isPending} onClick={() => save.mutate({ key: k, value })}>Save</Button>{saved === k && !save.isPending && !save.error && <span className="text-xs text-emerald-600">Saved</span>}</span>
-  );
+  const { t } = useApp(); const qc = useQueryClient(); const [sec, setSec] = useState<Section>("ai"); const q = useQuery({ queryKey: ["settings"], queryFn: () => api("/settings") }), v = q.data?.values, e = q.data?.environment;
+  const save = useMutation({ mutationFn: async (x: Record<string, unknown>) => { for (const [k, value] of Object.entries(x)) if (JSON.stringify(value) !== JSON.stringify(v[k])) await api(`/settings/${k}`, { method: "PUT", body: { value } }); }, onSuccess: () => toast("Settings saved"), onSettled: () => { qc.invalidateQueries({ queryKey: ["settings"] }); qc.invalidateQueries({ queryKey: ["governance"] }); } });
+  const send = (f: Values) => save.mutate(sec === "ai" ? { confidence_threshold: Number(f.conf), default_language: f.lang, complaint_sla_hours: Number(f.hours) } : sec === "emergency" ? { emergency_message: { ...v.emergency_message, en: f.en.trim(), fr: f.fr.trim() }, emergency_patterns: f.words.split("\n").map((s: string) => s.trim()).filter(Boolean) } : { hospital_contact: { ...v.hospital_contact, phone: f.phone.trim(), email: f.email.trim(), address: f.address.trim() } });
+  const go = async (s: Section) => { if (s === sec) return; if (document.querySelector("[data-dirty=true]") && !(await ask({ title: "Leave without saving?", text: "Your changes will be lost.", yes: "Leave", danger: true }))) return; save.reset(); setDirty(false); setSec(s); };
+  const [dirty, setDirty] = useState(false), form = (children: React.ReactNode) => <div data-dirty={dirty}><Form key={sec} guard error={save.error} onEdit={() => { save.reset(); setDirty(true); }} onSubmit={(f) => { setDirty(false); send(f); }}>{children}<div><Button type="submit" kind="primary" busy={save.isPending}>Save</Button></div></Form></div>;
   return (
     <>
-      <PageHeader title="Settings" />
-      <QueryState q={q}>
-        {v && env && (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="AI response policy">
-              <div className="space-y-4">
-                <Field label="Answer confidence threshold (0.2–0.95)" hint="Below this retrieval score the AI asks for clarification, then hands over to staff. Higher = more cautious.">
-                  <div className="flex gap-2"><Input type="number" min={0.2} max={0.95} step={0.05} value={v.confidence_threshold} onChange={(e) => setV({ ...v, confidence_threshold: Number(e.target.value) })} /><SaveBtn k="confidence_threshold" value={v.confidence_threshold} /></div></Field>
-                <Field label="Default language" hint="Used when a message carries no language signal.">
-                  <div className="flex gap-2"><Select value={v.default_language} onChange={(e) => setV({ ...v, default_language: e.target.value })}><option value="en">English</option><option value="fr">Français</option></Select><SaveBtn k="default_language" value={v.default_language} /></div></Field>
-                <Field label="Complaint resolution deadline (hours)">
-                  <div className="flex gap-2"><Input type="number" min={1} max={720} value={v.complaint_sla_hours} onChange={(e) => setV({ ...v, complaint_sla_hours: Number(e.target.value) })} /><SaveBtn k="complaint_sla_hours" value={v.complaint_sla_hours} /></div></Field>
-              </div>
-            </Card>
-            <Card title="Emergency escalation (requires clinical approval)">
-              <Notice>The built-in emergency keyword rules and message are defaults. They must be reviewed and approved by MICEI clinicians before production use.</Notice>
-              <div className="mt-3 space-y-3">
-                <Field label="Approved emergency message — English" hint="Leave empty to use the built-in default."><Textarea rows={2} value={v.emergency_message.en} onChange={(e) => setV({ ...v, emergency_message: { ...v.emergency_message, en: e.target.value } })} /></Field>
-                <Field label="Message d'urgence approuvé — français"><Textarea rows={2} value={v.emergency_message.fr} onChange={(e) => setV({ ...v, emergency_message: { ...v.emergency_message, fr: e.target.value } })} /></Field>
-                <SaveBtn k="emergency_message" value={v.emergency_message} />
-                <Field label="Custom emergency patterns (one regular expression per line)" hint="Leave empty to use the built-in defaults. Patterns are matched on lower-case, accent-stripped text.">
-                  <Textarea rows={4} className="font-mono text-xs" value={v.emergency_patterns_text} onChange={(e) => setV({ ...v, emergency_patterns_text: e.target.value })} /></Field>
-                <SaveBtn k="emergency_patterns" value={v.emergency_patterns_text.split("\n").map((s: string) => s.trim()).filter(Boolean)} />
-              </div>
-            </Card>
-            <Card title="Hospital contact information">
-              <div className="space-y-3">
-                {(["phone", "email", "address"] as const).map((k) => <Field key={k} label={k[0].toUpperCase() + k.slice(1)}><Input value={v.hospital_contact[k] ?? ""} onChange={(e) => setV({ ...v, hospital_contact: { ...v.hospital_contact, [k]: e.target.value } })} /></Field>)}
-                <SaveBtn k="hospital_contact" value={v.hospital_contact} />
-              </div>
-            </Card>
-            <Card title="Environment (read-only)">
-              <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                <dt className="text-slate-500">Mode</dt><dd><Badge tone={env.app_mode === "production" ? "green" : "amber"}>{env.app_mode}</Badge></dd>
-                <dt className="text-slate-500">Hospital name</dt><dd>{env.hospital_name}</dd>
-                <dt className="text-slate-500">Time zone</dt><dd>{env.timezone}</dd>
-                <dt className="text-slate-500">Currency</dt><dd>{env.currency}</dd>
-                <dt className="text-slate-500">WhatsApp credentials</dt><dd>{env.whatsapp_configured ? "configured" : "not configured"}</dd>
-                <dt className="text-slate-500">WhatsApp live sending</dt><dd><Badge tone={env.whatsapp_live_enabled ? "green" : "amber"}>{env.whatsapp_live_enabled ? "live" : "simulated"}</Badge></dd>
-              </dl>
-              <p className="mt-3 text-xs text-slate-500">Change these in the .env file / secret manager and restart the backend.</p>
-            </Card>
-            <div className="lg:col-span-2"><ErrorText error={save.error} /></div>
-          </div>
-        )}
-      </QueryState>
+      <Tabs label="Sections" value={sec} onChange={go} items={[["ai", "AI replies"], ["emergency", "Emergencies"], ["contact", "Hospital contact"], ["system", "System"]]} />
+      <div style={{ maxWidth: 760 }}>
+        {sec === "ai" && <Panel title="AI replies" sub="How careful the AI assistant is." q={q}>{v && form(<><Field label="Lowest confidence" hint="Between 0.2 and 0.95. Below this level, the assistant asks a question, then passes the patient to staff."><Input name="conf" type="number" min={0.2} max={0.95} step="any" required defaultValue={v.confidence_threshold} /></Field><Field label="Default language" hint="Used when the language of a message is not clear."><Select name="lang" opts={[["fr", "French"], ["en", "English"]]} defaultValue={v.default_language} /></Field><Field label="Time to resolve a complaint (hours)"><Input name="hours" type="number" min={1} max={720} step={1} required defaultValue={v.complaint_sla_hours} /></Field></>)}</Panel>}
+        {sec === "emergency" && <Panel title="Emergencies" q={q}>{v && form(<><Note tone="warn">MICEI clinicians must approve these messages and words before real use.</Note><Field label="Emergency message in English"><Textarea name="en" rows={3} defaultValue={v.emergency_message.en} placeholder="Uses the standard message" /></Field><Field label="Emergency message in French"><Textarea name="fr" rows={3} defaultValue={v.emergency_message.fr} placeholder="Uses the standard message" /></Field><Field label="Emergency patterns" hint="One regular expression on each line, in lower case, without accents. Leave empty to use the standard ones. Your own list replaces them."><Textarea name="words" rows={5} className="mono" spellCheck={false} defaultValue={(v.emergency_patterns ?? []).join("\n")} /></Field></>)}</Panel>}
+        {sec === "contact" && <Panel title="Hospital contact" sub="The AI assistant gives these details to patients." q={q}>{v && form(<><Field label="Phone"><Input name="phone" type="tel" defaultValue={v.hospital_contact.phone ?? ""} /></Field><Field label="Email"><Input name="email" type="email" defaultValue={v.hospital_contact.email ?? ""} /></Field><Field label="Address"><Input name="address" defaultValue={v.hospital_contact.address ?? ""} /></Field></>)}</Panel>}
+        {sec === "system" && <Panel title="System" sub="Set on the server by IT. These values cannot be changed here." q={q}>{e && <KV rows={[["Mode", <Badge tone={e.app_mode === "production" ? "ok" : "warn"}>{words(e.app_mode)}</Badge>], ["Hospital", e.hospital_name], ["Time zone", e.timezone], ["Currency", e.currency], ["WhatsApp access", t(e.whatsapp_configured ? "Set up" : "Not set up")], ["WhatsApp messages", <Badge tone={e.whatsapp_live_enabled ? "ok" : "warn"}>{e.whatsapp_live_enabled ? "Really sent" : "Simulated"}</Badge>]]} />}</Panel>}
+      </div>
     </>
   );
 }
