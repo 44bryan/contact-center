@@ -45,6 +45,11 @@ class Settings(BaseModel):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    imap_host: str = ""                  # incoming mail; the address must match one shared mailbox
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_address: str = ""
     sms_api_url: str = ""
     sms_api_token: str = ""
     outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
@@ -87,6 +92,8 @@ def get_settings() -> Settings:
         smtp_from=os.getenv("SMTP_FROM", ""),
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         public_base_url=os.getenv("PUBLIC_BASE_URL", "http://localhost:8000"),
+        imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),
+        imap_password=os.getenv("IMAP_PASSWORD", ""), imap_address=os.getenv("IMAP_ADDRESS", ""),
         sms_api_url=os.getenv("SMS_API_URL", ""), sms_api_token=os.getenv("SMS_API_TOKEN", ""),
         sms_field_to=os.getenv("SMS_FIELD_TO", "to"), sms_field_text=os.getenv("SMS_FIELD_TEXT", "text"),
         sms_sender_id=os.getenv("SMS_SENDER_ID", ""),

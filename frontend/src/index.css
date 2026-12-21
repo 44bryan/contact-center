@@ -302,3 +302,5 @@ th{background:var(--sunken)}
 @media (max-width:360px){.rail .brand{gap:6px;padding-inline:10px}.rail .brand .wordmark b{font-size:12px}}
 .sendhint{white-space:nowrap}@media (max-width:1599px){.sendhint{visibility:hidden;width:0;overflow:hidden}}
 .composer>.row:last-child{flex-wrap:wrap}
+
+.richmail p{margin:0 0 8px}.richmail ul{margin:0 0 8px;padding-left:20px;list-style:disc}.richmail a{color:var(--brand);text-decoration:underline}.richmail{overflow-wrap:anywhere}

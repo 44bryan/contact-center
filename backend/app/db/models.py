@@ -850,16 +850,64 @@ class EmailSignature(Base):
 
 
 class EmailMessage(Base):
-    """An email one member of staff wrote to one patient. Exactly what was submitted is kept."""
+    """One email, written by staff or received. Exactly what was submitted or received is kept."""
     __tablename__ = "email_messages"
     id: Mapped[str] = pk()
-    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
-    address: Mapped[str] = mapped_column(String(200))
+    thread_id: Mapped[str | None] = mapped_column(ForeignKey("email_threads.id"), index=True, nullable=True)
+    direction: Mapped[str] = mapped_column(String(3), default="out", server_default="out")  # out | in
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), index=True, nullable=True)
+    from_address: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    address: Mapped[str] = mapped_column(String(200))  # the main recipient
+    cc: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+    bcc: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     subject: Mapped[str] = mapped_column(String(200))
     body: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(12))  # sending|simulated|sent|failed
+    status: Mapped[str] = mapped_column(String(12), index=True)  # draft|scheduled|sending|simulated|sent|failed|bounced|received
     error: Mapped[str] = mapped_column(String(300), default="")
+    message_id: Mapped[str] = mapped_column(String(300), default="", server_default="", index=True)
+    in_reply_to: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    schedule_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
-    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
     created_at: Mapped[datetime] = created()
-    contact: Mapped["Contact"] = relationship(lazy="joined")
+    contact: Mapped["Contact | None"] = relationship(lazy="joined")
+
+
+class Mailbox(Base):
+    __tablename__ = "mailboxes"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    address: Mapped[str] = mapped_column(String(200), unique=True)
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = created()
+
+
+class EmailThread(Base):
+    __tablename__ = "email_threads"
+    id: Mapped[str] = pk()
+    mailbox_id: Mapped[str | None] = mapped_column(ForeignKey("mailboxes.id"), index=True, nullable=True)
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), index=True, nullable=True)
+    subject: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(8), default="open", index=True)  # open | closed
+    assigned_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
+    category: Mapped[str] = mapped_column(String(60), default="")
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    unread: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    contact: Mapped["Contact | None"] = relationship(lazy="joined")
+
+
+class EmailAttachment(Base):
+    """The file itself is kept under UPLOAD_DIR/email, outside the database backup."""
+    __tablename__ = "email_attachments"
+    id: Mapped[str] = pk()
+    message_id: Mapped[str] = mapped_column(ForeignKey("email_messages.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(160))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = created()

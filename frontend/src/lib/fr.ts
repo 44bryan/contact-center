@@ -1,5 +1,65 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Sending is simulated unless real delivery has been set up on the server. No mail server is connected for incoming email unless IT configured one.|L’envoi est simulé tant que l’envoi réel n’est pas configuré. Aucun serveur ne reçoit les e-mails tant que le service informatique ne l’a pas configuré.
+Mail|Messagerie
+Mailboxes|Boîtes aux lettres
+Figures|Chiffres
+Assigned to me|Attribués à moi
+Drafts|Brouillons
+Not delivered|Non distribués
+Folder|Dossier
+Mailbox|Boîte aux lettres
+All mailboxes|Toutes les boîtes
+Search email|Chercher dans les e-mails
+Simulate an incoming email|Simuler un e-mail entrant
+Nothing here|Rien ici
+Emails in this folder appear here.|Les e-mails de ce dossier apparaissent ici.
+No email selected|Aucun e-mail sélectionné
+Choose a conversation, or write a new email.|Choisissez une conversation ou rédigez un e-mail.
+Incoming email simulated|E-mail entrant simulé
+Receive|Recevoir
+From|De
+Mailbox saved|Boîte enregistrée
+Everyone who answers email|Tous ceux qui répondent aux e-mails
+Shared addresses. IT connects the mail server separately.|Adresses partagées. Le service informatique connecte le serveur séparément.
+New mailbox|Nouvelle boîte
+No shared mailbox yet|Aucune boîte partagée
+Add the hospital's reception or department addresses.|Ajoutez les adresses de l’accueil ou des services.
+Edit mailbox|Modifier la boîte
+Received, 30 days|Reçus, 30 jours
+Outgoing, 30 days|Envoyés, 30 jours
+{n} simulated|{n} simulés
+Waiting for a reply|En attente de réponse
+Typical reply time|Délai de réponse habituel
+Half of replies are quicker|La moitié des réponses sont plus rapides
+Opens and clicks are not tracked.|Les ouvertures et les clics ne sont pas suivis.
+The email could not be sent yet. It will be tried again.|L’e-mail n’a pas encore pu être envoyé. Un nouvel essai aura lieu.
+Email scheduled|E-mail programmé
+Delete this draft?|Supprimer ce brouillon ?
+The draft and its files are removed.|Le brouillon et ses fichiers sont supprimés.
+Reply|Répondre
+Saving|Enregistrement
+The draft is not saved|Le brouillon n’est pas enregistré
+To|À
+From mailbox|Depuis la boîte
+My own messages|Mes messages
+Copy to|Copie à
+Staff or patients in the directory, separated by commas.|Personnel ou patients de l’annuaire, séparés par des virgules.
+Hidden copy|Copie cachée
+**bold**, _italic_, and lines starting with a dash make a list. Your signature is added when you send.|**gras**, _italique_, et les lignes commençant par un tiret font une liste. Votre signature est ajoutée à l’envoi.
+Attach a file|Joindre un fichier
+PDF, PNG, JPG, DOCX or TXT, up to 5 MB. Files are not scanned for viruses.|PDF, PNG, JPG, DOCX ou TXT, 5 Mo au plus. Les fichiers ne sont pas analysés contre les virus.
+Send later|Envoyer plus tard
+Leave empty to send now. In the time zone of this computer.|Laissez vide pour envoyer maintenant. Heure de cet ordinateur.
+Delete draft|Supprimer le brouillon
+Email updated|E-mail mis à jour
+Separated by commas.|Séparées par des virgules.
+Close conversation|Clore la conversation
+Reopen|Rouvrir
+Continue writing|Continuer à rédiger
+Send now|Envoyer maintenant
+Cancel sending|Annuler l’envoi
+An email was assigned to you|Un e-mail vous a été attribué
 Write|Rédiger
 My signature|Ma signature
 Emails are recorded as simulated unless real delivery has been set up on the server. Replies from patients do not arrive here yet.|Les e-mails sont enregistrés comme simulés tant que l’envoi réel n’est pas configuré sur le serveur. Les réponses des patients n’arrivent pas encore ici.
