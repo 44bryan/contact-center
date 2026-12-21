@@ -15,3 +15,8 @@ venv/
 *.log
 frontend/e2e/.tokens.json
 frontend/e2e/shots/
+
+# Server certificates and backups
+deploy/certs/
+backups/
+.env.production

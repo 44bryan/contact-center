@@ -1,5 +1,20 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Asked for a draft|Brouillon demandé
+Rated an AI reply|Réponse de l’IA évaluée
+Recorded attendance|Présence enregistrée
+Changed message consent|Consentement modifié
+Patient unsubscribed|Désabonnement d’un patient
+Changed who handles a conversation|Prise en charge modifiée
+Downloaded an email file|Pièce jointe téléchargée
+Cancelled a scheduled email|E-mail programmé annulé
+Sent an email again|E-mail renvoyé
+Wrote an email|E-mail rédigé
+Changed an email conversation|Conversation e-mail modifiée
+Deleted an email template|Modèle d’e-mail supprimé
+Saved a mailbox|Boîte aux lettres enregistrée
+Cancelled a newsletter|Lettre d’information annulée
+Changed a waiting-list entry|Liste d’attente modifiée
 Rating saved|Évaluation enregistrée
 Rate this AI reply|Évaluer cette réponse de l’IA
 Helpful|Utile
