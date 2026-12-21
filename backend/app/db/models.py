@@ -7,11 +7,12 @@ change inside app/services/knowledge.py — see docs/ARCHITECTURE.md.
 """
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, datetime
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, synonym
 
 from app.core.security import utcnow
 
@@ -470,6 +471,15 @@ class Campaign(Base):
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+    @property
+    def ref(self) -> str:
+        """Short reference derived from the ID. There is no database column for it."""
+        return f"CMP-{(self.id or '')[:6].upper()}"
+
+    @ref.setter
+    def ref(self, _value: str) -> None:
+        """Accepted so that the routes can pass a reference, but not stored."""
+
 
 class CampaignRecipient(Base):
     __tablename__ = "campaign_recipients"
@@ -484,6 +494,7 @@ class CampaignRecipient(Base):
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = created()
+    contact: Mapped["Contact"] = relationship()
 
 
 class Newsletter(Base):
@@ -510,6 +521,17 @@ class Newsletter(Base):
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    open_count = synonym("opened_count")
+    click_count = synonym("clicked_count")
+
+    @property
+    def ref(self) -> str:
+        """Short reference derived from the ID. There is no database column for it."""
+        return f"NWS-{(self.id or '')[:6].upper()}"
+
+    @ref.setter
+    def ref(self, _value: str) -> None:
+        """Accepted so that the routes can pass a reference, but not stored."""
 
 
 # ---------------------------------------------------------------------------
@@ -527,6 +549,27 @@ class WhatsAppTemplate(Base):
     external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = created()
+    meta_template_id = synonym("external_id")
+    synced_at = synonym("last_synced_at")
+
+    def _part(self, kind: str) -> str:
+        return next((c.get("text", "") for c in self.components or [] if str(c.get("type", "")).upper() == kind), "")
+
+    @property
+    def body_text(self) -> str:
+        return self._part("BODY")
+
+    @property
+    def header(self) -> str:
+        return self._part("HEADER")
+
+    @property
+    def footer(self) -> str:
+        return self._part("FOOTER")
+
+    @property
+    def variables(self) -> list[str]:
+        return sorted(set(re.findall(r"\{\{(\w+)\}\}", self.body_text)))
 
 
 class WhatsAppBroadcast(Base):
@@ -549,6 +592,17 @@ class WhatsAppBroadcast(Base):
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    recipient_count = synonym("total_recipients")
+    template: Mapped["WhatsAppTemplate | None"] = relationship()
+
+    @property
+    def ref(self) -> str:
+        """Short reference derived from the ID. There is no database column for it."""
+        return f"WBC-{(self.id or '')[:6].upper()}"
+
+    @ref.setter
+    def ref(self, _value: str) -> None:
+        """Accepted so that the routes can pass a reference, but not stored."""
 
 
 # ---------------------------------------------------------------------------
@@ -577,6 +631,15 @@ class OutreachEvent(Base):
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+    @property
+    def ref(self) -> str:
+        """Short reference derived from the ID. There is no database column for it."""
+        return f"OUT-{(self.id or '')[:6].upper()}"
+
+    @ref.setter
+    def ref(self, _value: str) -> None:
+        """Accepted so that the routes can pass a reference, but not stored."""
+
 
 class OutreachParticipant(Base):
     __tablename__ = "outreach_participants"
@@ -589,6 +652,9 @@ class OutreachParticipant(Base):
     referral_notes: Mapped[str] = mapped_column(String(300), default="")
     registered_via: Mapped[str] = mapped_column(String(20), default="staff")  # staff|whatsapp|website|qrcode
     created_at: Mapped[datetime] = created()
+    notes = synonym("referral_notes")
+    registered_at = synonym("created_at")
+    contact: Mapped["Contact"] = relationship()
 
 
 # ---------------------------------------------------------------------------
@@ -668,6 +734,8 @@ class Referral(Base):
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    department: Mapped["Department | None"] = relationship()
+    is_synthetic = False  # no column: nothing marks a referral as synthetic yet
 
 
 class QAScorecard(Base):
