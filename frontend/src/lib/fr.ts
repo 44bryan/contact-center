@@ -1371,6 +1371,418 @@ with you|avec vous
 {p} negative|{p} négatif
 {p} of all conversations|{p} des conversations
 {p} used|{p} utilisé
+This page stopped working|Cette page ne fonctionne plus
+Reload the page. If it happens again, tell your administrator.|Rechargez la page. Si cela se reproduit, prévenez votre administrateur.
+Reload|Recharger
+In a call|En appel
+Expand menu|Agrandir le menu
+Test mode|Mode test
+Connecting|Connexion
+Demonstration account|Compte de démonstration
+Your session expired. Sign in to continue.|Votre session a expiré. Connectez-vous pour continuer.
+Total {n}. Highest: {d}, {m}.|Total {n}. Maximum : {d}, {m}.
+Staff member|Membre du personnel
+Your role cannot see this|Votre rôle ne permet pas de voir ceci
+Filter these rows|Filtrer ces lignes
+No rows match this filter.|Aucune ligne ne correspond à ce filtre.
+Page {a}
+Choose one from the list.|Choisissez un élément de la liste.
+Choose one.|Faites un choix.
+Matches|Correspondances
+Activate this account?|Activer ce compte ?
+This person can sign in again.|Cette personne pourra se reconnecter.
+View|Affichage
+Account locked|Compte bloqué
+Turned on two-step sign-in|A activé la connexion en deux étapes
+Turned off two-step sign-in|A désactivé la connexion en deux étapes
+Wrong sign-in code|Code de connexion incorrect
+Gave a conversation back|A rendu une conversation
+Resolved a conversation|A résolu une conversation
+Booked an appointment|A réservé un rendez-vous
+Cancelled an appointment|A annulé un rendez-vous
+Added appointment times|A ajouté des horaires de rendez-vous
+Proposed a price|A proposé un tarif
+Retired a price|A retiré un tarif
+Added a service|A ajouté un service
+Created a ticket|A créé un ticket
+Changed a ticket|A modifié un ticket
+Added a referral|A ajouté une orientation
+Changed a referral|A modifié une orientation
+Moved a referral|A fait avancer une orientation
+Added a document|A ajouté un document
+Edited a document|A modifié un document
+Changed a document status|A modifié le statut d’un document
+Created a user|A créé un utilisateur
+Changed a user|A modifié un utilisateur
+Created a role|A créé un rôle
+Verified a backup|A vérifié une sauvegarde
+Changed a setting|A modifié un paramètre
+Downloaded a report|A téléchargé un rapport
+Changed an AI agent|A modifié un agent IA
+Turned AI replies on or off|A activé ou désactivé les réponses de l’IA
+Added an AI provider|A ajouté un fournisseur d’IA
+Changed an AI provider|A modifié un fournisseur d’IA
+Tested an AI provider|A testé un fournisseur d’IA
+Changed the default AI provider|A changé le fournisseur d’IA par défaut
+Sent reminders|A envoyé des rappels
+Changed automatic messages|A modifié les messages automatiques
+Added an outreach event|A ajouté une action de sensibilisation
+Changed an outreach event|A modifié une action de sensibilisation
+Registered a participant|A inscrit un participant
+Changed a participant|A modifié un participant
+Created a campaign|A créé une campagne
+Changed a campaign|A modifié une campagne
+Submitted a campaign|A soumis une campagne
+Approved a campaign|A approuvé une campagne
+Scheduled a campaign|A programmé une campagne
+Cancelled a campaign|A annulé une campagne
+Created a newsletter|A créé une newsletter
+Changed a newsletter|A modifié une newsletter
+Submitted a newsletter|A soumis une newsletter
+Approved a newsletter|A approuvé une newsletter
+Scheduled a newsletter|A programmé une newsletter
+Deleted a newsletter|A supprimé une newsletter
+Created a broadcast|A créé une diffusion
+Changed a broadcast|A modifié une diffusion
+Approved a broadcast|A approuvé une diffusion
+Scheduled a broadcast|A programmé une diffusion
+Cancelled a broadcast|A annulé une diffusion
+Asked for new WhatsApp templates|A demandé les nouveaux modèles WhatsApp
+Created a workflow|A créé un processus
+Published a workflow|A publié un processus
+Simulated a workflow run|A simulé l’exécution d’un processus
+Analysed conversations|A analysé des conversations
+Corrected a sentiment|A corrigé un sentiment
+Scored a conversation|A évalué une conversation
+Changed the price assumptions|A modifié les hypothèses de prix
+Newest first. Records cannot be changed or deleted here.|Les plus récentes d’abord. Elles ne peuvent être ni modifiées ni supprimées ici.
+Action code, for example auth.login|Code de l’action, par exemple auth.login
+Choose another action.|Choisissez une autre action.
+AI|IA
+Not working|En panne
+Turned off|Désactivé
+Not built yet|Pas encore réalisé
+Demo model. No real AI is used.|Modèle de démonstration. Aucune IA réelle n’est utilisée.
+Not set up. Messages are simulated.|Non configuré. Les messages sont simulés.
+Runs together with the server.|Fonctionne avec le serveur.
+Must run as a separate program on the server.|Doit fonctionner comme un programme séparé sur le serveur.
+Only the call simulator works.|Seul le simulateur d’appels fonctionne.
+The encryption key is set.|La clé de chiffrement est définie.
+BACKUP_KEY is not set, so backups cannot be created.|BACKUP_KEY n’est pas définie : aucune sauvegarde ne peut être créée.
+This part has not been built.|Cette partie n’a pas été réalisée.
+Messages are really sent.|Les messages sont réellement envoyés.
+Access is set up, but sending is turned off.|L’accès est configuré, mais l’envoi est désactivé.
+Set up, but not tested.|Configuré, mais pas testé.
+{n} part needs attention.|{n} élément demande votre attention.
+{n} parts need attention.|{n} éléments demandent votre attention.
+{n} parts are simulated or not built yet.|{n} éléments sont simulés ou pas encore réalisés.
+Problems first. Checked every 15 seconds, last at {x}.|Les problèmes d’abord. Vérifié toutes les 15 secondes, dernière fois à {x}.
+Open live connections|Connexions en direct
+AI provider (Mock (demonstration))|Fournisseur d’IA (démonstration)
+Email (SMTP reports)|E-mail (rapports SMTP)
+Redis
+Object storage|Stockage de fichiers
+Your changes will be lost.|Vos modifications seront perdues.
+Leave|Quitter
+Emergency patterns|Expressions d’urgence
+One regular expression on each line, in lower case, without accents. Leave empty to use the standard ones. Your own list replaces them.|Une expression régulière par ligne, en minuscules et sans accents. Laissez vide pour utiliser les expressions standard. Votre liste les remplace.
+Really sent|Réellement envoyés
+Reads hospital information|Consulte les informations de l’hôpital
+No earlier versions|Aucune version précédente
+A version is kept each time the instructions change.|Une version est conservée à chaque modification des instructions.
+Agent saved|Agent enregistré
+Requests for an inactive agent go to the general assistant.|Les demandes destinées à un agent inactif vont à l’assistant général.
+Version {n}. A new version is kept when the instructions change.|Version {n}. Une nouvelle version est conservée quand les instructions changent.
+Choose the agent|Choisir l’agent
+Check the reply|Vérifier la réponse
+Check identity|Vérifier l’identité
+There is no automatic reply. AI replies are off, or staff have taken over.|Il n’y a pas de réponse automatique. Les réponses de l’IA sont désactivées, ou le personnel a pris le relais.
+The AI assistant is writing.|L’assistant IA écrit.
+Passed to staff: {x}.|Transmis au personnel : {x}.
+Passed to staff: {x}|Transmis au personnel : {x}
+Safety flags|Alertes de sécurité
+Key found|Clé trouvée
+Key missing|Clé absente
+Server account|Compte du serveur
+Bedrock or Vertex AI|Bedrock ou Vertex AI
+Azure, Ollama or a compatible server|Azure, Ollama ou un serveur compatible
+Uses tools|Utilise des outils
+Searches documents|Cherche dans les documents
+Sends replies in parts|Envoie les réponses par morceaux
+AI replies are off|Les réponses de l’IA sont désactivées
+Save changes|Enregistrer les modifications
+No real AI provider has been used yet. After adding one, run a test before making it the default.|Aucun fournisseur d’IA réel n’a encore été utilisé. Après en avoir ajouté un, testez-le avant de le choisir par défaut.
+No escalations|Aucune transmission au personnel
+No conversation was escalated in this period.|Aucune conversation n’a été transmise au personnel sur cette période.
+Last 24 hours|Dernières 24 heures
+Not known|Inconnu
+No staff reply yet|Pas encore de réponse du personnel
+Conversations the AI assistant answered, with no escalation and no reply from staff. The percentage is of all conversations the AI assistant answered.|Conversations auxquelles l’assistant IA a répondu, sans transmission ni réponse du personnel. Le pourcentage porte sur toutes les conversations auxquelles l’assistant IA a répondu.
+Records created in this period on every channel, with their status now.|Éléments créés sur cette période, tous canaux confondus, avec leur statut actuel.
+Token use multiplied by the prices entered for each provider, on every channel.|Jetons utilisés multipliés par les prix saisis pour chaque fournisseur, tous canaux confondus.
+Compared with the period before.|Par rapport à la période précédente.
+Updated at {x}.|Mis à jour à {x}.
+Includes demonstration data.|Comprend des données de démonstration.
+Longest wait {x}|Attente la plus longue : {x}
+From this period|De cette période
+Under 1 s|Moins de 1 s
+{a} of {b} the AI answered|{a} sur {b} traitées par l’IA
+{n} escalated, {p} of all conversations|{n} transmises, {p} des conversations
+Status now|Statut actuel
+At this rate, the month ends near {x}.|À ce rythme, le mois se terminera à environ {x}.
+Spending passed the budget.|Les dépenses ont dépassé le budget.
+In FCFA, by date in UTC|En FCFA, par date UTC
+No cost in this period|Aucun coût sur cette période
+The model in use has no price, so its cost is zero.|Le modèle utilisé n’a pas de prix, donc son coût est nul.
+Costs appear after the first AI reply.|Les coûts apparaissent après la première réponse de l’IA.
+Based on prices marked as checked.|Selon des prix marqués comme vérifiés.
+An estimate based on example prices, not on provider tariffs.|Estimation fondée sur des prix d’exemple, et non sur les tarifs des fournisseurs.
+{n} conversations analysed|{n} conversations analysées
+No conversations analysed yet|Aucune conversation analysée
+Use Analyse new conversations to start.|Utilisez « Analyser les nouvelles conversations » pour commencer.
+An administrator can start the analysis.|Un administrateur peut lancer l’analyse.
+Results come from fixed rules, not from an AI model. Read the conversation before you act.|Les résultats viennent de règles fixes, pas d’un modèle d’IA. Lisez la conversation avant d’agir.
+Given by the rules|Donné par les règles
+Patient rating|Note du patient
+{n} responses, all time|{n} réponses depuis le début
+Analysed|Analysée
+What is the status of conversations?|Quel est le statut des conversations ?
+What do patients ask about?|Que demandent les patients ?
+No conversations in the last 30 days.|Aucune conversation ces 30 derniers jours.
+{n} conversations in the last 30 days. {a} are active now, and {b} started today.|{n} conversations ces 30 derniers jours. {a} sont actives et {b} ont commencé aujourd’hui.
+{x} is used most, with {p} of conversations.|{x} est le canal le plus utilisé, avec {p} des conversations.
+{n} conversations reached staff. The first reason is: {x}.|{n} conversations ont été transmises au personnel. Première raison : {x}.
+No conversation was escalated in the last 30 days.|Aucune conversation n’a été transmise au personnel ces 30 derniers jours.
+The AI assistant handled {a} of {b} conversations alone. Staff resolved {c}.|L’assistant IA a traité seul {a} conversations sur {b}. Le personnel en a résolu {c}.
+{a} conversations are active and {b} wait for staff.|{a} conversations sont actives et {b} attendent le personnel.
+Patients ask most about: {x}.|Les patients demandent surtout : {x}.
+No patient has answered a survey yet.|Aucun patient n’a encore répondu à une enquête.
+The ratings did not load.|Les notes n’ont pas pu être chargées.
+{n} stars|{n} étoiles
+1 star|1 étoile
+The costs did not load.|Les coûts n’ont pas pu être chargés.
+Budget used this month|Budget utilisé ce mois-ci
+Of referrals completed or lost|Des orientations terminées ou perdues
+Search the patients who have already contacted the hospital.|Cherchez parmi les patients qui ont déjà contacté l’hôpital.
+Search by the name or phone number of the patient.|Cherchez avec le nom ou le numéro du patient.
+The staff who took part in this conversation.|Le personnel qui a participé à cette conversation.
+The figures cover the last 90 days. The list shows every evaluation.|Les chiffres portent sur les 90 derniers jours. La liste montre toutes les évaluations.
+Staff evaluated|Personnel évalué
+Lowest area|Point le plus faible
+Evaluations appear here.|Les évaluations apparaissent ici.
+Scores|Notes
+Scored by {x}, {d}|Évalué par {x}, {d}
+Only administrators can see the names of all staff. Other roles see a short code.|Seuls les administrateurs voient le nom de tout le personnel. Les autres rôles voient un code court.
+No staff account is linked to a department.|Aucun compte du personnel n’est lié à un service.
+Each person sets their own status in the top bar. Shifts and working hours are not recorded yet.|Chaque personne choisit son statut dans la barre du haut. Les horaires de travail ne sont pas encore enregistrés.
+Run history|Historique des exécutions
+No runs yet|Aucune exécution
+Each run appears here.|Chaque exécution apparaît ici.
+Run recorded. No step was carried out.|Exécution enregistrée. Aucune étape n’a été réalisée.
+Simulated. No step was carried out.|Simulé. Aucune étape n’a été réalisée.
+Create one to describe a repeated task.|Créez-en un pour décrire une tâche répétée.
+Archive this workflow?|Archiver ce processus ?
+An archived workflow cannot be published again.|Un processus archivé ne peut plus être publié.
+Reply targets for each priority. They are recorded here. Alerts for late replies are not available yet.|Objectifs de réponse par priorité. Ils sont enregistrés ici. Les alertes de retard ne sont pas encore disponibles.
+Working hours only, {a} to {b}|Heures de travail uniquement, de {a} à {b}
+Simulated for now.|Simulé pour l’instant.
+The connection is not built yet.|La connexion n’est pas encore réalisée.
+Everything is connected|Tout est connecté
+There is nothing left to set up.|Il ne reste rien à configurer.
+Nothing is connected|Rien n’est connecté
+Open System Health for details.|Ouvrez État du système pour les détails.
+No member of staff answered this conversation, so there is nobody to score.|Aucun membre du personnel n’a répondu à cette conversation : il n’y a personne à évaluer.
+Workflows can be recorded and published, but the steps are not carried out yet. Every run is simulated.|Les processus peuvent être enregistrés et publiés, mais les étapes ne sont pas encore réalisées. Chaque exécution est simulée.
+Simulate a run|Simuler une exécution
+Your role can open this page but cannot read the state of the system. Ask an administrator for the permission to view system health.|Votre rôle peut ouvrir cette page mais pas lire l’état du système. Demandez à un administrateur le droit de voir l’état du système.
+No transcript|Aucune transcription
+Nothing was said in this call.|Rien n’a été dit pendant cet appel.
+Schedule|Programmer
+Date and time|Date et heure
+In the time zone of this computer.|Dans le fuseau horaire de cet ordinateur.
+Campaign saved|Campagne enregistrée
+No campaigns with this status|Aucune campagne avec ce statut
+Schedule campaign|Programmer la campagne
+Edit campaign|Modifier la campagne
+Plain text. Used by every email program.|Texte simple. Utilisé par tous les logiciels de messagerie.
+HTML version|Version HTML
+Optional. Used by email programs that show pictures and layout.|Facultatif. Utilisé par les logiciels qui affichent les images et la mise en page.
+Add HTML version|Ajouter une version HTML
+Save your changes first|Enregistrez d’abord vos modifications
+Delete this newsletter?|Supprimer cette newsletter ?
+The draft is removed for good.|Le brouillon est supprimé définitivement.
+No subject yet|Pas encore d’objet
+Nothing written yet|Rien n’est encore écrit
+Newsletter content|Contenu de la newsletter
+Newsletter deleted|Newsletter supprimée
+Newsletter created|Newsletter créée
+Write the first one.|Rédigez la première.
+Schedule newsletter|Programmer la newsletter
+The templates were not updated|Les modèles n’ont pas été mis à jour
+Broadcast scheduled|Diffusion programmée
+Templates appear here after they are copied from WhatsApp.|Les modèles apparaissent ici une fois copiés depuis WhatsApp.
+Schedule broadcast|Programmer la diffusion
+Website chat is on|Le chat du site est activé
+Website chat is off|Le chat du site est désactivé
+Open a test page|Ouvrir une page de test
+How it looks|Aperçu
+An example, not a real conversation|Un exemple, pas une vraie conversation
+{a} reminders sent, {b} skipped|{a} rappels envoyés, {b} ignorés
+{a} reminders simulated, {b} skipped|{a} rappels simulés, {b} ignorés
+Reminders are checked every minute.|Les rappels sont vérifiés chaque minute.
+Reminders are checked by a separate program on the server.|Les rappels sont vérifiés par un programme séparé sur le serveur.
+WhatsApp messages are really sent.|Les messages WhatsApp sont réellement envoyés.
+WhatsApp is not connected, so messages are simulated.|WhatsApp n’est pas connecté : les messages sont simulés.
+Patients will receive real WhatsApp messages.|Les patients recevront de vrais messages WhatsApp.
+The latest 100.|Les 100 derniers.
+Up to five values from 1 to 168, separated by commas. Example: 24, 2|Jusqu’à cinq valeurs de 1 à 168, séparées par des virgules. Exemple : 24, 2
+Needed when the patient has not written in the last 24 hours. Without it, those reminders are skipped.|Nécessaire si le patient n’a pas écrit depuis 24 heures. Sans modèle, ces rappels sont ignorés.
+Week {a}, {b}|Semaine {a}, {b}
+{x} downloaded|{x} téléchargé
+The latest 31 rows of the report below.|Les 31 dernières lignes du rapport ci-dessous.
+Includes demonstration data. The files contain the same columns.|Comprend des données de démonstration. Les fichiers contiennent les mêmes colonnes.
+The files contain the same columns.|Les fichiers contiennent les mêmes colonnes.
+The file did not pass the check|Le fichier n’a pas passé la vérification
+No file has been verified|Aucun fichier n’a été vérifié
+Choose to enter a setup key, then a time-based code.|Choisissez de saisir une clé de configuration, puis un code basé sur l’heure.
+Sending is not available yet, so nothing leaves at this time.|L’envoi n’est pas encore disponible : rien ne partira à ce moment.
+Email delivery is not available yet. Newsletters can be written and approved but not sent.|L’envoi d’e-mails n’est pas encore disponible. Les newsletters peuvent être rédigées et approuvées, mais pas envoyées.
+WhatsApp is not connected. Broadcasts can be prepared, but they reach nobody.|WhatsApp n’est pas connecté. Les diffusions peuvent être préparées, mais elles n’atteignent personne.
+Backups cannot be created, because BACKUP_KEY is not set. Set it on the server, restart the server, and keep a copy of the key in another place.|Les sauvegardes sont impossibles, car BACKUP_KEY n’est pas définie. Définissez-la sur le serveur, redémarrez-le et gardez une copie de la clé ailleurs.
+Search saved replies|Chercher dans les réponses enregistrées
+There are no saved replies yet.|Il n’y a pas encore de réponse enregistrée.
+Example AI model|Modèle d’IA d’exemple
+Automatic message|Message automatique
+Not sent.|Non envoyé.
+Returned to the AI assistant|Rendue à l’assistant IA
+Letters without accents, numbers, spaces and hyphens. Example: insurance|Lettres sans accents, chiffres, espaces et tirets. Exemple : assurance
+Appointment {x} booked|Rendez-vous {x} réservé
+A demo patient cannot take a real appointment time.|Un patient de démonstration ne peut pas prendre un vrai horaire de rendez-vous.
+This patient needs a name and a phone number first. Use the Appointments page.|Ce patient doit d’abord avoir un nom et un numéro. Utilisez la page Rendez-vous.
+No free times in the next 14 days.|Aucun horaire libre dans les 14 prochains jours.
+Last message|Dernier message
+Patient tags|Étiquettes du patient
+The history did not load.|L’historique n’a pas pu être chargé.
+No earlier activity.|Aucune activité précédente.
+Nothing matches|Aucun résultat
+Change the filters or search for another name.|Modifiez les filtres ou cherchez un autre nom.
+Conversations you take over appear here.|Les conversations que vous prenez en charge apparaissent ici.
+Hospital number|Numéro d’hôpital
+Search for another name or phone number.|Cherchez un autre nom ou numéro.
+Demo patient|Patient de démonstration
+Only the latest 500 messages are shown.|Seuls les 500 derniers messages sont affichés.
+Clear filters|Effacer les filtres
+Refused consent|Consentement refusé
+Choose a file that is not empty and is at most 15 MB.|Choisissez un fichier non vide de 15 Mo au maximum.
+This type of file cannot be read.|Ce type de fichier ne peut pas être lu.
+Leave empty to use the name of the file.|Laissez vide pour utiliser le nom du fichier.
+Valid until|Valable jusqu’au
+Example: What should I bring to my consultation?|Exemple : que dois-je apporter à ma consultation ?
+{n} published passages searched|{n} passages publiés consultés
+Match {n}|Correspondance {n}
+Words found {a}, similar meaning {b}|Mots trouvés {a}, sens proche {b}
+The AI assistant answers only when the best match reaches the lowest confidence in Settings.|L’assistant IA ne répond que si la meilleure correspondance atteint la confiance minimale des Paramètres.
+This is an example text. MICEI must check it before real use.|Ceci est un texte d’exemple. MICEI doit le vérifier avant une utilisation réelle.
+example|exemple
+All categories|Toutes les catégories
+Hospital overview|Présentation de l’hôpital
+Hospital locations and directions|Adresses et accès
+Consultation services|Services de consultation
+Ophthalmological specialties|Spécialités ophtalmologiques
+Consultation categories|Catégories de consultation
+Approved prices|Tarifs approuvés
+Insurance information|Informations sur l’assurance
+Appointment procedures|Prise de rendez-vous
+Cataract surgery information|Informations sur la chirurgie de la cataracte
+Retina services|Services de rétine
+Glaucoma services|Services du glaucome
+Paediatric ophthalmology|Ophtalmologie pédiatrique
+Diagnostic investigations|Examens de diagnostic
+Optical shop|Boutique d’optique
+Outreach programmes|Programmes de sensibilisation
+Approved patient preparation instructions|Consignes de préparation approuvées
+Patient policies|Règles pour les patients
+Frequently asked questions|Questions fréquentes
+Only the first 500 times are shown. Choose a department to see the rest.|Seuls les 500 premiers horaires sont affichés. Choisissez un service pour voir la suite.
+From day|À partir du
+No appointment matches this day and status.|Aucun rendez-vous ne correspond à ce jour et à ce statut.
+Booked appointments appear here.|Les rendez-vous réservés apparaissent ici.
+Free times in the next 31 days.|Horaires libres dans les 31 prochains jours.
+{n} times added|{n} horaires ajoutés
+These times already exist|Ces horaires existent déjà
+The price must be approved before the AI assistant can use it.|Le tarif doit être approuvé avant que l’assistant IA puisse l’utiliser.
+Latest ratings|Dernières notes
+The survey asks for a number from 1 to 5. It does not collect comments.|L’enquête demande un chiffre de 1 à 5. Elle ne recueille pas de commentaires.
+Participant updated|Participant mis à jour
+{n} registered|{n} inscrits
+{n} places
+No participants yet|Aucun participant
+Registered patients appear here.|Les patients inscrits apparaissent ici.
+Remove referral|Retirer l’orientation
+Mark as referred|Marquer comme orienté
+The latest 200 are shown.|Les 200 derniers sont affichés.
+Event saved|Action enregistrée
+No events with this status|Aucune action avec ce statut
+Planned events appear here.|Les actions prévues apparaissent ici.
+Edit event|Modifier l’action
+0 means no limit.|0 signifie aucune limite.
+Ticket saved. The patient was told.|Ticket enregistré. Le patient a été prévenu.
+Status: {x}|Statut : {x}
+Priority: {x}|Priorité : {x}
+Assigned|Attribué à
+No tickets with this status|Aucun ticket avec ce statut
+The latest 200 tickets are shown.|Les 200 derniers tickets sont affichés.
+This ticket was not found|Ce ticket est introuvable
+No ticket selected|Aucun ticket sélectionné
+Do not write clinical details here.|N’écrivez pas de détails cliniques ici.
+Some prices are examples, not official MICEI prices.|Certains tarifs sont des exemples, pas des tarifs officiels de MICEI.
+Referred to the hospital|Orienté vers l’hôpital
+Knowledge|Connaissances
+Thanks|Remerciements
+Medical emergency|Urgence médicale
+Awaiting patient|En attente du patient
+VIP
+Fast Track/Express|Accès rapide/Express
+The server had a problem. Check the list before you try again, because your change may have been saved.|Le serveur a rencontré un problème. Vérifiez la liste avant de réessayer, car votre modification a peut-être été enregistrée.
+The server had a problem. Try again in a moment.|Le serveur a rencontré un problème. Réessayez dans un instant.
+You do not have permission to perform this action|Vous n’avez pas le droit d’effectuer cette action
+Saving assumptions requires settings or pricing approval permission|Enregistrer ces hypothèses demande le droit de gérer les paramètres ou d’approuver les tarifs
+A provider with this name already exists|Un fournisseur porte déjà ce nom
+A reason is required to disable AI responses|Une raison est nécessaire pour désactiver les réponses de l’IA
+Too many login attempts. Please try again later.|Trop de tentatives de connexion. Réessayez plus tard.
+Invalid email or password|E-mail ou mot de passe incorrect
+Account temporarily locked after repeated failed sign-ins. Try again later.|Compte bloqué temporairement après plusieurs échecs. Réessayez plus tard.
+Invalid authentication code|Code incorrect
+Multi-factor authentication is already enabled|La connexion en deux étapes est déjà activée
+That code is not valid. Check the time on your phone and try again.|Ce code n’est pas valable. Vérifiez l’heure de votre téléphone et réessayez.
+Password is incorrect|Mot de passe incorrect
+A user with this email already exists|Un utilisateur a déjà cet e-mail
+Only a Super Administrator can create another Super Administrator|Seul un super administrateur peut en créer un autre
+Only a Super Administrator can modify a Super Administrator|Seul un super administrateur peut en modifier un autre
+Only a Super Administrator can grant the Super Administrator role|Seul un super administrateur peut donner ce rôle
+You cannot deactivate your own account|Vous ne pouvez pas désactiver votre propre compte
+Schedule time must be in the future|L’heure doit être dans le futur
+End date must be after start date|La date de fin doit suivre la date de début
+Cancelled events cannot be modified|Une action annulée ne peut pas être modifiée
+Cannot register participants for a cancelled event|Impossible d’inscrire un participant à une action annulée
+Cannot register participants for a completed event|Impossible d’inscrire un participant à une action terminée
+This event has reached its maximum number of participants|Cette action est complète
+This contact is already registered for this event|Ce patient est déjà inscrit à cette action
+Conversation not found|Conversation introuvable
+Conversation is already resolved|La conversation est déjà résolue
+Another agent handles this conversation|Un autre agent gère cette conversation
+Take over the conversation before releasing it|Prenez en charge la conversation avant de la rendre
+Enter a message|Saisissez un message
+The simulator is disabled in production mode|Le simulateur est désactivé en production
+The call simulator is disabled in production mode|Le simulateur d’appels est désactivé en production
+Reminder offsets must be between 1 and 168 hours|Les délais doivent être entre 1 et 168 heures
+Four-eyes rule: a document cannot be approved by its author|Règle des quatre yeux : l’auteur d’un document ne peut pas l’approuver
+An amount is required unless the price is set after individual assessment|Un montant est nécessaire, sauf si le tarif est fixé après un examen
+Only draft prices can be approved|Seuls les tarifs en brouillon peuvent être approuvés
+Document the resolution before resolving or closing a ticket|Décrivez la solution avant de résoudre ou de clore un ticket
+No fields to update|Aucune modification
+Open escalations|Transmissions en cours
+{n} in total|{n} au total
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

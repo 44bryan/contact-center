@@ -89,7 +89,7 @@ export function LoadError({ q }: { q: Q }) {
   const denied = q.error instanceof ApiError && q.error.status === 403;
   return denied
     ? <State icon={Lock} title="Your role cannot see this" text="Ask an administrator if you need access." />
-    : <State icon={AlertTriangle} color="var(--urgent-ink)" title="This did not load" text="Check the connection, then try again." action={q.refetch && <Button icon={RefreshCw} busy={q.isFetching} onClick={() => q.refetch?.()}>Try again</Button>} />;
+    : <State icon={AlertTriangle} color="var(--urgent-ink)" title="This did not load" text={q.error instanceof ApiError && q.error.status >= 500 ? q.error.message : "Check the connection, then try again."} action={q.refetch && <Button icon={RefreshCw} busy={q.isFetching} onClick={() => q.refetch?.()}>Try again</Button>} />;
 }
 /** The loading, error and empty states shared by every data view. Data already on screen stays there if a refresh fails. */
 export function QueryState({ q, empty, n, children }: { q: Q; empty?: Empty | false; n?: number; children: ReactNode }) {

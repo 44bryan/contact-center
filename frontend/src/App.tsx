@@ -87,7 +87,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/bi-assistant",   label: "BI Assistant",        icon: Sparkles,        perms: ["dashboard.view"],              element: <BIAssistantPage /> }] },
   { section: "Administration", items: [
     { path: "/services",       label: "Services & Pricing",  icon: Stethoscope,     perms: ["services.view"],               element: <Services /> },
-    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage"],             element: <SLAPoliciesPage /> },
+    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage"], also: ["conversations.reply"],             element: <SLAPoliciesPage /> },
     { path: "/users",          label: "Users & Roles",       icon: UserCog,         perms: ["users.manage"],                element: <Users /> },
     { path: "/integrations",   label: "Integrations",        icon: Link2,           perms: ["settings.manage"],             element: <IntegrationsPage /> },
     { path: "/audit",          label: "Audit Logs",          icon: ScrollText,      perms: ["audit.view"],                  element: <AuditLogs /> },

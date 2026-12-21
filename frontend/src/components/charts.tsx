@@ -74,7 +74,7 @@ export function Donut({ rows, centre, label }: { rows: Row[]; centre: string; la
     <figure className="donut" aria-label={t(label)} role="group">
       <div style={{ width: 140, height: 140, position: "relative" }} aria-hidden="true">
         <PieChart width={140} height={140}>
-          <Pie data={shown} dataKey="v" nameKey="label" cx="50%" cy="50%" innerRadius={48} outerRadius={68} startAngle={90} endAngle={-270} paddingAngle={shown.length > 1 ? 1.5 : 0} minAngle={3} stroke="none" isAnimationActive={false}>{shown.map((r) => <Cell key={r.label} fill={r.color} />)}</Pie>
+          <Pie rootTabIndex={-1} data={shown} dataKey="v" nameKey="label" cx="50%" cy="50%" innerRadius={48} outerRadius={68} startAngle={90} endAngle={-270} paddingAngle={shown.length > 1 ? 1.5 : 0} minAngle={3} stroke="none" isAnimationActive={false}>{shown.map((r) => <Cell key={r.label} fill={r.color} />)}</Pie>
           <Tooltip isAnimationActive={false} wrapperStyle={{ zIndex: 5 }} content={({ active, payload }) => { const d = active && (payload?.[0]?.payload as Row | undefined); return d ? <div className="charttip" style={{ whiteSpace: "nowrap" }}>{t(d.label)}<b>{num(d.v)} ({share(d.v, total)})</b></div> : null; }} />
         </PieChart>
         <div style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", textAlign: "center", pointerEvents: "none" }}><b style={{ fontSize: 22, lineHeight: "26px", fontWeight: 600 }}>{num(total)}</b><span className="cap mut">{t(centre)}</span></div>

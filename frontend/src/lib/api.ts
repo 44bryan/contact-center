@@ -51,7 +51,9 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
   if (!res.ok) {
     const d = data?.detail;
     const message =
-      typeof d === "string" ? d : Array.isArray(d) ? d.map((x: any) => `${(x.loc || []).slice(1).join(".")}: ${x.msg}`).join("; ") : `Request failed (${res.status})`;
+      typeof d === "string" ? d : Array.isArray(d) ? d.map((x: any) => `${(x.loc || []).slice(1).join(".")}: ${x.msg}`).join("; ") : res.status < 500 ? `Request failed (${res.status})`
+        : (opts.method ?? (body ? "POST" : "GET")) === "GET" ? "The server had a problem. Try again in a moment."
+        : "The server had a problem. Check the list before you try again, because your change may have been saved.";
     throw new ApiError(message, res.status);
   }
   return data as T;

@@ -175,7 +175,7 @@ export function Costs() {
     <>
       <Kpis q={summary} items={[
         { label: "AI cost, last 30 days", value: xaf(s?.total_xaf), sub: t("Estimate, {x}", { x: usd(s?.total_usd) }) }, { label: "Requests to the model", value: num(s?.requests) },
-        { label: "Tokens in and out", value: s && `${short(s.input_tokens)} / ${short(s.output_tokens)}`, sub: `${num(s?.input_tokens)} / ${num(s?.output_tokens)}` },
+        { label: "Tokens in and out", value: s && `${short(s.input_tokens)} / ${short(s.output_tokens)}`, sub: s && t("{n} in total", { n: num(s.input_tokens + s.output_tokens) }) },
         { label: "For each conversation", value: usd(s?.cost_per_conversation_usd), sub: t("AI cost only") }]} />
       <div className="grid wide-side eq">
         <Panel title="AI cost each day" sub="In FCFA, by date in UTC" q={summary.data ? base : summary} empty={!!s && !s.total_usd && { icon: BarChart3, title: "No cost in this period", text: s.requests ? "The model in use has no price, so its cost is zero." : "Costs appear after the first AI reply." }}><Columns data={points} height={190} unit="FCFA" label="AI cost each day" fmt={(n) => num(n, { maximumFractionDigits: n < 10 ? 2 : 0 })} /></Panel>
