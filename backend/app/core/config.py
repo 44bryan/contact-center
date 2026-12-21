@@ -21,6 +21,7 @@ class Settings(BaseModel):
     database_url: str = "sqlite:///./micei_dev.db"
     jwt_secret: str = DEV_JWT_SECRET
     jwt_ttl_minutes: int = 480
+    ehr_connector: str = "local"         # local | mock_ehr (development only)
     mfa_encryption_key: str = ""         # Fernet key(s), comma-separated, newest first
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = "./data/uploads"
@@ -66,6 +67,7 @@ def get_settings() -> Settings:
         jwt_secret=os.getenv("JWT_SECRET", DEV_JWT_SECRET),
         jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "480")),
         cors_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
+        ehr_connector=os.getenv("EHR_CONNECTOR", "local"),
         mfa_encryption_key=os.getenv("MFA_ENCRYPTION_KEY", ""),
         upload_dir=os.getenv("UPLOAD_DIR", "./data/uploads"),
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
@@ -94,6 +96,8 @@ def get_settings() -> Settings:
     if s.is_production:
         if s.jwt_secret == DEV_JWT_SECRET or len(s.jwt_secret) < 32:
             raise RuntimeError("Refusing to start in production with the development JWT secret")
+        if s.ehr_connector == "mock_ehr":
+            raise RuntimeError("Refusing to start in production with the mock records connector")
         if not s.mfa_encryption_key:
             raise RuntimeError("Refusing to start in production without MFA_ENCRYPTION_KEY")
         if s.seed_demo_data:

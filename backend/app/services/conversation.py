@@ -29,7 +29,8 @@ from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRe
                            Message, SurveyResponse, User, WebhookEvent)
 from app.services.routing import auto_assign
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
-from app.services.hospital import DbHospitalBackend, DbIdentity, load_retriever
+from app.services.ehr import hospital_backend
+from app.services.hospital import DbIdentity, load_retriever
 
 log = logging.getLogger("micei.conversation")
 
@@ -63,7 +64,7 @@ def build_orchestrator(db: Session, synthetic: bool = False) -> Orchestrator:
         confidence_threshold=float(get_setting(db, "confidence_threshold") or 0.5),
         emergency_patterns=get_setting(db, "emergency_patterns") or None,
         emergency_message={k: v for k, v in emergency.items() if v} or None)
-    return Orchestrator(provider_from_row(default_provider_row(db)), ToolRegistry(DbHospitalBackend(db, synthetic)),
+    return Orchestrator(provider_from_row(default_provider_row(db)), ToolRegistry(hospital_backend(db, synthetic)),
                         load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
 
 

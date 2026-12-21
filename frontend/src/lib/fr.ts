@@ -1,5 +1,9 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Sending stays simulated until OUTBOUND_BULK_ENABLED is true.|L’envoi reste simulé tant que OUTBOUND_BULK_ENABLED n’est pas activé.
+Bounces and delivery receipts are not processed.|Les rejets et accusés de réception ne sont pas traités.
+A real records connector|Un véritable connecteur de dossiers
+Only a development stand-in exists. The supplier's technical documents are needed.|Seul un substitut de développement existe. La documentation technique du fournisseur est nécessaire.
 Last 30 days: {a} attended, {b} did not ({p}). Times are in Cameroon local time.|30 derniers jours : {a} venus, {b} absents ({p}). Heures locales du Cameroun.
 Added to the waiting list|Ajouté à la liste d’attente
 Waiting list updated|Liste d’attente mise à jour

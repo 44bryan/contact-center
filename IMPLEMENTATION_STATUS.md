@@ -10,7 +10,9 @@ Master prompt work is on branch `feature/agent-workspace`. Local demonstration o
 | Waiting list with next free place; booking staff alerted when a place is freed by a cancellation | **Tested** (no automatic patient message) |
 | Reminders and surveys | Implemented earlier, **Simulated** |
 | Follow-up and referral messages, specialist calendars | Not Started |
-| EHR connector abstraction and mock | Not Started |
+| Records connector layer (named operations, read retries, no write retries, circuit breaker) | **Tested** |
+| Mock records connector `EHR_CONNECTOR=mock_ehr`, refused in production; outage hands the patient to staff | **Tested**, **Simulated** |
+| Real EHR connector | **Blocked** (supplier documents and access) |
 
 Database: migration `0005_waiting_list` (run `alembic upgrade head`). Checks: backend 192 passed; 31 of 31 browser flows;
 `e2e/waiting.mjs`, `e2e/attendance.mjs` and role checks passed.
@@ -87,7 +89,9 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 
 1. Email composer, templates and signatures.
 2. Skill-based routing and out-of-hours rules (§19).
-3. Mock EHR connector with retries and circuit breaker (§14).
+3. AI usage limits and response evaluation (§AI).
+4. Deployment configuration (production compose, reverse proxy, HTTPS), and documentation.
+
 
 Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
 
