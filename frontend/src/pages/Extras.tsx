@@ -67,7 +67,7 @@ export function Notifications() {
   const read = useMutation({ mutationFn: (id: string) => api(`/notifications/${id}/read`, { method: "POST" }), onError: failed, onSettled: done }), all = useMutation({ mutationFn: () => api("/notifications/read-all", { method: "POST" }), onError: failed, onSettled: done });
   const list: any[] = q.data?.items ?? [], unread = q.data?.unread ?? null;
   // Links are paths inside this application. Anything else is ignored.
-  const open = (n: any) => { if (!n.is_read) read.mutate(n.id); go(n.link); }, safe = (l?: string) => !!l && l.startsWith("/") && !l.startsWith("//");
+  const open = (n: any) => { if (!n.is_read) read.mutate(n.id); go(n.link); }, safe = (l?: string) => !!l && /^\/(?![\/\\])[^\s\\]*$/.test(l);
   const group = (title: string, items: any[]) => !!items.length && <Fragment key={title}><h2 style={{ fontSize: 13, padding: "14px 20px 6px", color: "var(--ink-3)" }}>{t(title)}</h2><ul className="divide">{items.map((n) => { const [I, l] = KIND[n.kind] ?? KIND.system; return (
     <li key={n.id} className="row top nt" style={{ padding: "14px 20px", gap: 14, background: n.is_read ? undefined : "var(--selected)" }}><span className="chan" style={n.kind === "escalation" && !n.is_read ? { background: "var(--urgent-soft)", color: "var(--urgent-ink)", borderColor: "transparent" } : undefined}><I size={16} aria-hidden="true" /></span>
       <div className="grow"><div className="row wrap g4"><b className="b">{n.title}</b>{!n.is_read && <Badge tone="ai" icon={null}>New</Badge>}</div>{n.body && <p className="sec">{n.body}</p>}<p className="cap mut">{t(l)}, {when(utc(n.created_at))}</p></div>

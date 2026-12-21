@@ -1,0 +1,21 @@
+// Shared helpers. Set E2E_URL to a TEST copy of the application. Never use the hospital's real database.
+import * as pw from 'playwright-core';
+import fs from 'fs';
+export const URL_ = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
+const file = new URL('./.tokens.json', import.meta.url);
+export const TOK = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+export const saveTokens = (t) => fs.writeFileSync(file, JSON.stringify(t));
+export const ROUTES = ['/', '/inbox', '/calls', '/tickets', '/notifications', '/contacts', '/appointments', '/feedback', '/referrals', '/outreach', '/campaigns', '/newsletters/email', '/newsletters/whatsapp', '/webchat', '/ai/agents', '/knowledge', '/automation', '/workflows', '/ai/playground', '/ai/providers', '/ai/governance', '/reports', '/costs', '/sentiment', '/workforce', '/qa', '/bi-assistant', '/services', '/sla', '/users', '/integrations', '/audit', '/health', '/backups', '/settings', '/account'];
+export const slug = r => r === '/' ? 'overview' : r.slice(1).replace(/\//g, '-');
+/** E2E_BROWSER: chrome (the installed one, default), firefox or webkit (install these first with playwright-core). */
+export const launch = () => { const n = process.env.E2E_BROWSER ?? 'chrome'; return n === 'chrome' ? pw.chromium.launch({ channel: 'chrome' }) : pw[n].launch(); };
+export async function open(b, { role = 'admin', w = 1440, h = 900, lang = 'en', dark = false, path = '/' } = {}) {
+  const chrome = b.browserType().name() === 'chromium';
+  const c = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', acceptDownloads: true, ...(chrome && { permissions: ['clipboard-read', 'clipboard-write'] }) });
+  await c.addInitScript(([t, l, d]) => { if (!sessionStorage.getItem('seeded')) { if (t) sessionStorage.setItem('micei_token', t); sessionStorage.setItem('seeded', '1'); localStorage.setItem('micei_lang', l); localStorage.setItem('micei_dark', d ? '1' : '0'); } }, [role && TOK[role], lang, dark]);
+  const p = await c.newPage(); p.errs = [];
+  p.on('console', m => m.type() === 'error' && p.errs.push(m.text().slice(0, 220))); p.on('pageerror', e => p.errs.push('PAGEERROR ' + e.message)); p.on('response', r => r.status() >= 400 && p.errs.push(`${r.status()} ${r.request().method()} ${r.url().split('/api/v1')[1] ?? r.url()}`));
+  await p.goto(URL_ + path); await settle(p); return p;
+}
+export const settle = async p => { await p.waitForFunction(() => document.querySelector('main') && !document.querySelector('.sk'), null, { timeout: 12000 }).catch(() => p.errs.push('STILL LOADING')); await p.waitForTimeout(250); };
+export const go = async (p, r) => { await p.evaluate(r => { history.pushState(null, '', r); dispatchEvent(new PopStateEvent('popstate', { state: null })); }, r); await p.waitForTimeout(80); await settle(p); };

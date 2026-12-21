@@ -1,134 +1,56 @@
-# UI/UX Design System — MICEI Contact Centre
+# Design system: MICEI Contact Centre
 
-## Design Tokens
+Updated 21 December 2026 for the approved redesign. The tokens and styles are in `frontend/src/index.css`, and the components in `frontend/src/components/`. Pages use these and do not define their own colours.
 
-All tokens defined in `frontend/src/index.css` as CSS custom properties.
+## Principles
 
-### Colors
+- **Colour has one meaning.** Teal is staff and main actions. Blue is the AI assistant. Amber is waiting. Red is urgent or destructive.
+- **Never colour alone.** Every status has an icon or a word.
+- **Nothing is invented.** If the server does not give a figure, the page does not show it. Simulated parts say so.
+- **Plain words.** Short labels in English and French. No record IDs in forms.
 
-| Token | Light | Dark | Usage |
-|-------|-------|------|-------|
-| `--brand` | `#0f766e` | `#14b8a6` | Primary actions, active states |
-| `--brand-hover` | `#0d6960` | `#0d9488` | Button/link hover |
-| `--brand-subtle` | `rgba(15,118,110,.08)` | `rgba(20,184,166,.1)` | Focus rings, tinted backgrounds |
-| `--canvas` | `#f8fafc` | `#0a0f1a` | Page background |
-| `--surface` | `#ffffff` | `#111827` | Card/panel background |
-| `--surface-2` | `#f1f5f9` | `#1a2234` | Secondary surfaces, dark inputs |
-| `--ink` | `#0f172a` | `#f1f5f9` | Primary text |
-| `--ink-2` | `#1e293b` | `#e2e8f0` | Emphasized secondary text |
-| `--ink-3` | `#475569` | `#94a3b8` | Table cell text, descriptions |
-| `--muted` | `#64748b` | `#64748b` | Hints, timestamps, labels |
-| `--subtle` | `#94a3b8` | `#475569` | Placeholders, disabled text |
-| `--line` | `#e2e8f0` | `#1e293b` | Primary borders |
-| `--line-2` | `#cbd5e1` | `#334155` | Hover/active borders |
-| `--hover` | `#f1f5f9` | `#1e293b` | Row/item hover background |
-| `--active-bg` | `rgba(15,118,110,.06)` | `rgba(13,148,136,.12)` | Selected item background |
-| `--success` | `#15803d` | — | Positive states |
-| `--warning` | `#d97706` | — | Warning states |
-| `--danger` | `#dc2626` | — | Error/destructive states |
-| `--info` | `#2563eb` | `#60a5fa` | Informational states |
+## Main tokens
 
-### Shadows
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--ground`, `--surface`, `--sunken` | `#F1F5F9`, `#FFFFFF`, `#F8FAFC` | `#0B1A2B`, `#12263A`, `#0E2032` | Page, panel, inset area |
+| `--rail` | `#102A43` | `#081421` | Side menu |
+| `--ink`, `--ink-2`, `--ink-3` | `#0F172A`, `#475569`, `#526173` | `#E8EEF5`, `#B6C4D3`, `#92A5BA` | Text, secondary text, hints |
+| `--line`, `--control` | `#DCE4EC`, `#7F8EA3` | `#22394F`, `#627A94` | Dividers, borders of controls |
+| `--staff` | `#0F766E` | `#1FA394` | Main actions, staff |
+| `--ai` | `#2563EB` | `#5B8DF5` | AI assistant |
+| `--wait`, `--urgent` | `#C97A12`, `#C2352B` | In `index.css` | Waiting, urgent |
+| `--h1` to `--h5` | Navy scale | Navy scale | Charts of quantity |
+| `--c-ai`, `--c-staff`, `--c-wait` | In `index.css` | In `index.css` | Chart parts: who handled the conversation |
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--shadow-xs` | `0 1px 2px rgba(15,23,42,.04)` | Buttons, inputs |
-| `--shadow-sm` | `0 1px 3px rgba(15,23,42,.06)` | Elevated cards |
-| `--shadow` | `0 2px 6px rgba(15,23,42,.06)` | Dropdowns |
-| `--shadow-md` | `0 4px 12px rgba(15,23,42,.08)` | Popovers |
-| `--shadow-lg` | `0 16px 40px rgba(15,23,42,.12)` | Dialogs |
+Each colour with text has a `-soft` background and an `-ink` text version that pass WCAG AA together.
 
-### Radii
+Corners: 6px controls, 10px panels, 12px dialogs. Side menu 232px, top bar 60px. Buttons and fields are 36px high, and 44px on phones.
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--radius-xs` | `4px` | Focus rings, small badges |
-| `--radius-sm` | `6px` | Buttons, inputs, cards, panels |
-| `--radius` | `8px` | Search pill, login button |
-| `--radius-lg` | `10px` | Dialogs |
-| `--radius-xl` | `12px` | Reserved |
+## Type
 
-### Spacing
+Atkinson Hyperlegible Next, kept in the project, so no outside request is made. It is designed to keep similar characters apart. Numbers use tabular figures.
 
-Based on 4px grid:
-- Component padding: 8px, 10px, 12px, 14px, 16px, 20px, 24px
-- Grid gaps: 8px (compact), 12px (default), 16px (sections), 20px (page)
+## Components
 
-### Typography
+| Component | File | Notes |
+|---|---|---|
+| `Button`, `IconButton`, `LinkButton` | `ui.tsx` | `primary`, `danger`, `quiet`. `busy` prevents a second click |
+| `Panel`, `QueryState` | `ui.tsx` | One loading, error, no-access and empty state for every page |
+| `Table` | `ui.tsx` | Sort, filter, pages. Becomes cards on phones |
+| `Kpis`, `Change` | `ui.tsx` | Figures, with the change from the period before |
+| `FormDrawer`, `Form`, `Field` | `ui.tsx` | Checks each field, shows the reason beside it, protects unsaved text |
+| `Picker`, `ContactPicker`, `ConversationPicker` | `ui.tsx`, `records.tsx` | Search by name or phone in place of an ID |
+| `ask`, `toast` | `ui.tsx` | Confirmation and result messages |
+| `Columns`, `Bars`, `Donut`, `SegBar` | `charts.tsx` | Recharts. Units, tooltips and a table view |
 
-| Element | Size | Weight | Letter-spacing |
-|---------|------|--------|----------------|
-| h1 | 1.125rem (18px) | 600 | -0.015em |
-| h2 | 0.875rem (14px) | 600 | -0.005em |
-| h3 | 0.8125rem (13px) | 600 | — |
-| Body | 14px | 400 | — |
-| Button | 0.8125rem (13px) | 500 | 0.005em |
-| Small button | 0.75rem (12px) | 500 | — |
-| Table header | 11px | 500 | 0.03em (uppercase) |
-| Table cell | 0.8125rem (13px) | 400 | — |
-| Stat label | 0.6875rem (11px) | 500 | 0.02em |
-| Stat value | 1.375rem (22px) | 600 | -0.025em |
-| Nav link | 12px | 420 | — |
-| Nav group | 9px | 600 | 0.08em (uppercase) |
+## Charts
 
-Font stack: `"Inter", "Segoe UI", system-ui, -apple-system, sans-serif`
+- One axis. No 3D. Bars start at zero.
+- Quantity uses the navy scale. Meaning colours are used only for AI, staff and waiting.
+- Values are printed beside bars and in legends, so colour is never needed.
+- The current day is lighter, because it is not finished.
 
-### Component Dimensions
+## Text and languages
 
-| Component | Height/Size |
-|-----------|-------------|
-| Button (md) | min-height: 32px |
-| Button (sm) | min-height: 28px |
-| Input/Select | height: 34px |
-| Topbar | 52px |
-| Sidebar | 240px (expanded), 56px (collapsed) |
-| Nav link | min-height: 30px |
-| Stat icon | 24x24px |
-| User avatar | 28px (topbar), 40px (account) |
-
-### Motion
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--speed` | 120ms | Hover/focus transitions |
-| `--speed-md` | 200ms | Dialog/drawer animations |
-| `--ease` | `cubic-bezier(.16,1,.3,1)` | All transitions |
-
-### Chart Colors
-
-```
-PALETTE: ["#3b82f6","#14b8a6","#8b5cf6","#f59e0b","#f43f5e","#10b981","#0ea5e9","#f97316"]
-Channel: whatsapp=#25d366, webchat=#3b82f6, sms=#8b5cf6, voice=#f59e0b
-Sentiment: positive=#0d9488, negative=#e11d48, neutral=#64748b, mixed=#d97706, uncertain=#94a3b8
-```
-
-## Shared Components (`frontend/src/components/ui.tsx`)
-
-| Component | Props | Description |
-|-----------|-------|-------------|
-| `Button` | variant, size, className | Primary/secondary/danger/ghost |
-| `Input` | standard HTML | Styled input |
-| `Select` | standard HTML | Styled select |
-| `Textarea` | standard HTML | Styled textarea |
-| `Field` | label, hint, children | Label + control wrapper |
-| `Card` | title, actions, children | Panel with optional header |
-| `Badge` | children, tone | Auto-colored status badge (dark-aware) |
-| `Stat` | label, value, hint, icon | KPI stat card |
-| `PageHeader` | title, subtitle, actions | Page title + action bar |
-| `Notice` | tone, children | Alert/info banner |
-| `ErrorText` | error | Error message display |
-| `QueryState` | q, empty, children | Loading/error/empty wrapper |
-| `Table` | head, children | Sortable, filterable, paginated table |
-| `Tabs` | tabs, value, onChange | Tab navigation |
-| `ConfirmButton` | label, message, onConfirm | Button with confirmation dialog |
-
-## Accessibility
-
-- Focus: 2px solid `var(--brand)`, offset 2px
-- Input focus: brand border + 3px brand-subtle ring
-- Skip link: positioned off-screen, visible on focus
-- Reduced motion: `prefers-reduced-motion` disables all animations
-- Touch targets: 40px minimum on mobile
-- Screen reader: `sr-only` class, aria-labels on all interactive elements
-- Live regions: `role="alert"` on errors, `role="status"` on info
-- Color contrast: all text passes WCAG AA 4.5:1 minimum
+`t("English text")` finds the French in `frontend/src/lib/fr.ts`, one `English|French` line for each text. In development, `window.__missing` lists text without a translation.

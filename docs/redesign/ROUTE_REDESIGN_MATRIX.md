@@ -1,6 +1,6 @@
 # Route redesign matrix
 
-> **Status, 21 December 2026:** every route is now designed in the browser prototype. See [PROTOTYPE_TRACKER.md](PROTOTYPE_TRACKER.md) for current status; it replaces the status column below.
+> **Status, 21 December 2026:** every route is built in the React application. See [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md). The status column below is old.
 
 21 December 2026. Routes and permissions come from `frontend/src/App.tsx`, not the handoff docs.
 

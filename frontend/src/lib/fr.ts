@@ -1783,6 +1783,31 @@ Document the resolution before resolving or closing a ticket|Décrivez la soluti
 No fields to update|Aucune modification
 Open escalations|Transmissions en cours
 {n} in total|{n} au total
+Human|Demande d’une personne
+Patient requested human|Le patient demande une personne
+Awaiting human|En attente du personnel
+Handled by AI|Traité par l’IA
+Verify again|Vérifier de nouveau
+Failed integration|Connexion en panne
+Tool not authorised|Action non autorisée
+Suspected abuse|Abus possible
+Repeated misunderstanding|Incompréhension répétée
+Clinical question|Question médicale
+Insufficient knowledge|Information manquante
+Identity verification unavailable|Vérification d’identité indisponible
+Identity verification failed|Échec de la vérification d’identité
+AI disabled|IA désactivée
+AI error|Erreur de l’IA
+Transferred to human|Transmis au personnel
+Clinical|Question médicale
+Blocked|Bloqué
+Greeting|Salutation
+Appointment view|Voir un rendez-vous
+Appointment reschedule|Déplacer un rendez-vous
+Appointment cancel|Annuler un rendez-vous
+Appointment book|Prendre un rendez-vous
+Abandoned|Abandonné
+KB|Ko
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
