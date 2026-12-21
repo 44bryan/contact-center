@@ -1,6 +1,6 @@
 /** Charts, built on Recharts and coloured by design tokens. Each has a text alternative for screen readers. */
 import { ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "../lib/app";
 import { num } from "../lib/format";
 
@@ -92,3 +92,64 @@ export function Legend({ rows }: { rows: { label: string; color: string }[] }) {
   const { t } = useApp(); return <ul className="legend">{rows.map((r) => <li key={r.label}><span className="sw" style={{ background: r.color }} />{t(r.label)}</li>)}</ul>;
 }
 export const ChartTable = ({ children }: { children: ReactNode }) => <div style={{ maxHeight: 300, overflow: "auto" }}>{children}</div>;
+
+/** A small trend beside a key figure. Decorative: the figure and its change already say it in words. */
+export function Sparkline({ values }: { values: number[] }) {
+  const top = Math.max(...values, 1), W = 80, H = 26;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * W).toFixed(1)},${(H - 2 - (v / top) * (H - 4)).toFixed(1)}`).join(" ");
+  return (
+    <svg className="spk" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={`0,${H} ${pts} ${W},${H}`} fill="var(--h1)" />
+      <polyline points={pts} fill="none" stroke="var(--h5)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export type Trend = { label: string; tip: string; v: number; before?: number };
+/** This period as a filled line, the period before as a dashed line, on one axis. */
+export function TrendLine({ data, label, height = 262 }: { data: Trend[]; label: string; height?: number }) {
+  const { t } = useApp();
+  const sum = (k: "v" | "before") => data.reduce((a, d) => a + (d[k] ?? 0), 0), compare = data.some((d) => d.before != null);
+  return (
+    <figure>
+      <figcaption className="sr">{t(label)}. {t("This period: {a}. Period before: {b}.", { a: num(sum("v")), b: compare ? num(sum("before")) : "–" })}</figcaption>
+      <div style={{ height }} aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer={false}>
+            <CartesianGrid vertical={false} stroke="var(--grid)" />
+            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--grid)" }} minTickGap={36} interval="preserveStartEnd" />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} width={44} allowDecimals={false} />
+            <Tooltip cursor={{ stroke: "var(--control)" }} isAnimationActive={false} content={({ active, payload }) => {
+              const d = active && (payload?.[0]?.payload as Trend | undefined); if (!d) return null;
+              return <div className="charttip">{d.tip}<b>{num(d.v)} {t("conversations")}</b>{d.before != null && <span>{t("Period before")}: {num(d.before)}</span>}</div>;
+            }} />
+            {compare && <Area type="linear" dataKey="before" stroke="var(--ink-3)" strokeWidth={1.5} strokeDasharray="4 4" fill="none" dot={false} activeDot={false} isAnimationActive={false} />}
+            <Area type="linear" dataKey="v" stroke="var(--h5)" strokeWidth={2} fill="var(--h1)" dot={false} activeDot={{ r: 4, stroke: "var(--surface)", strokeWidth: 2 }} isAnimationActive={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      {compare && <ul className="legend" style={{ marginTop: 8 }}><li><span className="ln" />{t("This period")}</li><li><span className="ln dash" />{t("Period before")}</li></ul>}
+    </figure>
+  );
+}
+
+/** Calendar heatmap: one square for each day, weeks left to right, Monday at the top. */
+export function Heatmap({ days, label }: { days: { date: string; n: number; tip: string }[]; label: string }) {
+  const { t, lang } = useApp();
+  if (!days.length) return null;
+  const top = Math.max(...days.map((d) => d.n), 1);
+  const lead = (new Date(days[0].date + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const level = (n: number) => (!n ? 0 : Math.min(4, Math.ceil((n / top) * 4)));
+  const weekday = (i: number) => new Date(Date.UTC(2026, 0, 5 + i)).toLocaleDateString(lang, { weekday: "short", timeZone: "UTC" });
+  const busiest = days.reduce((a, d) => (d.n > a.n ? d : a), days[0]);
+  return (
+    <figure>
+      <figcaption className="sr">{t(label)}. {t("Highest: {d}, {m}.", { d: busiest.tip, m: num(busiest.n) })}</figcaption>
+      <div className="calheat" aria-hidden="true">
+        <ul>{[0, 1, 2, 3, 4, 5, 6].map((i) => <li key={i}>{i % 2 ? "" : weekday(i)}</li>)}</ul>
+        <div>{Array.from({ length: lead }, (_, i) => <i key={`x${i}`} />)}{days.map((d) => <i key={d.date} className={`l${level(d.n)}`} title={`${d.tip}: ${num(d.n)}`} />)}</div>
+      </div>
+      <p className="row small mut calkey" aria-hidden="true">{t("Fewer")}{[0, 1, 2, 3, 4].map((i) => <i key={i} className={`l${i}`} />)}{t("More#amount")}</p>
+    </figure>
+  );
+}

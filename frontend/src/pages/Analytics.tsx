@@ -2,7 +2,7 @@
 import { AlertTriangle, BarChart3, CircleCheck, Download, HeartPulse, Info, RefreshCw, Table2 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bars, ChartTable, Columns, Donut, Legend, Point, Row, SegBar, share } from "../components/charts";
+import { Bars, ChartTable, Columns, Donut, Heatmap, Legend, Point, Row, SegBar, share, TrendLine } from "../components/charts";
 import { patientName, useOpenConversation } from "../components/records";
 import { Badge, Button, Change, channelLabel, CHANNELS, Dialog, failed, Field, Form, Input, KV, Kpis, LinkButton, Note, PageHead, Panel, Select, Table, toast, Toggle, Values } from "../components/ui";
 import { api } from "../lib/api";
@@ -81,6 +81,15 @@ export function Dashboard() {
   const waiting: any[] | undefined = wait.data?.map((c: any) => ({ ...c, wait: minutesSince(utc(c.since)) })).sort((a: any, b: any) => b.wait - a.wait);
   const d = q.data, T = d?.totals, p = days <= 183 ? cmp.data?.previous : undefined;
   const daily: { date: string; n: number }[] = perDay(d), { step, data } = dayPoints(daily);
+  // Twice the period gives the daily figures of the period before, for the dashed line. The server allows 366 days.
+  const long = useDash(Math.min(366, days * 2), channel);
+  const prior: { date: string; n: number }[] = days >= 7 && days <= 183 && long.data ? perDay(long.data).slice(0, days + 1) : [];
+  const before = dayPoints(prior).data;
+  const trend = data.map((x, i) => ({ ...x, before: before[i + before.length - data.length]?.v }));
+  // One request per channel; the server has no daily figures split by channel.
+  const split = useQueries({ queries: (["whatsapp", "webchat", "voice", "sms"] as const).map((c) => ({ queryKey: ["dashboard", days, c], queryFn: () => api(`/analytics/dashboard?days=${days}&channel=${c}`), refetchInterval: 60000, enabled: !channel })) });
+  const used = (["whatsapp", "webchat", "voice", "sms"] as const).map((c, i) => ({ key: c, label: CHANNELS[c].label, color: `var(--ch-${c})`, days: dayPoints(perDay(split[i].data)).data })).filter((x) => x.days.some((p) => p.v));
+  const stacked: Point[] = data.map((x, i) => ({ ...x, parts: Object.fromEntries(used.map((u) => [u.key, u.days[i]?.v ?? 0])) }));
   const inView = waiting?.filter((c) => !channel || c.channel === channel) ?? [], first = T?.avg_first_response_seconds;
   const empty = !!T && !T.conversations && NOTHING, langs = ranked(d?.by_language, (k) => ({ en: "English", fr: "French" })[k] ?? "Not known"), shade = ["var(--h5)", "var(--h3)", "var(--h2)", "var(--h4)"];
   const exportCsv = () => {
@@ -106,9 +115,13 @@ export function Dashboard() {
       <div className={`grid eq ${see ? "wide-side" : ""}`}>
         <Panel title="Conversations each day" sub={step === 7 ? "Grouped by 7 days, in UTC." : step === 30 ? "Grouped by 30 days, in UTC." : "By start date in UTC. Today is still in progress."} q={q} empty={!!T && !T.conversations && { icon: BarChart3, title: "No conversations in this period", text: "Choose a longer period or another channel." }}
           acts={!!T?.conversations && <Button kind="quiet" sm icon={table ? BarChart3 : Table2} onClick={() => setTable(!table)}>{table ? "Show as chart" : "Show as table"}</Button>}>
-          {table ? <ChartTable><Table caption="Conversations each day" cards={false} filter={false} size={400} rows={data} rowKey={(r) => r.tip} cols={[{ h: "Date", c: "main", v: (r) => r.tip }, { h: "Conversations", c: "n", v: (r) => num(r.v), s: (r) => r.v }]} /></ChartTable> : <Columns data={data} label="Conversations each day" />}
+          {table ? <ChartTable><Table caption="Conversations each day" cards={false} filter={false} size={400} rows={data} rowKey={(r) => r.tip} cols={[{ h: "Date", c: "main", v: (r) => r.tip }, { h: "Conversations", c: "n", v: (r) => num(r.v), s: (r) => r.v }]} /></ChartTable> : data.length > 1 ? <TrendLine data={trend} label="Conversations each day" /> : <Columns data={data} label="Conversations each day" />}
         </Panel>
         {see && (wait.error && !waiting ? <Panel title="Waiting for staff" q={wait} /> : <Waiting list={waiting} />)}
+      </div>
+      <div className="grid c2 eq">
+        {!channel && <Panel title="Channels over time" sub="Stacked: the full column is all four channels." q={q} empty={empty}>{used.length > 0 && <div className="stack"><Columns data={stacked} parts={used} height={220} label="Channels over time" /><Legend rows={used} /></div>}</Panel>}
+        <Panel title="Busy days" sub="Darker squares had more conversations. Dates in UTC." q={q} empty={empty}>{daily.length >= 7 ? <Heatmap label="Busy days" days={daily.slice(-182).map((x) => ({ ...x, tip: utcDay(x.date, LONG) }))} /> : <p className="sec">{t("Choose 7 days or more to see the pattern.")}</p>}</Panel>
       </div>
       <div className="grid c3 eq">
         <Panel title="Who handled the conversation" sub="AI assistant or hospital staff" q={q} empty={empty}>{T && <Donut rows={handled(T)} centre="in total" label="Who handled the conversation" />}</Panel>

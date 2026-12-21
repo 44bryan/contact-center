@@ -5,7 +5,7 @@ export const URL_ = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const file = new URL('./.tokens.json', import.meta.url);
 export const TOK = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 export const saveTokens = (t) => fs.writeFileSync(file, JSON.stringify(t));
-export const ROUTES = ['/', '/inbox', '/calls', '/tickets', '/notifications', '/contacts', '/appointments', '/feedback', '/referrals', '/outreach', '/campaigns', '/newsletters/email', '/newsletters/whatsapp', '/webchat', '/ai/agents', '/knowledge', '/automation', '/workflows', '/ai/playground', '/ai/providers', '/ai/governance', '/reports', '/costs', '/sentiment', '/workforce', '/qa', '/bi-assistant', '/services', '/sla', '/users', '/integrations', '/audit', '/health', '/backups', '/settings', '/account'];
+export const ROUTES = ['/', '/command', '/inbox', '/calls', '/tickets', '/notifications', '/contacts', '/appointments', '/feedback', '/referrals', '/outreach', '/campaigns', '/newsletters/email', '/newsletters/whatsapp', '/webchat', '/ai/agents', '/knowledge', '/automation', '/workflows', '/ai/playground', '/ai/providers', '/ai/governance', '/reports', '/costs', '/sentiment', '/workforce', '/qa', '/bi-assistant', '/services', '/sla', '/users', '/integrations', '/audit', '/health', '/backups', '/settings', '/appearance', '/account'];
 export const slug = r => r === '/' ? 'overview' : r.slice(1).replace(/\//g, '-');
 /** E2E_BROWSER: chrome (the installed one, default), firefox or webkit (install these first with playwright-core). */
 export const launch = () => { const n = process.env.E2E_BROWSER ?? 'chrome'; return n === 'chrome' ? pw.chromium.launch({ channel: 'chrome' }) : pw[n].launch(); };

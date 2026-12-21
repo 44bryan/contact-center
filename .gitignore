@@ -13,3 +13,5 @@ venv/
 !.vscode/extensions.json
 !.vscode/tasks.json
 *.log
+frontend/e2e/.tokens.json
+frontend/e2e/shots/

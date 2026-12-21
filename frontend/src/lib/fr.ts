@@ -1,5 +1,71 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Under 5 min|Moins de 5 min
+5 to 15 min|5 à 15 min
+15 to 60 min|15 à 60 min
+1 to 4 hours|1 à 4 heures
+Over 4 hours|Plus de 4 heures
+Command Centre|Centre de commande
+Appearance|Apparence
+Choose 7 days or more to see the pattern.|Choisissez 7 jours ou plus pour voir la tendance.
+Channels over time|Canaux dans le temps
+Stacked: the full column is all four channels.|Empilé : la colonne entière réunit les quatre canaux.
+Busy days|Jours chargés
+Darker squares had more conversations. Dates in UTC.|Plus la case est foncée, plus il y a eu de conversations. Dates en UTC.
+This period: {a}. Period before: {b}.|Cette période : {a}. Période précédente : {b}.
+Highest: {d}, {m}.|Maximum : {d}, {m}.
+Fewer|Moins
+More#amount|Plus
+This period|Cette période
+Period before|Période précédente
+Updating as messages arrive.|Mise à jour à l’arrivée des messages.
+Updating every 15 seconds.|Mise à jour toutes les 15 secondes.
+Figures cover the 200 most recent open conversations.|Les chiffres portent sur les 200 conversations ouvertes les plus récentes.
+{a} with AI, {b} with staff|{a} avec l’IA, {b} avec le personnel
+Waiting with no staff member|En attente sans membre du personnel
+Open escalations, high or urgent|Escalades ouvertes, élevées ou urgentes
+{p} first replies on time, 7 days|{p} de premières réponses à temps, 7 jours
+No target was measured|Aucun objectif mesuré
+Open the inbox|Ouvrir la boîte de réception
+Active conversations|Conversations actives
+Unassigned|Non attribuée
+Urgent alerts|Alertes urgentes
+Late against targets|En retard sur les objectifs
+Queue|File d’attente
+Longest wait first.|L’attente la plus longue d’abord.
+How long people have waited|Durée d’attente
+Who is handling open conversations|Qui traite les conversations ouvertes
+Open conversations by channel|Conversations ouvertes par canal
+Staff availability|Disponibilité du personnel
+Active accounts, as each person set it.|Comptes actifs, selon le choix de chacun.
+Open tickets by department|Tickets ouverts par service
+Channel connections|Connexions des canaux
+Configuration, not a live test.|Configuration, sans test en direct.
+open#count|ouvertes
+No department|Sans service
+No urgent alerts|Aucune alerte urgente
+High and urgent escalations appear here.|Les escalades élevées et urgentes apparaissent ici.
+No open conversations|Aucune conversation ouverte
+Open conversations appear here.|Les conversations ouvertes apparaissent ici.
+No open tickets|Aucun ticket ouvert
+Holder|Responsable
+Theme|Thème
+Clinical Teal|Sarcelle clinique
+The default. Navy navigation with teal actions.|Par défaut. Navigation marine, actions sarcelle.
+Enterprise Blue|Bleu entreprise
+A familiar corporate blue.|Un bleu professionnel familier.
+Midnight Command|Commande de nuit
+Deep navy for wall screens and night shifts.|Marine profond pour les écrans muraux et les gardes de nuit.
+Royal Indigo|Indigo royal
+Indigo navigation and actions.|Navigation et actions indigo.
+Executive Graphite|Graphite direction
+Neutral greys that let the figures stand out.|Des gris neutres qui mettent les chiffres en valeur.
+High Contrast|Contraste élevé
+Black borders and stronger text.|Bordures noires et texte renforcé.
+Light or dark|Clair ou sombre
+Applies to every theme.|S’applique à tous les thèmes.
+Same as this device|Comme cet appareil
+Changes the whole application: navigation, buttons, tables, forms, charts and messages. Staff, AI, waiting and urgent keep the same colours.|Change toute l’application : navigation, boutons, tableaux, formulaires, graphiques et messages. Personnel, IA, attente et urgence gardent les mêmes couleurs.
 0 means no budget.|0 signifie aucun budget.
 1 available|1 disponible
 1 disponibles|1 disponible

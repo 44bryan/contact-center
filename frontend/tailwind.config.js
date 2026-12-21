@@ -6,7 +6,7 @@ export default {
   corePlugins: { preflight: false, container: false },
   theme: {
     extend: {
-      colors: { ground: "var(--ground)", surface: "var(--surface)", ink: "var(--ink)", line: "var(--line)", staff: "var(--staff)", ai: "var(--ai)", wait: "var(--wait)", urgent: "var(--urgent)" },
+      colors: { ground: "var(--ground)", surface: "var(--surface)", ink: "var(--ink)", line: "var(--line)", staff: "var(--staff)", primary: "var(--primary)", ai: "var(--ai)", wait: "var(--wait)", urgent: "var(--urgent)" },
       fontFamily: { sans: ["Atkinson Next", "system-ui", "sans-serif"] },
     },
   },

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  Activity, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
@@ -8,10 +8,13 @@ import {
 import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { createBrowserRouter, Link, Navigate, NavLink, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Badge, Button, Dialog, failed, Field, Form, IconButton, Input, Note, Overlays, Select, Skeleton, State, toast, useDebounced, Values } from "./components/ui";
+import { Institution, Mark, Wordmark } from "./components/brand";
 import { api } from "./lib/api";
 import { useApp } from "./lib/app";
 
 /* ── Lazy page chunks ── */
+const Appearance         = lazy(() => import("./pages/Appearance").then(m => ({ default: m.Appearance })));
+const CommandCentre      = lazy(() => import("./pages/Command").then(m => ({ default: m.CommandCentre })));
 const Agents             = lazy(() => import("./pages/AI").then(m => ({ default: m.Agents })));
 const Governance         = lazy(() => import("./pages/AI").then(m => ({ default: m.Governance })));
 const Playground         = lazy(() => import("./pages/AI").then(m => ({ default: m.Playground })));
@@ -55,6 +58,7 @@ type NavItem = { path: string; label: string; icon: LucideIcon; perms: string[];
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: "Workspace", items: [
     { path: "/",               label: "Overview",            icon: LayoutDashboard, perms: ["dashboard.view"],              element: <Dashboard /> },
+    { path: "/command",        label: "Command Centre",      icon: RadioTower,      perms: ["conversations.view"], element: <CommandCentre /> },
     { path: "/inbox",          label: "Inbox",               icon: InboxIcon,       perms: ["conversations.view"],          element: <Inbox /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
@@ -94,6 +98,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/health",         label: "System Health",       icon: Activity,        perms: ["health.view"],                 element: <Health /> },
     { path: "/backups",        label: "Backups",             icon: DatabaseBackup,  perms: ["settings.manage"],             element: <Backups /> },
     { path: "/settings",       label: "Settings",            icon: SettingsIcon,    perms: ["settings.manage"],             element: <SettingsPage /> },
+    { path: "/appearance",     label: "Appearance",          icon: Palette,         perms: [],                              element: <Appearance /> },
     { path: "/account",        label: "My Account",          icon: UserCircle,      perms: [],                              element: <Account /> }] },
 ];
 
@@ -101,7 +106,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
 const FLAT = NAV.flatMap((s) => s.items.map((i) => ({ ...i, section: s.section })));
 const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* preference not remembered */ } };
-const Mark = () => <span className="mark"><Eye size={22} strokeWidth={1.75} aria-hidden="true" /></span>;
 const initials = (n: string) => { const p = n.split(" ").filter(Boolean); return [p[0], p.length > 1 ? p[p.length - 1] : ""].map((x) => x?.[0] ?? "").join("").toUpperCase(); };
 
 class RouteBoundary extends Component<{ children: ReactNode }> {
@@ -123,7 +127,7 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
   useEffect(() => { const n = nav.current, c = n?.querySelector<HTMLElement>("[aria-current]"); if (n && c && c.getBoundingClientRect().bottom > n.getBoundingClientRect().bottom) n.scrollTop = c.offsetTop - n.clientHeight / 2; }, [pathname]);
   return (
     <div className="rail">
-      <div className="brand"><Mark /><span><b>MICEI</b><small>{t("Contact Centre")}</small></span></div>
+      <div className="brand"><Mark /><span><Wordmark /><small>{t("Contact Centre")}</small></span></div>
       <nav ref={nav} aria-label={t("Main")}>
         {sections.map((s) => (
           <div key={s.section} className="navgroup">
@@ -139,6 +143,7 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
           </div>
         ))}
       </nav>
+      <div className="railfoot"><Institution /></div>
     </div>
   );
 }
@@ -183,7 +188,7 @@ function Shell() {
   const known = FLAT.find((i) => i.path === location.pathname), current = allowed.find((i) => i.path === location.pathname);
   const title = t(known?.label ?? "Page not found");
 
-  useEffect(() => { document.title = `${title} · MICEI`; }, [title]);
+  useEffect(() => { document.title = `${title} · MICEI Connect AI`; }, [title]);
   useEffect(() => {
     setPanel(""); setMenu(false);
     if (first.current) { first.current = false; return; }
@@ -224,10 +229,11 @@ function Shell() {
               <span className="hide-m"><Select fit opts={AVAILABILITY} label="Your availability" value={user.availability} disabled={saving || !online} onChange={(e) => setAvailability(e.target.value)} /></span>
               <span className="lang hide-m" role="group" aria-label={t("Language")}>{(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === "en" ? "EN, English" : "FR, Français"} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span>
               <span className="hide-m"><IconButton icon={dark ? Sun : Moon} label={dark ? "Use light theme" : "Use dark theme"} onClick={toggleDark} /></span>
+              <span className="hide-s"><IconButton icon={Palette} label="Appearance" onClick={() => go("/appearance")} /></span>
               {can("conversations.view") && <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>}
               <span className="pop hide-m" ref={pop}>
                 <button type="button" className="row" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.full_name)}</span><span className="username b trunc">{user.full_name}</span><span className="sr">{t("Your account")}</span></button>
-                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
+                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={() => go("/appearance")}>{t("Appearance")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
               </span>
             </span>
           </header>
@@ -268,7 +274,7 @@ function Login() {
   const [creds, setCreds] = useState<{ email: string; password: string } | null>(null); const [show, setShow] = useState(false);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(() => { try { return sessionStorage.getItem("micei_expired") === "1"; } catch { return false; } });
-  useEffect(() => { document.title = `${t("Sign in")} · MICEI`; }, [t]);
+  useEffect(() => { document.title = `${t("Sign in")} · MICEI Connect AI`; }, [t]);
   const submit = async (v: Values) => {
     const c = creds ?? { email: v.email, password: v.password };
     setBusy(true); setError(""); setExpired(false);
@@ -280,9 +286,9 @@ function Login() {
   return (
     <main className="login">
       <section className="lbrand">
-        <div className="row" style={{ gap: 12 }}><Mark /><div><b style={{ fontSize: 17, fontWeight: 600, display: "block" }}>MICEI</b><span style={{ color: "#C3D0DE" }}>{t("Contact Centre")}</span></div></div>
+        <div className="row brand" style={{ padding: 0, gap: 12, height: "auto" }}><Mark size={44} /><div><Wordmark /><span style={{ color: "var(--rail-ink)" }}>{t("Contact Centre")}</span></div></div>
         <div className="chart" aria-hidden="true">{([["E", 104], ["F P", 74], ["T O Z", 54], ["L P E D", 39], ["P E C F D", 28], ["E D F C Z P", 20]] as const).map(([s, n]) => <span key={s} style={{ fontSize: n }}>{s}</span>)}</div>
-        <div className="lfoot" style={{ color: "#C3D0DE" }}>Magrabi ICO Cameroon Eye Institute</div>
+        <div className="lfoot" style={{ color: "var(--rail-ink)" }}><Institution /></div>
       </section>
       <section className="lform"><div className="stack g20">
         <div className="row"><h1 className="grow" style={{ fontSize: 28, lineHeight: "34px" }}>{t(creds ? "Enter your code" : "Sign in")}</h1><Button sm kind="quiet" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>Français</> : <>English</>}</Button></div>
@@ -310,7 +316,7 @@ function Login() {
 
 function Root() {
   const { user, loading } = useApp();
-  if (loading) return <div className="boot" role="status"><Mark /> MICEI</div>;
+  if (loading) return <div className="boot" role="status"><Mark /> MICEI Connect AI</div>;
   return <>{user ? <Shell /> : <Login />}<Overlays /></>;
 }
 // A data router is needed to ask before unsaved changes are lost. The paths are unchanged.

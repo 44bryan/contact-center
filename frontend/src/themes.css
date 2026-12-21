@@ -1,0 +1,42 @@
+/* Theme engine. A theme sets a few seed colours; everything else is derived from them.
+   Staff, AI, waiting and urgent keep the same colours in every theme (index.css), so their meaning never changes. */
+
+/* Seeds: Clinical Teal is the default. */
+:root,[data-theme="clinical"]{--ground:#F1F5F9;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#0F766E;--on-primary:#FFFFFF;--rail:#102A43;--rail-ink:#C3D0DE;--control:#7F8EA3;--focus:#2563EB;--seq:#1F4468;--mark-node:#2DD4BF}
+.dark,.dark[data-theme="clinical"],[data-theme="clinical"].dark{--ground:#0B1A2B;--surface:#12263A;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#3CC4B4;--on-primary:#08121C;--rail:#081421;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BFD6EA}
+
+[data-theme="blue"]{--ground:#EFF6FF;--surface:#FFFFFF;--ink:#0F172A;--ink-2:#475569;--primary:#1D4ED8;--on-primary:#FFFFFF;--rail:#172554;--rail-ink:#C7D2FE;--control:#7587A8;--focus:#1D4ED8;--seq:#1E40AF;--mark-node:#38BDF8}
+[data-theme="blue"].dark{--ground:#0A1228;--surface:#131F3D;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#7CB0FF;--on-primary:#08121C;--rail:#070D1F;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BFD4FF}
+
+[data-theme="midnight"]{--ground:#F0F4FA;--surface:#FFFFFF;--ink:#0B1120;--ink-2:#47556D;--primary:#0369A1;--on-primary:#FFFFFF;--rail:#0B1120;--rail-ink:#C3D0DE;--control:#7587A8;--focus:#0369A1;--seq:#075985;--mark-node:#38BDF8}
+[data-theme="midnight"].dark{--ground:#0B1120;--surface:#1E293B;--ink:#F1F5F9;--ink-2:#B6C4D3;--primary:#38BDF8;--on-primary:#0B1120;--rail:#070B16;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#BAE6FD}
+
+[data-theme="indigo"]{--ground:#EEF2FF;--surface:#FFFFFF;--ink:#111033;--ink-2:#474569;--primary:#4338CA;--on-primary:#FFFFFF;--rail:#1E1B4B;--rail-ink:#C7D2FE;--control:#7E7CA6;--focus:#4338CA;--seq:#3730A3;--mark-node:#A5B4FC}
+[data-theme="indigo"].dark{--ground:#100F2A;--surface:#1B1942;--ink:#EEF2F7;--ink-2:#B6C4D3;--primary:#A5B4FC;--on-primary:#08121C;--rail:#0B0A20;--rail-ink:#C3D0DE;--control:#7388A6;--focus:#FBBF24;--seq:#C7D2FE}
+
+[data-theme="graphite"]{--ground:#F4F4F5;--surface:#FFFFFF;--ink:#18181B;--ink-2:#52525B;--primary:#18181B;--on-primary:#FFFFFF;--rail:#27272A;--rail-ink:#D4D4D8;--control:#80808A;--focus:#0E7490;--seq:#27272A;--mark-node:#22D3EE}
+[data-theme="graphite"].dark{--ground:#0F0F11;--surface:#1C1C1F;--ink:#EEF2F7;--ink-2:#C2C7D0;--primary:#E4E4E7;--on-primary:#08121C;--rail:#09090B;--rail-ink:#D4D4D8;--control:#80808A;--focus:#FBBF24;--seq:#E4E4E7}
+
+[data-theme="contrast"]{--ground:#FFFFFF;--surface:#FFFFFF;--ink:#000000;--ink-2:#1A1A1A;--primary:#003A8C;--on-primary:#FFFFFF;--rail:#000000;--rail-ink:#FFFFFF;--control:#000000;--focus:#B35C00;--seq:#002A66;--mark-node:#5EEAD4}
+[data-theme="contrast"].dark{--ground:#000000;--surface:#000000;--ink:#FFFFFF;--ink-2:#F2F2F2;--primary:#8FC2FF;--on-primary:#000000;--rail:#000000;--rail-ink:#FFFFFF;--control:#FFFFFF;--focus:#FFD60A;--seq:#CFE4FF}
+
+/* Derived. Declared on every themed element, so a preview inside another theme computes its own. */
+:root,[data-theme]{
+  --sunken:color-mix(in srgb,var(--ground) 45%,var(--surface));
+  --selected:color-mix(in srgb,var(--primary) 11%,var(--surface));
+  --line:color-mix(in srgb,var(--ink) 13%,var(--surface));
+  --ink-3:color-mix(in srgb,var(--ink-2) 92%,var(--surface));
+  --primary-hover:color-mix(in srgb,var(--primary) 82%,var(--ink));
+  --primary-soft:color-mix(in srgb,var(--primary) 11%,var(--surface));
+  --primary-ink:color-mix(in srgb,var(--primary) 86%,var(--ink));
+  --rail-strong:#FFFFFF;
+  --rail-active:color-mix(in srgb,#FFFFFF 14%,var(--rail));
+  --rail-line:color-mix(in srgb,#FFFFFF 16%,var(--rail));
+  --grid:color-mix(in srgb,var(--ink) 9%,var(--surface));
+  --h1:color-mix(in srgb,var(--seq) 11%,var(--surface));
+  --h2:color-mix(in srgb,var(--seq) 28%,var(--surface));
+  --h3:color-mix(in srgb,var(--seq) 50%,var(--surface));
+  --h4:color-mix(in srgb,var(--seq) 72%,var(--surface));
+  --h5:var(--seq);
+}
+[data-theme="contrast"]{--line:var(--ink);--ink-3:var(--ink-2);--grid:color-mix(in srgb,var(--ink) 32%,var(--surface));--lift:0 0 0 2px var(--ink)}

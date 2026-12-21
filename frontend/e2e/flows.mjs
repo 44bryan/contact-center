@@ -40,9 +40,9 @@ const flows = {
   },
   async qa(p) {
     await go(p, '/qa'); await btn(p, 'New evaluation').click(); const d = dlg(p); ok(!/ID/.test(await d.innerText()), 'still asks for an ID');
-    const cs = await p.evaluate(async () => { const h = { Authorization: `Bearer ${sessionStorage.micei_token}` }, g = async u => (await fetch('/api/v1' + u, { headers: h })).json(); for (const c of (await g('/conversations?limit=100')).items) { const x = await g('/conversations/' + c.id); if (x.messages.some(m => m.sender_type === 'agent')) return x.contact.display_name || x.contact.phone; } });
+    const cs = await p.evaluate(async () => { const h = { Authorization: `Bearer ${sessionStorage.micei_token}` }, g = async u => (await fetch('/api/v1' + u, { headers: h })).json(); for (const c of (await g('/conversations?limit=100')).items) { const x = await g('/conversations/' + c.id); if (x.messages.some(m => m.body.startsWith('Synthetic reply from a test agent'))) return x.contact.display_name || x.contact.phone; } });
     ok(cs, 'no conversation with staff replies'); await pick(p, d.getByRole('combobox').first(), cs); await p.waitForTimeout(500);
-    for (const f of await d.locator('fieldset').all()) await f.locator('label').nth(3).click(); await btn(d, 'Submit evaluation').click(); await T(p, 'Evaluation submitted'); await p.waitForTimeout(400); ok(/36 (\/|of) 45/.test(await main(p).innerText()), 'score 36 of 45 not shown'); return 'pickers, staff limited to the conversation, score 36 of 45';
+    for (const f of await d.locator('fieldset').all()) await f.locator('label').nth(3).click(); await btn(d, 'Submit evaluation').click(); await T(p, 'Evaluation submitted').catch(async () => { throw Error('not submitted: ' + (await d.locator('[role=alert], .note, .err').allInnerTexts()).join(' / ')); }); await p.waitForTimeout(400); ok(/36 (\/|of) 45/.test(await main(p).innerText()), 'score 36 of 45 not shown'); return 'pickers, staff limited to the conversation, score 36 of 45';
   },
   async tickets(p) {
     await go(p, '/tickets'); await btn(p, 'New ticket').click(); await lab(dlg(p), 'Description').fill(`Ticket test ${uid}`); await btn(dlg(p), 'Create ticket').click(); await T(p, 'Ticket created'); await p.waitForTimeout(400); ok((await main(p).innerText()).includes(uid), 'not listed');
@@ -63,7 +63,7 @@ const flows = {
     ok(/12\s345\sFCFA/.test(await main(p).innerText()), 'price not listed'); return 'add service, add draft price';
   },
   async outreach(p) {
-    await go(p, '/outreach'); await btn(p, 'New event').click(); let d = dlg(p); await lab(d, 'Event name').fill(`Event ${uid}`); await lab(d, 'Location').fill('Yaounde'); await lab(d, 'Start date').fill(day(9)); await lab(d, 'End date').fill(day(9)); await d.getByRole('button').last().click(); await T(p, 'Event created'); await p.waitForTimeout(500);
+    await go(p, '/outreach'); await btn(p, 'New event').first().click(); let d = dlg(p); await lab(d, 'Event name').fill(`Event ${uid}`); await lab(d, 'Location').fill('Yaounde'); await lab(d, 'Start date').fill(day(9)); await lab(d, 'End date').fill(day(9)); await d.getByRole('button').last().click(); await T(p, 'Event created'); await p.waitForTimeout(500);
     const card = p.locator('main section, main article').filter({ hasText: uid }).last(); await card.getByRole('button', { name: 'Register a patient' }).click(); d = dlg(p); await pick(p, d.getByRole('combobox').first(), 'Demo'); await btn(d, 'Register').click(); await T(p, 'Patient registered'); return 'create event, register through the picker';
   },
   async campaigns(p) {

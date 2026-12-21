@@ -11,6 +11,7 @@ import { useBlocker } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { num, words } from "../lib/format";
+import { Sparkline } from "./charts";
 
 export const cx = (...p: (string | false | null | undefined)[]) => p.filter(Boolean).join(" ");
 export type Tone = "" | "ok" | "warn" | "bad" | "ai";
@@ -151,7 +152,7 @@ export function Kpis({ items, small, q }: { items: Kpi[]; small?: boolean; q?: Q
           <span>{t(k.label)}</span>
           <div className="v">
             <b className="num">{q?.isLoading ? <i className="sk" style={{ width: 80, height: 24, display: "inline-block" }} /> : failed ? <><span aria-hidden="true">–</span><span className="sr">{t("Not available")}</span></> : k.value}</b>
-            {!q?.isLoading && !failed && <>{k.change}{k.spark && k.spark.length > 1 && <span className="spark" aria-hidden="true">{k.spark.map((x, i) => <i key={i} style={{ height: `${Math.max(6, (x / Math.max(...k.spark!, 1)) * 100)}%` }} />)}</span>}</>}
+            {!q?.isLoading && !failed && <>{k.change}{k.spark && k.spark.length > 1 && <Sparkline values={k.spark} />}</>}
           </div>
           {!q?.isLoading && !failed && k.sub && <small>{k.sub}</small>}
         </div>
