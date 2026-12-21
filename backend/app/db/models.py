@@ -60,6 +60,8 @@ class User(Base):
     department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     availability: Mapped[str] = mapped_column(String(20), default="offline")  # available|busy|away|offline|in_call
+    languages: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")  # empty = any
+    skills: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")  # request types, e.g. appointment
     failed_logins: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -96,6 +98,7 @@ class Conversation(Base):
     priority: Mapped[str] = mapped_column(String(10), default="normal")
     department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
     assigned_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # set by routing only
     agent_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
     last_intent: Mapped[str | None] = mapped_column(String(40), nullable=True)
     language: Mapped[str | None] = mapped_column(String(5), nullable=True)

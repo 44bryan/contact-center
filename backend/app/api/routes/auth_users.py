@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -7,7 +9,7 @@ from app.api.deps import Page, client_ip, current_user, get_or_404, require
 from app.core.config import get_settings
 from app.core.security import (LOCKOUT, MAX_FAILED_LOGINS, PERMISSIONS, create_token, hash_password, password_problem,
                                session_mark, utcnow, verify_password)
-from app.db.models import Role, User
+from app.db.models import Department, Role, User
 from app.db.session import get_db
 from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
 from app.core.crypto import decrypt_field, encrypt_field, is_encrypted
@@ -31,7 +33,7 @@ _login_limiter = SlidingWindowLimiter(10, 300)
 def user_out(u: User) -> dict:
     return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role.name, "role_id": u.role_id,
             "permissions": u.role.permissions or [], "is_active": u.is_active, "availability": u.availability,
-            "department_id": u.department_id, "mfa_enabled": bool(u.mfa_enabled), "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None}
+            "department_id": u.department_id, "languages": u.languages or [], "skills": u.skills or [], "mfa_enabled": bool(u.mfa_enabled), "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None}
 
 
 class LoginIn(BaseModel):
@@ -207,6 +209,9 @@ class UserPatch(BaseModel):
     role_id: str | None = None
     is_active: bool | None = None
     password: str | None = Field(default=None, max_length=200)
+    department_id: str | None = None  # send null to remove
+    languages: list[Literal["en", "fr"]] | None = None
+    skills: list[str] | None = Field(default=None, max_length=20)
 
 
 @router.patch("/users/{user_id}")
@@ -227,6 +232,14 @@ def update_user(user_id: str, body: UserPatch, user: User = Depends(require("use
         if target.id == user.id and not body.is_active:
             raise HTTPException(409, "You cannot deactivate your own account")
         target.is_active = changes["is_active"] = body.is_active
+    if "department_id" in body.model_fields_set:
+        if body.department_id:
+            get_or_404(db, Department, body.department_id)
+        target.department_id = changes["department_id"] = body.department_id or None
+    if body.languages is not None:
+        target.languages = changes["languages"] = sorted(set(body.languages))
+    if body.skills is not None:
+        target.skills = changes["skills"] = list(dict.fromkeys(x.strip().lower()[:40] for x in body.skills if x.strip()))
     if body.password:
         problem = password_problem(body.password)
         if problem:

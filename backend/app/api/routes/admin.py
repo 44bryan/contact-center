@@ -225,7 +225,7 @@ def cost_summary(days: int = Query(30, ge=1, le=366), _: User = Depends(require(
 
 
 # ---------------------------------------------------------------- settings / audit
-EDITABLE_SETTINGS = {"routing", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
+EDITABLE_SETTINGS = {"routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
                      "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent"}
 
 
@@ -276,10 +276,25 @@ def update_setting(key: str, body: SettingIn, user: User = Depends(require("sett
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (key == "budget_alert_percent" and v > 100):
             raise HTTPException(422, f"{key} must be a non-negative number")
     elif key == "routing":
-        limit = v.get("max_open_per_agent") if isinstance(v, dict) else None
-        if not isinstance(v, dict) or set(v) != {"auto_assign", "max_open_per_agent"} or not isinstance(v["auto_assign"], bool) \
-                or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
-            raise HTTPException(422, "routing needs auto_assign (true or false) and max_open_per_agent (1 to 100)")
+        def whole(x, low, high):
+            return isinstance(x, int) and not isinstance(x, bool) and low <= x <= high
+
+        if not isinstance(v, dict) or set(v) - {"reassign_minutes"} != {"auto_assign", "max_open_per_agent"} \
+                or not isinstance(v["auto_assign"], bool) or not whole(v["max_open_per_agent"], 1, 100) \
+                or not whole(v.get("reassign_minutes", 0), 0, 1440):
+            raise HTTPException(422, "routing needs auto_assign (true or false), max_open_per_agent (1 to 100) "
+                                     "and reassign_minutes (0 to 1440)")
+    elif key == "opening_hours":
+        import re
+        clock = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+        if not isinstance(v, dict) or set(v) != {"enabled", "days", "start", "end"} or not isinstance(v["enabled"], bool) \
+                or not isinstance(v["days"], list) or not all(type(d) is int and 0 <= d <= 6 for d in v["days"]) \
+                or not all(isinstance(v[k], str) and clock.match(v[k]) for k in ("start", "end")) or v["start"] >= v["end"] \
+                or (v["enabled"] and not v["days"]):
+            raise HTTPException(422, "Choose at least one day, and a closing time after the opening time")
+    elif key == "out_of_hours_message":
+        if not isinstance(v, dict) or set(v) != {"en", "fr"} or not all(isinstance(x, str) and 10 <= len(x.strip()) <= 1000 for x in v.values()):
+            raise HTTPException(422, "Write the message in English and in French")
     elif key == "emergency_patterns":
         import re
         if not isinstance(v, list) or len(v) > 100 or not all(isinstance(x, str) and len(x) <= 200 for x in v):

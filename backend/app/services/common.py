@@ -26,7 +26,15 @@ SETTING_DEFAULTS: dict = {
     "automation": {"reminders_enabled": True, "reminder_offsets_hours": [24, 2], "survey_enabled": True,
                    "ticket_notifications_enabled": True, "whatsapp_reminder_template": ""},
     "webchat_enabled": True,
-    "routing": {"auto_assign": False, "max_open_per_agent": 8},
+    "routing": {"auto_assign": False, "max_open_per_agent": 8, "reassign_minutes": 0},
+    # days: 0 = Monday. Times are hospital local time. The hospital must confirm these before switching them on.
+    "opening_hours": {"enabled": False, "days": [0, 1, 2, 3, 4], "start": "07:30", "end": "17:00"},
+    "out_of_hours_message": {
+        "en": "Our team is not at work at the moment. Your message is recorded and someone will reply when we open. "
+              "If your eyes or health need urgent attention, go to the nearest emergency service now.",
+        "fr": "Notre équipe n'est pas disponible pour le moment. Votre message est enregistré et une réponse vous sera "
+              "donnée à la réouverture. En cas d'urgence pour vos yeux ou votre santé, rendez-vous immédiatement au "
+              "service d'urgence le plus proche."},
     "monthly_budget_usd": 0,            # 0 = no budget set
     "budget_alert_percent": 80,
 }

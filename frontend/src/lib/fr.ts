@@ -1,5 +1,22 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Routing saved|Routage enregistré
+Limits which conversations and mailboxes this person receives.|Limite les conversations et les boîtes que cette personne reçoit.
+Languages spoken|Langues parlées
+Handles best|Traite le mieux
+Languages and skills are preferences. A patient is not left waiting when nobody matches.|Les langues et compétences sont des préférences. Un patient n’attend pas faute de correspondance.
+Move to a colleague after (minutes)|Passer à un collègue après (minutes)
+When the assigned agent has not taken it up, or has left. 0 keeps the first choice.|Quand l’agent désigné ne l’a pas prise en charge ou est parti. 0 conserve le premier choix.
+Outside these hours only urgent cases are handed out, and patients waiting for staff are told.|En dehors de ces heures, seuls les cas urgents sont attribués et les patients en attente sont prévenus.
+Not used|Non utilisées
+Use these hours|Utiliser ces heures
+Open days|Jours d’ouverture
+Opens at|Ouvre à
+Closes at|Ferme à
+MICEI must confirm the hours and these messages before real use.|Le MICEI doit valider les heures et ces messages avant tout usage réel.
+Message when closed, in English|Message hors ouverture, en anglais
+Message when closed, in French|Message hors ouverture, en français
+A waiting conversation was moved to another agent|Une conversation en attente a été confiée à un autre agent
 Sending is simulated unless real delivery has been set up on the server. No mail server is connected for incoming email unless IT configured one.|L’envoi est simulé tant que l’envoi réel n’est pas configuré. Aucun serveur ne reçoit les e-mails tant que le service informatique ne l’a pas configuré.
 Mail|Messagerie
 Mailboxes|Boîtes aux lettres

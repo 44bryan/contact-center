@@ -17,6 +17,9 @@ try {
   await p.getByRole('heading', { name: 'Team workload' }).scrollIntoViewIfNeeded(); await p.screenshot({ path: 'e2e/shots/routing-command.jpg' });
   await save('no');
   ok((await api('/settings')).values.routing.auto_assign === false, 'switched off again');
+  await go(p, '/users'); await p.getByRole('button', { name: 'Routing', exact: true }).first().click();
+  const d = p.getByRole('dialog'); await d.getByLabel('French').check(); await d.getByLabel('Appointments').check(); await d.getByRole('button', { name: 'Save', exact: true }).click(); await d.waitFor({ state: 'detached' });
+  ok((await api('/users?limit=200')).items.some((u) => u.languages.includes('fr') && u.skills.includes('appointment')), 'languages and skills saved on a user');
   console.log('page errors', p.errs.filter((x) => !/Failed to load/.test(x)));
 } catch (e) { console.log('FAIL', String(e).slice(0, 600)); await p.screenshot({ path: 'e2e/shots/routing-fail.png' }); }
 await b.close();

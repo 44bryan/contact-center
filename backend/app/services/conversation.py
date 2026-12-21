@@ -27,7 +27,7 @@ from app.core.security import utcnow
 from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
-from app.services.routing import auto_assign
+from app.services.routing import URGENT, auto_assign, is_open
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
 from app.services.ehr import hospital_backend
 from app.services.hospital import DbIdentity, load_retriever
@@ -114,7 +114,7 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
         db.add(Escalation(conversation_id=conv.id, reason=reason, priority=priority))
         if conv.is_test:
             return
-        chosen = auto_assign(db, conv)
+        chosen = auto_assign(db, conv, priority)
         # The owner, or everyone who can answer. A new conversation has no owner yet, so staff would not be told otherwise.
         # An urgent case that routing just handed to one person is still announced to everyone.
         everyone = not conv.assigned_user_id or (chosen is not None and priority in ("high", "urgent"))
@@ -243,6 +243,11 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
         if r.escalation_reason not in NOTIFY_ONLY_REASONS:
             conv.control = "human"
             conv.status = "escalated" if r.priority in ("high", "urgent") else "awaiting_human"
+            # Not added to urgent cases: their own message must stay short and clear.
+            if r.priority not in URGENT and not is_test and not is_open(db) and not conv.state.get("closed_notice"):
+                notice = get_setting(db, "out_of_hours_message")
+                _add_out(db, conv, notice.get(r.language) or notice["en"], "system", meta={"reason": "out_of_hours"})
+                conv.state = {**conv.state, "closed_notice": True}
         else:
             conv.status = "awaiting_patient"
     else:
