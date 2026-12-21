@@ -1,6 +1,6 @@
 ﻿/** Calls, notifications, marketing, web chat, automation, reports, backups and the user's own account. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3, Bell, CalendarDays, Check, CheckCheck, Copy, DatabaseBackup, Download, Eye, FileText, LogOut, LucideIcon, Mail, Megaphone, MessageCircle, Minus, Phone, PhoneOff, Play, Plus, RefreshCw, Send, Settings, Star, Ticket, User, Workflow } from "lucide-react";
+import { AlertTriangle, BarChart3, Bell, CalendarDays, Check, CheckCheck, Copy, DatabaseBackup, Download, Eye, FileText, LogOut, LucideIcon, Mail, Megaphone, MessageCircle, Minus, Phone, PhoneOff, Play, Plus, RefreshCw, Send, Settings, Star, Ticket, User, Workflow, Award, Timer } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bars, Columns } from "../components/charts";
@@ -59,7 +59,7 @@ export function Calls() {
 }
 
 /* ---------- Notifications ---------- */
-const KIND: Record<string, [LucideIcon, string]> = { escalation: [AlertTriangle, "Escalation"], ticket: [Ticket, "Ticket"], appointment: [CalendarDays, "Appointment"], system: [Settings, "System"], mention: [User, "Mention"] };
+const KIND: Record<string, [LucideIcon, string]> = { escalation: [AlertTriangle, "Escalation"], ticket: [Ticket, "Ticket"], appointment: [CalendarDays, "Appointment"], system: [Settings, "System"], mention: [User, "Mention"], sla_warning: [Timer, "Reply target"], sla_breach: [AlertTriangle, "Late"], quality: [Award, "Quality"] };
 export function Notifications() {
   const { t } = useApp(); const qc = useQueryClient(); const go = useNavigate(); const [tab, setTab] = useState<"all" | "new">("all"); const [page, setPage] = useState(0);
   const q = useQuery({ queryKey: ["notifications", tab, page], queryFn: () => api(`/notifications?limit=50&offset=${page * 50}${tab === "new" ? "&unread_only=true" : ""}`), refetchInterval: 30000 });
@@ -69,8 +69,8 @@ export function Notifications() {
   // Links are paths inside this application. Anything else is ignored.
   const open = (n: any) => { if (!n.is_read) read.mutate(n.id); go(n.link); }, safe = (l?: string) => !!l && /^\/(?![\/\\])[^\s\\]*$/.test(l);
   const group = (title: string, items: any[]) => !!items.length && <Fragment key={title}><h2 style={{ fontSize: 13, padding: "14px 20px 6px", color: "var(--ink-3)" }}>{t(title)}</h2><ul className="divide">{items.map((n) => { const [I, l] = KIND[n.kind] ?? KIND.system; return (
-    <li key={n.id} className="row top nt" style={{ padding: "14px 20px", gap: 14, background: n.is_read ? undefined : "var(--selected)" }}><span className="chan" style={n.kind === "escalation" && !n.is_read ? { background: "var(--urgent-soft)", color: "var(--urgent-ink)", borderColor: "transparent" } : undefined}><I size={16} aria-hidden="true" /></span>
-      <div className="grow"><div className="row wrap g4"><b className="b">{n.title}</b>{!n.is_read && <Badge tone="ai" icon={null}>New</Badge>}</div>{n.body && <p className="sec">{n.body}</p>}<p className="cap mut">{t(l)}, {when(utc(n.created_at))}</p></div>
+    <li key={n.id} className="row top nt" style={{ padding: "14px 20px", gap: 14, background: n.is_read ? undefined : "var(--selected)" }}><span className="chan" style={/^(escalation|sla_breach)$/.test(n.kind) && !n.is_read ? { background: "var(--urgent-soft)", color: "var(--urgent-ink)", borderColor: "transparent" } : undefined}><I size={16} aria-hidden="true" /></span>
+      <div className="grow"><div className="row wrap g4"><b className="b">{t(n.title)}</b>{!n.is_read && <Badge tone="ai" icon={null}>New</Badge>}</div>{n.body && <p className="sec">{n.body}</p>}<p className="cap mut">{t(l)}, {when(utc(n.created_at))}</p></div>
       <div className="acts">{safe(n.link) && <Button sm onClick={() => open(n)}>Open#verb</Button>}{!n.is_read && <Button sm kind="quiet" disabled={read.isPending} onClick={() => read.mutate(n.id)}>Mark as read</Button>}</div></li>); })}</ul></Fragment>;
   return (
     <>
@@ -254,7 +254,7 @@ export function Reports() {
       <Panel title="Activity report" sub={q.data?.app_mode === "demo" ? "Includes demonstration data. The files contain the same columns." : "The files contain the same columns."} flush q={q} empty={nothing}><Table caption="Activity report" key={lang} cards={false} filter={false} rows={[...rows].reverse()} rowKey={(r) => r.period} cols={[{ h: "Period", c: "main", s: (r) => r.period, v: (r) => name(r.period) }, ...(q.data?.columns ?? []).map((c: any) => ({ h: RCOLS[c.key] ?? c.label, c: "n" as const, s: (r: any) => r[c.key], v: (r: any) => (r[c.key] == null ? "–" : c.key === "avg_satisfaction" ? dec(r[c.key]) : num(r[c.key], { maximumFractionDigits: 4 })) }))]} /></Panel>
       <div className="grid c2 eq">
         <Panel title="Patient ratings" sub={F && t("All time, {n} responses", { n: num(F.responses) })} q={fb} empty={!!F && !F.responses && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}>{F && <div className="stack g16"><div className="row"><b style={{ fontSize: 32, lineHeight: "38px" }} className="b num">{dec(F.average)}</b><Stars n={F.average ?? 0} /></div><Bars rows={[5, 4, 3, 2, 1].map((k) => ({ label: t(k === 1 ? "1 star" : "{n} stars", { n: k }), v: F.distribution[k] ?? 0 }))} label="Ratings" width={70} /></div>}</Panel>
-        <Panel title="Not in this report yet"><ul className="stack g8 sec">{["Work done by each member of staff", "Missed calls, handling time and waiting time", "Use of the knowledge base", "Reply targets met", "Reports sent by email"].map((x) => <li key={x} className="row"><Minus size={16} aria-hidden="true" />{t(x)}</li>)}</ul></Panel>
+        <Panel title="Not in this report yet"><ul className="stack g8 sec">{["Work done by each member of staff", "Missed calls, handling time and waiting time", "Use of the knowledge base", "Reports sent by email"].map((x) => <li key={x} className="row"><Minus size={16} aria-hidden="true" />{t(x)}</li>)}</ul></Panel>
       </div>
     </>
   );

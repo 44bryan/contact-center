@@ -937,7 +937,6 @@ Remove tag {x}|Retirer l’étiquette {x}
 Reply due in {n} min|Réponse attendue dans {n} min
 Reply only|Réponse seulement
 Reply targets for each priority. The inbox shows the time left.|Objectifs de réponse pour chaque priorité. La messagerie affiche le temps restant.
-Reply targets met|Objectifs de réponse atteints
 Reply to patient|Répondre au patient
 Reports|Rapports
 Reports sent by email|Rapports envoyés par e-mail
@@ -1572,7 +1571,6 @@ Lowest area|Point le plus faible
 Evaluations appear here.|Les évaluations apparaissent ici.
 Scores|Notes
 Scored by {x}, {d}|Évalué par {x}, {d}
-Only administrators can see the names of all staff. Other roles see a short code.|Seuls les administrateurs voient le nom de tout le personnel. Les autres rôles voient un code court.
 No staff account is linked to a department.|Aucun compte du personnel n’est lié à un service.
 Each person sets their own status in the top bar. Shifts and working hours are not recorded yet.|Chaque personne choisit son statut dans la barre du haut. Les horaires de travail ne sont pas encore enregistrés.
 Run history|Historique des exécutions
@@ -1583,7 +1581,6 @@ Simulated. No step was carried out.|Simulé. Aucune étape n’a été réalisé
 Create one to describe a repeated task.|Créez-en un pour décrire une tâche répétée.
 Archive this workflow?|Archiver ce processus ?
 An archived workflow cannot be published again.|Un processus archivé ne peut plus être publié.
-Reply targets for each priority. They are recorded here. Alerts for late replies are not available yet.|Objectifs de réponse par priorité. Ils sont enregistrés ici. Les alertes de retard ne sont pas encore disponibles.
 Working hours only, {a} to {b}|Heures de travail uniquement, de {a} à {b}
 Simulated for now.|Simulé pour l’instant.
 The connection is not built yet.|La connexion n’est pas encore réalisée.
@@ -1808,6 +1805,135 @@ Appointment cancel|Annuler un rendez-vous
 Appointment book|Prendre un rendez-vous
 Abandoned|Abandonné
 KB|Ko
+A different person must review it.|Une autre personne doit la vérifier.
+A manager must approve it.|Un responsable doit l’approuver.
+Approve this evaluation?|Approuver cette évaluation ?
+Approved by {x}, {d}|Approuvée par {x}, {d}
+Approved evaluations of your own work. You cannot change them.|Évaluations approuvées de votre propre travail. Vous ne pouvez pas les modifier.
+Choose another status.|Choisissez un autre statut.
+Delete this evaluation?|Supprimer cette évaluation ?
+Edit evaluation|Modifier l’évaluation
+Evaluation approved|Évaluation approuvée
+Evaluation deleted|Évaluation supprimée
+Evaluation saved|Évaluation enregistrée
+Final. The person evaluated can read it.|Définitive. La personne évaluée peut la lire.
+It becomes final and the person evaluated can read it.|Elle devient définitive et la personne évaluée peut la lire.
+Keep as a draft|Garder en brouillon
+Mark as reviewed|Marquer comme vérifiée
+Marked as reviewed|Marquée comme vérifiée
+Only visible to quality staff. Submit it when every area is scored.|Visible seulement par le personnel qualité. Soumettez-la quand chaque critère est noté.
+Only you answered this conversation. You cannot evaluate yourself.|Personne d’autre que vous n’a répondu à cette conversation. Vous ne pouvez pas vous évaluer.
+Return|Renvoyer
+Return to the writer|Renvoyer à l’auteur
+Returned to the writer|Renvoyée à l’auteur
+Reviewed by {x}, {d}|Vérifiée par {x}, {d}
+Score every area first|Notez d’abord chaque critère
+The deletion is recorded in the audit log.|La suppression est inscrite au journal d’audit.
+The evaluation becomes a draft again and the writer is told why.|L’évaluation redevient un brouillon et son auteur en est informé avec le motif.
+The figures cover the last 90 days and leave out drafts. The list shows every evaluation.|Les chiffres couvrent les 90 derniers jours, sans les brouillons. La liste montre toutes les évaluations.
+You can finish it and submit it later.|Vous pourrez la terminer et la soumettre plus tard.
+You will see your evaluations here once they are approved.|Vos évaluations apparaîtront ici une fois approuvées.
+A policy for one department wins over a general one.|Une règle propre à un service l’emporte sur une règle générale.
+An administrator can set how fast staff should answer.|Un administrateur peut fixer le délai de réponse du personnel.
+Average first reply|Première réponse moyenne
+Average resolution|Résolution moyenne
+By priority|Par priorité
+Choose at least one working day|Choisissez au moins un jour ouvré
+Conversations in this period are still waiting.|Les conversations de cette période attendent encore.
+Counted time|Temps compté
+Every conversation that started in this period, measured against the targets that are active now.|Toutes les conversations commencées dans cette période, comparées aux objectifs actifs aujourd’hui.
+First replies by day|Premières réponses par jour
+First replies on time|Premières réponses à temps
+First replies on time by channel|Premières réponses à temps par canal
+If the AI assistant keeps a conversation, its own answer counts as the first reply. If staff receive it, only a staff reply counts. Public holidays are counted as working days.|Si l’assistant IA garde la conversation, sa réponse compte comme première réponse. Si le personnel la reçoit, seule une réponse du personnel compte. Les jours fériés sont comptés comme des jours ouvrés.
+Late|En retard
+Late conversations appear here.|Les conversations en retard apparaissent ici.
+Late now|En retard maintenant
+Monday|Lundi
+Tuesday|Mardi
+Wednesday|Mercredi
+Thursday|Jeudi
+Friday|Vendredi
+Saturday|Samedi
+Sunday|Dimanche
+every day|tous les jours
+No conversation in this period matches an active reply target.|Aucune conversation de cette période ne correspond à un objectif actif.
+No one is waiting too long|Personne n’attend trop longtemps
+No replies yet|Aucune réponse pour l’instant
+Nothing to measure|Rien à mesurer
+On time|À temps
+On time and late|À temps et en retard
+Reply targets|Délais de réponse
+Resolved on time|Résolues à temps
+Staff are warned when 80% of the time has passed. Supervisors are told when a reply is late.|Le personnel est averti quand 80 % du délai est écoulé. Les superviseurs sont informés en cas de retard.
+Still waiting for staff|Attendent encore le personnel
+Target|Objectif
+Targets|Objectifs
+Unknown patient|Patient inconnu
+With|Avec
+Working days|Jours ouvrés
+Working hours start|Début des heures de travail
+Working hours end|Fin des heures de travail
+Working hours must end after they start|Les heures de travail doivent finir après leur début
+Your role can see how many conversations are late, but not which patients.|Votre rôle voit le nombre de conversations en retard, mais pas les patients concernés.
+{a} of {b} replies|{a} réponses sur {b}
+{a} of {b} cases held by staff|{a} cas suivis par le personnel sur {b}
+replies|réponses
+Everything is set, but it is not in use yet.|Tout est configuré, mais ce n’est pas encore utilisé.
+Messages from the website|Messages du site web
+Not in use|Non utilisé
+Ready|Prêt
+Set|Configuré
+Simulated for now. Nothing leaves this system.|Simulé pour le moment. Rien ne sort de ce système.
+Due {d}|Échéance {d}
+Reply due in {x}|Répondre dans {x}
+Reply late by {x}|Réponse en retard de {x}
+Resolution late by {x}|Résolution en retard de {x}
+Resolve in {x}|Résoudre dans {x}
+Quality|Qualité
+Reply target|Délai de réponse
+A reply is due soon|Une réponse est bientôt attendue
+A reply is late|Une réponse est en retard
+A conversation must be resolved soon|Une conversation doit bientôt être résolue
+A conversation is past its resolution target|Une conversation a dépassé son délai de résolution
+A patient needs urgent help|Un patient a besoin d’une aide urgente
+A patient needs staff|Un patient a besoin du personnel
+An evaluation was returned to you|Une évaluation vous a été renvoyée
+You have a new quality evaluation|Vous avez une nouvelle évaluation qualité
+A real provider, chosen in Providers|Un vrai fournisseur, choisi dans Fournisseurs
+Test with real questions in English and French before patients use it.|Testez avec de vraies questions en anglais et en français avant l’usage par les patients.
+A public HTTPS address for the webhook.|Une adresse HTTPS publique pour le webhook.
+Copying templates from Meta is not built yet.|La copie des modèles depuis Meta n’est pas encore construite.
+Sending newsletters is not built yet.|L’envoi des lettres n’est pas encore construit.
+Patient records have no email address field.|Les fiches des patients n’ont pas de champ pour l’adresse e-mail.
+Check the message format in the provider's documentation.|Vérifiez le format des messages dans la documentation du fournisseur.
+The Asterisk version and access to the telephone system are needed to choose the connection method.|La version d’Asterisk et l’accès au système téléphonique sont nécessaires pour choisir le mode de connexion.
+Add the website's address to CORS_ORIGINS.|Ajoutez l’adresse du site web à CORS_ORIGINS.
+The supplier's technical documents are needed.|Les documents techniques du fournisseur sont nécessaires.
+Keep a copy of the key outside the server.|Gardez une copie de la clé hors du serveur.
+Model name|Nom du modèle
+Changed an evaluation|A modifié une évaluation
+Submitted an evaluation|A soumis une évaluation
+Reviewed an evaluation|A vérifié une évaluation
+Returned an evaluation|A renvoyé une évaluation
+Approved an evaluation|A approuvé une évaluation
+Deleted an evaluation|A supprimé une évaluation
+Downloaded the evaluations|A téléchargé les évaluations
+Changed a workflow|A modifié un processus
+Paused a workflow|A suspendu un processus
+Archived a workflow|A archivé un processus
+Added a reply target|A ajouté un délai de réponse
+Changed a reply target|A modifié un délai de réponse
+Deleted a reply target|A supprimé un délai de réponse
+A reply target was missed|Un délai de réponse a été dépassé
+Choose a conversation first|Choisissez d’abord une conversation
+No staff in this conversation|Aucun personnel dans cette conversation
+Not decided|Non décidé
+A label for the subject. It does not fill in the content.|Une étiquette pour le sujet. Elle ne remplit pas le contenu.
+It can then be scheduled.|Elle pourra ensuite être planifiée.
+No approved template yet|Aucun modèle approuvé pour l’instant
+The call is connected. Type what the caller says, or press a key.|L’appel est connecté. Écrivez ce que dit l’appelant, ou appuyez sur une touche.
+The caller was passed to staff. This transfer is simulated.|L’appelant a été transféré au personnel. Ce transfert est simulé.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

@@ -43,11 +43,11 @@ const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ 
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
-const QAScorecardsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.QAScorecardsPage })));
+const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
 const WorkforcePage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkforceManagement })));
 const WorkflowBuilderPage= lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
-const SLAPoliciesPage    = lazy(() => import("./pages/Engagement").then(m => ({ default: m.SLAPolicies })));
+const SLAPoliciesPage    = lazy(() => import("./pages/Targets").then(m => ({ default: m.SLAPolicies })));
 
 /* ── Route / nav definition ── */
 /** Needs one of `perms`. `also` lists a second group when the page API asks for another permission. */
@@ -83,11 +83,11 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/costs",          label: "Costs",               icon: Wallet,          perms: ["costs.view"],                  element: <Costs /> },
     { path: "/sentiment",      label: "Sentiment",           icon: HeartPulse,      perms: ["dashboard.view"],              element: <SentimentPage /> },
     { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["users.manage"],                element: <WorkforcePage /> },
-    { path: "/qa",             label: "QA",                  icon: Award,           perms: ["dashboard.view"], also: ["conversations.view"],              element: <QAScorecardsPage /> },
+    { path: "/qa",             label: "QA",                  icon: Award,           perms: ["qa.view","qa.view_own","qa.manage"], element: <QAScorecardsPage /> },
     { path: "/bi-assistant",   label: "BI Assistant",        icon: Sparkles,        perms: ["dashboard.view"],              element: <BIAssistantPage /> }] },
   { section: "Administration", items: [
     { path: "/services",       label: "Services & Pricing",  icon: Stethoscope,     perms: ["services.view"],               element: <Services /> },
-    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage"], also: ["conversations.reply"],             element: <SLAPoliciesPage /> },
+    { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage","sla.supervise","dashboard.view"], element: <SLAPoliciesPage /> },
     { path: "/users",          label: "Users & Roles",       icon: UserCog,         perms: ["users.manage"],                element: <Users /> },
     { path: "/integrations",   label: "Integrations",        icon: Link2,           perms: ["settings.manage"],             element: <IntegrationsPage /> },
     { path: "/audit",          label: "Audit Logs",          icon: ScrollText,      perms: ["audit.view"],                  element: <AuditLogs /> },

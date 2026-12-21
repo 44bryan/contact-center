@@ -2,7 +2,7 @@ import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, use
 import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { deptName, patientName, useDepartments, useOpenConversation, useStaff } from "../components/records";
+import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { ask, Badge, Button, channelLabel, CHANNELS, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -100,7 +100,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
   const c = q.data, last = c?.messages?.at(-1)?.id;
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight); }, [last]);
-  useEffect(() => { if (c?.unread) api(`/conversations/${id}/read`, { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["conversations"] })).catch(() => undefined); }, [c?.unread, id, qc]);
+  useEffect(() => { if (c?.unread && can("conversations.reply")) api(`/conversations/${id}/read`, { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["conversations"] })).catch(() => undefined); }, [c?.unread, id, qc]);
 
   if (!c) return <section className="pane thread"><header className="phd only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></header>{q.error ? <LoadError q={q} /> : <Skeleton />}</section>;
   const mine = c.control === "human" && c.assigned_user_id === user!.id, other = !!c.assigned_user_id && !mine, closed = c.status === "resolved" || c.status === "closed";
@@ -112,7 +112,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
       <header className="phd row wrap">
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <div className="row wrap">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
@@ -229,7 +229,7 @@ export function Inbox() {
         <span style={{ minWidth: 0, display: "block" }}>
           <span className="row"><b className="b trunc grow">{patientName(c.contact)}</b>{c.unread > 0 && <span className="count">{c.unread}<span className="sr"> {t("unread")}</span></span>}<span className="cap mut num">{short(c.updated_at)}</span></span>
           <span className="small sec trunc" style={{ display: "block", ...(c.unread ? { fontWeight: 600, color: "var(--ink)" } : {}) }}>{c.last_message || "–"}</span>
-          <span className="row" style={{ marginTop: 4 }}>{urgent ? <Badge tone="bad">Urgent</Badge> : <Holder c={c} me={user!.id} />}<span className="cap mut trunc">{[c.last_intent && t(words(c.last_intent)), ...c.tags.slice(0, 2)].filter(Boolean).join(", ")}</span></span>
+          <span className="row" style={{ marginTop: 4 }}>{urgent ? <Badge tone="bad">Urgent</Badge> : <Holder c={c} me={user!.id} />}<SlaChip sla={c.sla} /><span className="cap mut trunc">{[c.last_intent && t(words(c.last_intent)), ...c.tags.slice(0, 2)].filter(Boolean).join(", ")}</span></span>
         </span>
       </button></li>
     );

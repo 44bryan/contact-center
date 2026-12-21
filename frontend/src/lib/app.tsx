@@ -90,6 +90,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         try {
           const type = String(JSON.parse(ev.data).type || "");
           if (type.startsWith("conversation")) { qc.invalidateQueries({ queryKey: ["conversations"] }); qc.invalidateQueries({ queryKey: ["conversation"] }); refreshFigures(); }
+          else if (type.startsWith("notification")) refreshFigures();
           else qc.invalidateQueries({ queryKey: ["governance"] });
         } catch { /* ignore malformed events */ }
       };
