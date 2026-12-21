@@ -1,0 +1,340 @@
+"""Conversation management engine: the single entry point for every inbound patient message.
+
+Guarantees:
+  * a provider message id is processed once (duplicate webhooks are ignored);
+  * exactly one side — AI or a human agent — may reply to a conversation at any time;
+  * the global kill switch stops all automated replies while the inbox keeps working;
+  * an AI failure never loses the message: it is escalated to staff.
+"""
+from __future__ import annotations
+
+import logging
+import os
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.ai.messages import msg
+from app.ai.orchestrator import DEFAULT_AGENTS, AgentProfile, Orchestrator, OrchestratorConfig, TurnContext
+from app.ai.providers import ChatMessage, ProviderConfig, build_provider
+from app.ai.tools import ToolRegistry
+from app.channels.whatsapp import MockWhatsAppSender, WhatsAppCloudSender, within_service_window
+from app.core.config import get_settings
+from app.core.finops import estimate_llm_cost_usd
+from app.core.security import utcnow
+from app.core.automation import consent_command
+from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
+                           Message, SurveyResponse, User, WebhookEvent)
+from app.services.common import audit, get_setting, hub, local_now, notify
+from app.services.hospital import DbHospitalBackend, DbIdentity, load_retriever
+
+log = logging.getLogger("micei.conversation")
+
+# After these escalations the AI keeps answering (staff are notified through the queue);
+# every other reason hands the conversation to a human and silences the AI.
+NOTIFY_ONLY_REASONS = {"complaint", "clinical_question"}
+OPEN_STATUSES = ("new", "ai_handling", "awaiting_patient", "awaiting_human", "assigned", "in_progress", "escalated")
+
+
+def provider_from_row(row: AIProviderConfig | None):
+    if row is None:
+        return build_provider(ProviderConfig(kind="mock"))
+    return build_provider(ProviderConfig(kind=row.kind, model=row.model, base_url=row.base_url, region=row.region,
+                                         extra=row.extra or {}, api_key=os.getenv(row.secret_env, "") if row.secret_env else ""))
+
+
+def default_provider_row(db: Session) -> AIProviderConfig | None:
+    return db.scalar(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True)))
+
+
+def build_orchestrator(db: Session, synthetic: bool = False) -> Orchestrator:
+    settings = get_settings()
+    agents = dict(DEFAULT_AGENTS)
+    for a in db.scalars(select(AIAgent)).all():
+        agents[a.key] = AgentProfile(a.key, a.name, a.system_instructions or "", set(a.tools or []), a.model or "",
+                                     a.temperature, a.max_tokens, a.is_active)
+    emergency = get_setting(db, "emergency_message") or {}
+    cfg = OrchestratorConfig(
+        hospital_name=settings.hospital_name,
+        default_language=get_setting(db, "default_language") or "en",
+        confidence_threshold=float(get_setting(db, "confidence_threshold") or 0.5),
+        emergency_patterns=get_setting(db, "emergency_patterns") or None,
+        emergency_message={k: v for k, v in emergency.items() if v} or None)
+    return Orchestrator(provider_from_row(default_provider_row(db)), ToolRegistry(DbHospitalBackend(db, synthetic)),
+                        load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
+
+
+def _sender(channel: str):
+    s = get_settings()
+    if channel == "whatsapp" and s.whatsapp_live_enabled:
+        return WhatsAppCloudSender(s.whatsapp_access_token, s.whatsapp_phone_number_id, s.whatsapp_graph_version)
+    return MockWhatsAppSender()
+
+
+def deliver(conv: Conversation, body: str) -> dict:
+    """Send an outbound message through the conversation's channel. Non-live channels are marked 'simulated'."""
+    if conv.is_synthetic or conv.is_test or conv.channel == "playground":
+        return {"ok": True, "external_id": None, "status": "simulated"}
+    if conv.channel == "webchat":
+        return {"ok": True, "external_id": None, "status": "stored"}  # stored; the widget polls for it
+    if conv.channel == "voice":
+        return {"ok": True, "external_id": None, "status": "simulated"}  # spoken by the (simulated) voice bridge
+    if conv.channel == "sms":
+        s = get_settings()
+        if not s.sms_api_url or s.app_mode == "demo":
+            return {"ok": True, "external_id": None, "status": "simulated"}
+        from app.channels.voice import HttpSmsSender
+        return HttpSmsSender(s.sms_api_url, s.sms_api_token, s.sms_field_to, s.sms_field_text, s.sms_sender_id).send_text(
+            conv.contact.phone or "", body)
+    try:
+        return _sender(conv.channel).send_text(conv.contact.phone or "", body)
+    except Exception as exc:  # noqa: BLE001 - delivery problems are recorded on the message, not raised
+        log.exception("delivery failed")
+        return {"ok": False, "external_id": None, "status": "failed", "error": str(exc)[:200]}
+
+
+def _add_out(db: Session, conv: Conversation, body: str, sender_type: str, user: User | None = None, meta: dict | None = None) -> Message:
+    result = deliver(conv, body)
+    m = Message(conversation_id=conv.id, direction="out", sender_type=sender_type, sender_user_id=user.id if user else None,
+                body=body, external_id=result.get("external_id"), delivery_status=result["status"],
+                meta={**(meta or {}), **({"delivery_error": result["error"]} if result.get("error") else {})})
+    db.add(m)
+    conv.updated_at = utcnow()
+    return m
+
+
+def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str) -> None:
+    exists = db.scalar(select(Escalation).where(Escalation.conversation_id == conv.id, Escalation.status == "open",
+                                                Escalation.reason == reason))
+    if not exists:
+        db.add(Escalation(conversation_id=conv.id, reason=reason, priority=priority))
+        # Notify all users who have conversations.view permission (via assigned or all staff)
+        if conv.assigned_user_id:
+            notify(db, conv.assigned_user_id, "escalation",
+                   f"Escalation: {reason}",
+                   f"Conversation with {conv.contact.display_name or conv.contact.phone} needs attention.",
+                   link=f"/inbox?id={conv.id}", entity_type="conversation", entity_id=conv.id)
+
+
+def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) -> Contact:
+    contact = db.scalar(select(Contact).where(Contact.phone == sender))
+    if contact is None:
+        contact = Contact(phone=sender, display_name=name or "", is_synthetic=synthetic)
+        db.add(contact)
+        db.flush()
+    elif contact.is_synthetic != synthetic:
+        raise HTTPException(409, "Use a separate number for simulated conversations")
+    elif name and not contact.display_name:
+        contact.display_name = name
+    return contact
+
+
+def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_name: str = "",
+                   external_id: str | None = None, is_test: bool = False, synthetic: bool = False) -> dict:
+    # 1-3. validate source upstream (webhook signature); de-duplicate here
+    if external_id:
+        db.add(WebhookEvent(source=channel, external_id=external_id))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return {"duplicate": True}
+
+    # 4. conversation and contact
+    contact = get_or_create_contact(db, sender, sender_name, synthetic)
+    conv = db.scalar(select(Conversation).where(Conversation.contact_id == contact.id, Conversation.channel == channel,
+                                                Conversation.status != "closed").order_by(Conversation.created_at.desc()))
+    if conv is None:
+        conv = Conversation(contact_id=contact.id, channel=channel, is_test=is_test, is_synthetic=synthetic, state={})
+        db.add(conv)
+        db.flush()
+    previous_resolution = None
+    if conv is not None and conv.status == "resolved":  # the patient wrote again: reopen
+        conv.assigned_user_id = None
+        previous_resolution = (conv.resolved_by, conv.resolved_at)
+        keep = {k: v for k, v in (conv.state or {}).items() if k in ("lang", "survey_pending")}
+        conv.status, conv.resolved_by, conv.resolved_at, conv.control, conv.state = "new", None, None, "ai", keep
+    first_turn = db.scalar(select(Message.id).where(Message.conversation_id == conv.id, Message.direction == "out").limit(1)) is None
+    history_rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.direction.in_(("in", "out")))
+                              .order_by(Message.created_at.desc()).limit(12)).all()
+    history = [ChatMessage("user" if m.direction == "in" else "assistant", m.body) for m in reversed(history_rows)]
+    db.add(Message(conversation_id=conv.id, direction="in", sender_type="contact", body=text, external_id=external_id))
+    conv.last_inbound_at, conv.updated_at, conv.unread = utcnow(), utcnow(), (conv.unread or 0) + 1
+    db.commit()
+    base = {"conversation_id": conv.id, "duplicate": False}
+
+    # Opt-out / opt-in keywords (STOP / START) are honoured immediately, whoever is in control.
+    command = consent_command(text) if channel in ("whatsapp", "sms") else None
+    if command:
+        lang = conv.language or contact.preferred_language or "en"
+        contact.consent_status = "opted_out" if command == "opt_out" else "opted_in"
+        reply = msg("opt_out_ack" if command == "opt_out" else "opt_in_ack", lang)
+        _add_out(db, conv, reply, "system", meta={"reason": command})
+        if conv.status == "new":
+            conv.status = "awaiting_patient"
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "system", "reply": reply, "consent": contact.consent_status}
+
+    # A human is in control: never let the AI talk over them.
+    if conv.control == "human":
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "human", "reply": None}
+
+    # Global kill switch: keep receiving, stop automated answers.
+    if not get_setting(db, "ai_enabled"):
+        lang = conv.language or contact.preferred_language or "en"
+        conv.control, conv.status = "human", "awaiting_human"
+        _open_escalation(db, conv, "ai_disabled", "normal")
+        reply = None
+        if not (conv.state or {}).get("paused_notice"):
+            reply = msg("ai_paused", lang)
+            _add_out(db, conv, reply, "system", meta={"reason": "ai_disabled"})
+            conv.state = {**(conv.state or {}), "paused_notice": True}
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "none", "reply": reply, "escalated": True, "escalation_reason": "ai_disabled"}
+
+    # 5-15. orchestrate
+    verified = bool(contact.identity_verified_until and contact.identity_verified_until > utcnow())
+    ctx = TurnContext(conversation_id=conv.id, contact_id=contact.id, text=text, state=dict(conv.state or {}),
+                      history=history, preferred_language=conv.language or contact.preferred_language,
+                      identity_verified=verified, first_turn=first_turn)
+    try:
+        r = build_orchestrator(db, synthetic or is_test).handle(ctx)
+    except Exception:  # noqa: BLE001 - never lose a patient message because the AI failed
+        log.exception("orchestrator failure")
+        db.rollback()
+        conv = db.get(Conversation, conv.id)
+        conv.control, conv.status, conv.priority = "human", "awaiting_human", "high"
+        _open_escalation(db, conv, "ai_error", "high")
+        reply = msg("handoff", conv.language or "en")
+        _add_out(db, conv, reply, "system", meta={"reason": "ai_error"})
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "none", "reply": reply, "escalated": True, "escalation_reason": "ai_error"}
+
+    # An agent may have taken over while the model was thinking: drop the AI reply.
+    db.refresh(conv)
+    if conv.control == "human":
+        return {**base, "handled_by": "human", "reply": None, "discarded_ai_reply": True}
+
+    # 16-19. deliver, record, update status
+    usage = r.usage or {}
+    if not r.reply:
+        r.reply = msg("handoff", r.language)
+    _add_out(db, conv, r.reply, "ai", meta={
+        "intent": r.intent, "agent": r.agent, "sources": r.sources, "flags": r.flags, "confidence": r.confidence,
+        "provider": usage.get("provider"), "model": usage.get("model"), "steps": r.steps})
+    conv.state, conv.language, conv.agent_key, conv.last_intent = r.state, r.language, r.agent, r.intent
+    contact.preferred_language = r.language
+    if r.escalate:
+        _open_escalation(db, conv, r.escalation_reason or "unspecified", r.priority)
+        if r.priority in ("high", "urgent"):
+            conv.priority = r.priority
+        if r.escalation_reason not in NOTIFY_ONLY_REASONS:
+            conv.control = "human"
+            conv.status = "escalated" if r.priority in ("high", "urgent") else "awaiting_human"
+        else:
+            conv.status = "awaiting_patient"
+    else:
+        conv.status = "awaiting_patient"
+    if r.survey_rating:
+        db.add(SurveyResponse(conversation_id=conv.id, contact_id=contact.id, rating=r.survey_rating, is_synthetic=synthetic))
+        if previous_resolution:  # a rating does not reopen a resolved conversation
+            conv.status, conv.resolved_by, conv.resolved_at = "resolved", previous_resolution[0], previous_resolution[1]
+    if r.usage:
+        row = default_provider_row(db)
+        cost = estimate_llm_cost_usd(usage["input_tokens"], usage["output_tokens"],
+                                     row.usd_per_million_input if row else 0.0, row.usd_per_million_output if row else 0.0)
+        db.add(AIUsageRecord(conversation_id=conv.id, provider=usage["provider"], model=usage["model"],
+                             input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
+                             latency_ms=usage["latency_ms"], est_cost_usd=cost, is_test=is_test))
+    for t in r.tool_calls:
+        db.add(AIToolExecution(conversation_id=conv.id, tool=t["tool"], args=t.get("args") or {}, ok=bool(t.get("ok")),
+                               error=t.get("error"), duration_ms=t.get("duration_ms") or 0))
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": conv.id})
+    return {**base, "handled_by": "ai", "reply": r.reply, "language": r.language, "intent": r.intent, "agent": r.agent,
+            "escalated": r.escalate, "escalation_reason": r.escalation_reason, "priority": r.priority,
+            "sources": r.sources, "flags": r.flags, "confidence": r.confidence, "steps": r.steps,
+            "tool_calls": r.tool_calls, "usage": r.usage, "control": conv.control, "status": conv.status}
+
+
+# ---------------------------------------------------------------- human agent actions
+def takeover(db: Session, conv: Conversation, user: User) -> None:
+    if conv.control == "human" and conv.assigned_user_id not in (None, user.id):
+        raise HTTPException(409, "This conversation is already handled by another agent")
+    conv.control, conv.assigned_user_id, conv.status = "human", user.id, "in_progress"
+    for e in db.scalars(select(Escalation).where(Escalation.conversation_id == conv.id, Escalation.status == "open")).all():
+        e.status, e.claimed_by = "claimed", user.id
+    db.add(Message(conversation_id=conv.id, direction="note", sender_type="system", body=f"{user.full_name} took over the conversation"))
+    audit(db, user, "conversation.takeover", "conversation", conv.id)
+
+
+def release_to_ai(db: Session, conv: Conversation, user: User) -> None:
+    if not get_setting(db, "ai_enabled"):
+        raise HTTPException(409, "AI responses are disabled by the global kill switch")
+    conv.control, conv.assigned_user_id, conv.status = "ai", None, "ai_handling"
+    conv.state = {"lang": (conv.state or {}).get("lang")} if (conv.state or {}).get("lang") else {}
+    db.add(Message(conversation_id=conv.id, direction="note", sender_type="system", body=f"{user.full_name} returned the conversation to the AI assistant"))
+    audit(db, user, "conversation.release", "conversation", conv.id)
+
+
+def agent_reply(db: Session, conv: Conversation, user: User, body: str) -> Message:
+    if conv.control != "human" or conv.assigned_user_id != user.id:
+        raise HTTPException(409, "Take over the conversation before replying (the AI assistant is currently in control)")
+    s = get_settings()
+    if conv.channel == "whatsapp" and s.whatsapp_live_enabled and not within_service_window(conv.last_inbound_at, utcnow()):
+        raise HTTPException(409, "Outside WhatsApp's 24-hour customer service window: an approved template message is required")
+    m = _add_out(db, conv, body, "agent", user)
+    conv.status, conv.unread = "in_progress", 0
+    return m
+
+
+def resolve(db: Session, conv: Conversation, user: User) -> None:
+    conv.status, conv.resolved_by, conv.resolved_at, conv.unread = "resolved", "human", utcnow(), 0
+    for e in db.scalars(select(Escalation).where(Escalation.conversation_id == conv.id, Escalation.status != "closed")).all():
+        e.status = "closed"
+    db.add(Message(conversation_id=conv.id, direction="note", sender_type="system", body=f"Resolved by {user.full_name}"))
+    automation = get_setting(db, "automation") or {}
+    if (automation.get("survey_enabled") and conv.channel in ("whatsapp", "webchat", "sms") and not conv.is_test
+            and conv.contact.consent_status != "opted_out"
+            and (conv.channel != "whatsapp" or not get_settings().whatsapp_live_enabled
+                 or within_service_window(conv.last_inbound_at, utcnow()))):
+        lang = conv.language or conv.contact.preferred_language or "en"
+        _add_out(db, conv, msg("survey_ask", lang, hospital=get_settings().hospital_name), "system", meta={"kind": "survey"})
+        conv.state = {"lang": lang, "survey_pending": True}
+    audit(db, user, "conversation.resolve", "conversation", conv.id)
+
+
+def send_notification(db: Session, contact: Contact, body: str, kind: str, template: str = "") -> str:
+    """Proactive message (reminder, ticket update) on the contact's WhatsApp thread.
+
+    Returns: simulated | sent | failed | skipped_opt_out | needs_template. Opt-outs are always honoured; in live
+    mode a message outside the 24-hour window is only sent through an approved template.
+    """
+    if contact.consent_status == "opted_out":
+        return "skipped_opt_out"
+    if not contact.phone or contact.phone.startswith(("web:", "pg:")):
+        return "failed"
+    conv = db.scalar(select(Conversation).where(Conversation.contact_id == contact.id, Conversation.channel == "whatsapp",
+                                                Conversation.status != "closed").order_by(Conversation.created_at.desc()))
+    if conv is None:
+        conv = Conversation(contact_id=contact.id, channel="whatsapp", is_synthetic=contact.is_synthetic, state={},
+                            status="awaiting_patient")
+        db.add(conv)
+        db.flush()
+    s = get_settings()
+    if not contact.is_synthetic and s.whatsapp_live_enabled and not within_service_window(conv.last_inbound_at, utcnow()):
+        if not template:
+            return "needs_template"
+        result = WhatsAppCloudSender(s.whatsapp_access_token, s.whatsapp_phone_number_id, s.whatsapp_graph_version).send_template(
+            contact.phone, template, "fr" if (contact.preferred_language == "fr") else "en")
+        db.add(Message(conversation_id=conv.id, direction="out", sender_type="system", body=f"[template: {template}] {body}",
+                       external_id=result.get("external_id"), delivery_status=result["status"], meta={"kind": kind}))
+        return "sent" if result["ok"] else "failed"
+    m = _add_out(db, conv, body, "system", meta={"kind": kind})
+    return m.delivery_status if m.delivery_status in ("simulated", "sent") else "failed"

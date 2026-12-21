@@ -1,0 +1,6 @@
+node_modules/
+baseline/
+check/
+interim/
+*.log
+*.db*

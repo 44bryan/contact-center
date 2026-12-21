@@ -1,0 +1,91 @@
+# Implementation status · 16 December 2026
+
+Local demonstration only. The backend suite passed 133 tests with one Starlette TestClient dependency warning. TypeScript and the Vite production build passed. The Chrome checks covered 22 staff routes, synthetic agent messaging, booking and rescheduling. See [test evidence](UI_UX_TEST_REPORT.md), [frontend changes](FRONTEND_CHANGELOG.md) and [release blockers](KNOWN_ISSUES.md). No live integrations or production deployment were verified.
+
+## Original delivery record · historical
+
+The following checkpoint predates local installation and testing. The December results above supersede its test counts, frontend checks and missing rescheduling control.
+
+## Implementation status — v0.2.0 (checkpoint 2)
+
+Statuses: **Not Started · In Progress · Implemented · Tested · Blocked**.
+A module is never "Implemented" just because a screen exists, and never "Tested" unless its tests
+were actually executed. Nothing below is marked "Implemented" yet, because the API and UI layers
+have not been run end to end.
+
+## What was and was not verified at delivery
+
+| Check | Result |
+|---|---|
+| `tests/test_core.py` + `tests/test_core_v2.py` — 107 unit tests of the framework-free core | **Executed: 107 passed** |
+| Python syntax compile of every backend file; static undefined-name check (pyright) | **Executed: clean** |
+| Frontend: syntax check of every `.ts/.tsx/.js` file (esbuild) and loose type check (tsc with stub types) | **Executed: clean** |
+| `tests/test_api.py` — 20 API integration tests | **Written, NOT executed** (FastAPI and SQLAlchemy could not be installed in the build sandbox) |
+| Starting the API, `docker compose up`, `npm install`, `vite build`, any browser testing | **NOT executed** (no package registry or container access in the build sandbox) |
+| Any real cloud model, WhatsApp, SMS, SMTP, EHR or PBX call | **NOT executed** (no credentials; by design) |
+
+**Consequence:** the decision logic (orchestrator, guardrails, retrieval, rescheduling, reminders
+selection, TOTP, report maths and exports, backup encryption, speech formatting, WhatsApp parsing)
+is tested. The API, database and UI code is carefully written and statically checked but has never
+been run — expect to fix first-run defects. First action after unzipping:
+
+```bash
+cd backend && pip install -r requirements.txt && pytest
+```
+
+Record the result in this file.
+
+## Module tracker
+
+| # | Module | Status | Built | Missing / blocked |
+|---|---|---|---|---|
+| — | AI orchestration engine (§31–33) | **Tested** | 19-step pipeline; EN/FR; intent routing; booking, rescheduling, cancellation, complaint, identity and survey flows; confirm-then-verify; clarify-then-escalate; graceful degradation | LLM intent fallback, LLM-driven tool selection, summarisation, evaluation dashboard |
+| 20/21 | Guardrails, AI safety, governance | **Tested** (core) / In Progress | Emergency, clinical and injection screening; indirect-injection stripping; output validation; redaction; AI disclosure; kill switch; prompt versions; audited provider switch | Clinical sign-off; incident register; model-change approval workflow; malware scanning; secret rotation |
+| 5 | RAG & knowledge base | **In Progress** | Ingestion (PDF, DOCX, XLSX, PPTX, CSV, TXT, MD), chunking, hybrid search, confidence, citations, approval workflow with four-eyes rule, versions, duplicate detection, expiry, access levels, retrieval testing (core **Tested**) | Provider embeddings + pgvector (currently local lexical embedder, JSON storage); OCR; reranker; website ingestion; KB analytics |
+| 4 | AI model & cloud providers | **In Progress** | Adapter interface with capability flags; mock (tested); Anthropic, OpenAI/Ollama/compatible, Azure OpenAI, Bedrock, Google adapters; config UI; connection test; unit prices | Adapters never called live; per-operation model selection; provider speech/embeddings; managed RAG/guardrail services; automatic fallback (deliberately absent) |
+| 3 | AI Agent Studio | **In Progress** | 6 agents; editable instructions, tool allow-list, model, temperature, active flag; version history; playground with trace | Department-specific agents; per-agent knowledge bases/schedules/analytics; create agents in UI |
+| 2 / 12 | Inbox & agent workspace | **In Progress** | Unified list, filters, search, thread, AI↔human lock, takeover/release/resolve, notes, unread, delivery status, realtime + polling, availability | Tags, saved replies, attachments, suggested replies, summaries, transfers, archiving |
+| 6 | WhatsApp Business | **In Progress** | Official Cloud API: verification, signatures, de-duplication, parsing, status updates, text + template send, 24 h window, STOP/START opt-out, simulator (parsing/signatures **Tested**) | Media, voice notes, interactive send, template management UI. **Blocked** on Meta credentials for a live test |
+| 7 | Appointments | **In Progress** | Slots, atomic capacity, idempotent booking, AI + staff booking, rescheduling (AI + API), cancellation, reminders | Calendar view, waiting list, no-show tracking, specialist schedules, reschedule button in the UI |
+| 15 | Communication automation | **In Progress** | Idempotent reminders (selection logic **Tested**), survey on resolve, complaint status notifications, opt-out enforcement, run history, scheduler thread + standalone worker | Workflow builder, campaigns, follow-ups, approvals, n8n hook |
+| 16 | Website chat & portal | **In Progress** | Public API with consent + rate limits (limiter **Tested**), embeddable widget (EN/FR), test page, on/off switch, human takeover | Authenticated patient portal (**Not Started**) |
+| 11 | AI voice contact centre | **In Progress** (simulator only) | Speech interfaces, mocks, speech formatting (**Tested**), DTMF, call records, simulated transfer, simulator UI | Live Asterisk bridge, real STT/TTS, barge-in, recording, queues. **Blocked** on Asterisk version and SIP access (docs/VOICE.md) |
+| 17 | Reporting & BI | **In Progress** | Daily/weekly/monthly/annual report; CSV, Excel, PDF export (maths + exports **Tested**); satisfaction summary | Agent productivity, call metrics, SLA compliance, scheduled e-mail distribution |
+| 18 | Cost & FinOps | **In Progress** | Per-request cost estimates, summary, simulator, monthly budget + alert + naive forecast, USD/FCFA (maths **Tested**) | Actual billing import, WhatsApp/voice metering, alert notifications |
+| 14 | Complaints & feedback | **In Progress** | Auto ticket from AI, SLA due date, history, resolution required, patient status notification, 1–5 survey capture | Attachments, analytics, department routing |
+| 13 | Escalation & routing | **In Progress** | All listed triggers except billing disputes; priorities; queue; hand-over vs notify-only | Configurable policies UI, skill/round-robin routing, supervisor escalation |
+| 9 | Patient & contact management | **In Progress** | Directory, language, consent status (web consent, STOP/START), OTP verification with expiry/lockout/rate limit (logic **Tested**), SMS gateway adapter | Guardian access, restrictions, de-duplication; SMS adapter never called live |
+| 10 | Services & pricing | **In Progress** | Catalogue, categories, fixed/estimate/assessment, effective dates, approval, AI quotes approved prices only | Insurance catalogue, bulk import |
+| 1 | Executive dashboard | **In Progress** | Computed KPIs with formulas, filters, charts, CSV export, synthetic-data warning | Call metrics, handling time, drill-down, comparisons |
+| 19 | Users & access control | **In Progress** | 14 roles, 23 server-enforced permissions, scrypt, password policy, lockout, TOTP two-step sign-in (**Tested** core), login audit | Custom-role editor UI, LDAP/SSO, department scoping |
+| 23 | Backup & recovery | **In Progress** | Encrypted logical backup, checksum + decrypt verification (crypto **Tested**), restore script, records | Scheduling, off-site copy, retention; restore never rehearsed |
+| 22 / 24 | Health & settings | **In Progress** | Liveness/readiness, component status with honest labels, settings UI | Metrics stack, alerting, branding, maintenance mode |
+| 8 | EHR / database integration | **Not Started** (interface only) | `HospitalBackend` protocol, typed tool registry, local adapter, in-memory mock | EHR adapter, FHIR/HL7, sync, circuit breakers. **Blocked** on MICEI EHR API specifications |
+
+## Other gaps against the master prompt
+
+- Redis, MinIO/S3 and a queue are not wired; the scheduler, WebSocket hub and rate limiter are in-process (run one API replica).
+- 28 of the ~45 listed tables exist. Alembic has only a baseline migration (creates the schema from the models).
+- shadcn/ui is approximated by local primitives. French UI covers navigation and common labels; all patient-facing texts and the chat widget are fully bilingual.
+- No lock files, Terraform, executed CI, load/security/browser tests, SRS/FRD/UAT documents.
+- E-mail: SMTP adapter exists but nothing sends e-mail yet. MFA secrets are stored unencrypted in the database (encrypted in backups).
+
+## Missing credentials / external dependencies
+
+| Needed for | What |
+|---|---|
+| Real AI answers | One provider account (AWS Bedrock proposed) with a model enabled in an approved region |
+| Live WhatsApp | Meta app secret, permanent token, phone-number ID, verify token, public HTTPS URL, approved reminder template |
+| Verification codes outside demo | An SMS gateway (URL + token) and each patient's registered number |
+| EHR adapter | MICEI EHR API documentation and a test environment |
+| Voice | Asterisk/Issabel version, SIP access, a test line, a speech provider |
+| Clinical safety | Clinician-approved emergency rules, message and escalation protocol |
+
+## Recommended next steps
+
+1. Install, run `pytest`, start the stack, click through every page; fix first-run defects; commit lock files.
+2. Connect one real model provider in sandbox; review answers with contact-centre staff.
+3. Load approved MICEI knowledge and prices; clinical review of safety rules.
+4. WhatsApp sandbox with a Meta test number; create the reminder template.
+5. Collect the PBX facts in docs/VOICE.md; obtain EHR specifications.
+6. Move in-process pieces to Redis + worker before scaling out.

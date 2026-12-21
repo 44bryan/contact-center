@@ -1,0 +1,229 @@
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import Page, client_ip, current_user, get_or_404, require
+from app.core.config import get_settings
+from app.core.security import (LOCKOUT, MAX_FAILED_LOGINS, PERMISSIONS, create_token, hash_password, password_problem,
+                               utcnow, verify_password)
+from app.db.models import Role, User
+from app.db.session import get_db
+from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
+from app.core.crypto import decrypt_field, encrypt_field, is_encrypted
+from app.services.common import audit
+
+
+def _mfa_plaintext(user: User) -> str:
+    """Return the MFA secret in plaintext, transparently decrypting if stored encrypted."""
+    raw = user.mfa_secret or ""
+    return decrypt_field(raw) if is_encrypted(raw) else raw
+
+router = APIRouter()
+
+# IP-based rate limiting: 10 login attempts per IP per 5 minutes
+_login_limiter = SlidingWindowLimiter(10, 300)
+
+
+def user_out(u: User) -> dict:
+    return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role.name, "role_id": u.role_id,
+            "permissions": u.role.permissions or [], "is_active": u.is_active, "availability": u.availability,
+            "department_id": u.department_id, "mfa_enabled": bool(u.mfa_enabled), "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None}
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+    otp: str | None = Field(default=None, max_length=12)
+
+
+@router.post("/auth/login")
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    if not _login_limiter.allow(ip):
+        raise HTTPException(429, "Too many login attempts. Please try again later.")
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
+    generic = HTTPException(401, "Invalid email or password")
+    if user is None:
+        verify_password(body.password, "scrypt$00$00")  # keep timing similar for unknown accounts
+        raise generic
+    if user.locked_until and user.locked_until > utcnow():
+        raise HTTPException(423, "Account temporarily locked after repeated failed sign-ins. Try again later.")
+    if not user.is_active or not verify_password(body.password, user.password_hash):
+        user.failed_logins = (user.failed_logins or 0) + 1
+        if user.failed_logins >= MAX_FAILED_LOGINS:
+            user.locked_until, user.failed_logins = utcnow() + LOCKOUT, 0
+            audit(db, user, "auth.lockout", "user", user.id, ip=client_ip(request))
+        audit(db, user, "auth.login_failed", "user", user.id, ip=client_ip(request))
+        db.commit()
+        raise generic
+    if user.mfa_enabled:
+        if not body.otp:
+            raise HTTPException(401, "mfa_required")  # password was correct; the client now asks for the code
+        if not verify_totp(_mfa_plaintext(user), body.otp):
+            user.failed_logins = (user.failed_logins or 0) + 1
+            if user.failed_logins >= MAX_FAILED_LOGINS:
+                user.locked_until, user.failed_logins = utcnow() + LOCKOUT, 0
+            audit(db, user, "auth.mfa_failed", "user", user.id, ip=client_ip(request))
+            db.commit()
+            raise HTTPException(401, "Invalid authentication code")
+    user.failed_logins, user.locked_until, user.last_login_at = 0, None, utcnow()
+    if user.availability == "offline":
+        user.availability = "available"
+    audit(db, user, "auth.login", "user", user.id, ip=client_ip(request))
+    db.commit()
+    s = get_settings()
+    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes), "token_type": "bearer", "user": user_out(user)}
+
+
+@router.get("/auth/me")
+def me(user: User = Depends(current_user)):
+    s = get_settings()
+    return {**user_out(user), "app_mode": s.app_mode, "hospital_name": s.hospital_name,
+            "whatsapp_live": s.whatsapp_live_enabled}
+
+
+class CodeIn(BaseModel):
+    code: str = Field(max_length=12)
+
+
+class PasswordIn(BaseModel):
+    password: str = Field(max_length=200)
+
+
+@router.post("/auth/mfa/setup")
+def mfa_setup(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Step 1: create a secret to scan into an authenticator app. MFA stays off until a code is confirmed."""
+    if user.mfa_enabled:
+        raise HTTPException(409, "Multi-factor authentication is already enabled")
+    secret = new_totp_secret()
+    user.mfa_secret = encrypt_field(secret)  # stored encrypted at rest
+    db.commit()
+    return {"secret": secret, "uri": totp_uri(secret, user.email, f"{get_settings().hospital_name} Contact Centre")}
+
+
+@router.post("/auth/mfa/enable")
+def mfa_enable(body: CodeIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not user.mfa_secret or not verify_totp(_mfa_plaintext(user), body.code):
+        raise HTTPException(422, "That code is not valid. Check the time on your phone and try again.")
+    user.mfa_enabled = True
+    audit(db, user, "auth.mfa_enabled", "user", user.id, ip=client_ip(request))
+    db.commit()
+    return user_out(user)
+
+
+@router.post("/auth/mfa/disable")
+def mfa_disable(body: PasswordIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(403, "Password is incorrect")
+    user.mfa_enabled, user.mfa_secret = False, None
+    audit(db, user, "auth.mfa_disabled", "user", user.id, ip=client_ip(request))
+    db.commit()
+    return user_out(user)
+
+
+class AvailabilityIn(BaseModel):
+    availability: str = Field(pattern="^(available|busy|away|offline|in_call)$")
+
+
+@router.put("/auth/me/availability")
+def set_availability(body: AvailabilityIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user.availability = body.availability
+    db.commit()
+    return user_out(user)
+
+
+@router.get("/roles")
+def roles(_: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Role).order_by(Role.name)).all()
+    return {"permissions": PERMISSIONS,
+            "items": [{"id": r.id, "name": r.name, "permissions": r.permissions, "is_system": r.is_system} for r in rows]}
+
+
+class RoleIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    permissions: list[str]
+
+
+@router.post("/roles")
+def create_role(body: RoleIn, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    unknown = [p for p in body.permissions if p not in PERMISSIONS]
+    if unknown:
+        raise HTTPException(422, f"Unknown permissions: {', '.join(unknown)}")
+    if db.scalar(select(Role).where(Role.name == body.name)):
+        raise HTTPException(409, "A role with this name already exists")
+    role = Role(name=body.name, permissions=body.permissions)
+    db.add(role)
+    audit(db, user, "role.create", "role", "", {"name": body.name, "permissions": body.permissions})
+    db.commit()
+    return {"id": role.id, "name": role.name, "permissions": role.permissions, "is_system": False}
+
+
+@router.get("/users")
+def list_users(page: Page = Depends(), _: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(User).order_by(User.full_name).limit(page.limit).offset(page.offset)).all()
+    return {"items": [user_out(u) for u in rows]}
+
+
+class UserIn(BaseModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)
+    full_name: str = Field(min_length=2, max_length=160)
+    password: str = Field(max_length=200)
+    role_id: str
+
+
+@router.post("/users")
+def create_user(body: UserIn, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    problem = password_problem(body.password)
+    if problem:
+        raise HTTPException(422, problem)
+    email = body.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(409, "A user with this email already exists")
+    role = get_or_404(db, Role, body.role_id)
+    if "*" in (role.permissions or []) and "*" not in (user.role.permissions or []):
+        raise HTTPException(403, "Only a Super Administrator can create another Super Administrator")
+    new = User(email=email, full_name=body.full_name, password_hash=hash_password(body.password), role_id=role.id)
+    db.add(new)
+    db.flush()
+    audit(db, user, "user.create", "user", new.id, {"email": email, "role": role.name})
+    db.commit()
+    db.refresh(new)
+    return user_out(new)
+
+
+class UserPatch(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=160)
+    role_id: str | None = None
+    is_active: bool | None = None
+    password: str | None = Field(default=None, max_length=200)
+
+
+@router.patch("/users/{user_id}")
+def update_user(user_id: str, body: UserPatch, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    target = get_or_404(db, User, user_id)
+    is_super = "*" in (user.role.permissions or [])
+    if "*" in (target.role.permissions or []) and not is_super:
+        raise HTTPException(403, "Only a Super Administrator can modify a Super Administrator")
+    changes = {}
+    if body.full_name is not None:
+        target.full_name = changes["full_name"] = body.full_name
+    if body.role_id is not None and body.role_id != target.role_id:
+        role = get_or_404(db, Role, body.role_id)
+        if "*" in (role.permissions or []) and not is_super:
+            raise HTTPException(403, "Only a Super Administrator can grant the Super Administrator role")
+        target.role_id, changes["role"] = role.id, role.name
+    if body.is_active is not None:
+        if target.id == user.id and not body.is_active:
+            raise HTTPException(409, "You cannot deactivate your own account")
+        target.is_active = changes["is_active"] = body.is_active
+    if body.password:
+        problem = password_problem(body.password)
+        if problem:
+            raise HTTPException(422, problem)
+        target.password_hash, target.locked_until, target.failed_logins = hash_password(body.password), None, 0
+        changes["password"] = "reset"
+    audit(db, user, "user.update", "user", target.id, changes)
+    db.commit()
+    db.refresh(target)
+    return user_out(target)

@@ -1,0 +1,108 @@
+"""Settings store, audit trail, realtime event hub and small shared helpers."""
+from __future__ import annotations
+
+import asyncio
+import secrets
+import string
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.db.models import AppSetting, AuditLog, Notification, User
+
+SETTING_DEFAULTS: dict = {
+    "ai_enabled": True,                 # global kill switch (False = humans only)
+    "ai_disabled_reason": "",
+    "confidence_threshold": 0.5,
+    "default_language": "en",
+    "emergency_message": {"en": "", "fr": ""},  # hospital-approved wording; empty = built-in default
+    "emergency_patterns": [],           # empty = built-in defaults (pending clinical approval)
+    "complaint_sla_hours": 72,
+    "cost_assumptions": {},
+    "hospital_contact": {"phone": "", "email": "", "address": ""},
+    "automation": {"reminders_enabled": True, "reminder_offsets_hours": [24, 2], "survey_enabled": True,
+                   "ticket_notifications_enabled": True, "whatsapp_reminder_template": ""},
+    "webchat_enabled": True,
+    "monthly_budget_usd": 0,            # 0 = no budget set
+    "budget_alert_percent": 80,
+}
+
+
+def get_setting(db: Session, key: str):
+    row = db.get(AppSetting, key)
+    return row.value.get("v") if row else SETTING_DEFAULTS.get(key)
+
+
+def set_setting(db: Session, key: str, value, user_id: str | None = None) -> None:
+    row = db.get(AppSetting, key)
+    if row:
+        row.value, row.updated_by = {"v": value}, user_id
+    else:
+        db.add(AppSetting(key=key, value={"v": value}, updated_by=user_id))
+
+
+def audit(db: Session, user: User | None, action: str, entity: str = "", entity_id: str = "",
+          detail: dict | None = None, ip: str = "") -> None:
+    """Append an audit record. The caller commits (so the record is atomic with the change it describes)."""
+    db.add(AuditLog(user_id=user.id if user else None, actor=user.email if user else "system", action=action,
+                    entity=entity, entity_id=entity_id or "", detail=detail or {}, ip=ip))
+
+
+def new_ref(prefix: str) -> str:
+    alphabet = string.ascii_uppercase.replace("O", "").replace("I", "") + "23456789"
+    return f"{prefix}-" + "".join(secrets.choice(alphabet) for _ in range(6))
+
+
+def local_now() -> datetime:
+    """Current hospital local time as a naive datetime (appointment slots are stored in local time)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo(get_settings().timezone)).replace(tzinfo=None)
+    except Exception:  # noqa: BLE001 - tz database missing: Africa/Douala is UTC+1 all year
+        return (datetime.now(timezone.utc) + timedelta(hours=1)).replace(tzinfo=None)
+
+
+class EventHub:
+    """In-process WebSocket fan-out. With several API replicas, back this with Redis pub/sub."""
+
+    def __init__(self):
+        self.clients: set = set()
+        self.loop: asyncio.AbstractEventLoop | None = None
+
+    async def connect(self, ws) -> None:
+        await ws.accept(subprotocol="bearer" if ws.scope.get("subprotocols") else None)
+        self.loop = asyncio.get_running_loop()
+        self.clients.add(ws)
+
+    def disconnect(self, ws) -> None:
+        self.clients.discard(ws)
+
+    async def _send(self, event: dict) -> None:
+        for ws in list(self.clients):
+            try:
+                if event.get("type") in ws.state.allowed:
+                    await ws.send_json(event)
+            except Exception:  # noqa: BLE001
+                self.clients.discard(ws)
+
+    def publish(self, event: dict) -> None:
+        """Safe to call from sync request handlers and background threads; never raises."""
+        if not self.clients or not self.loop:
+            return
+        try:
+            asyncio.run_coroutine_threadsafe(self._send(event), self.loop)
+        except RuntimeError:
+            pass
+
+
+hub = EventHub()
+
+
+def notify(db: Session, user_id: str, kind: str, title: str, body: str = "",
+           link: str = "", entity_type: str = "", entity_id: str = "") -> Notification:
+    """Create an in-app notification for a user."""
+    n = Notification(user_id=user_id, kind=kind, title=title, body=body,
+                     link=link, entity_type=entity_type, entity_id=entity_id)
+    db.add(n)
+    return n

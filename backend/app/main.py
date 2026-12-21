@@ -1,0 +1,63 @@
+"""MICEI Intelligent Contact Centre — API application."""
+import logging
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes import admin, ai, auth_users, campaigns, conversations, extras, knowledge, operations, referrals
+from app.core.config import get_settings
+from app.db.models import Base
+from app.db.session import SessionLocal, engine
+from app.services.automation import start_scheduler, stop_scheduler
+from app.services.seed import seed_demo, seed_reference
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Demo/sandbox convenience. In production run `alembic upgrade head` instead (AUTO_CREATE_TABLES=false).
+    if os.getenv("AUTO_CREATE_TABLES", "false" if settings.is_production else "true").lower() == "true":
+        Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        seed_reference(db)
+        if settings.seed_demo_data:
+            seed_demo(db)
+    if settings.run_scheduler:
+        start_scheduler()
+    yield
+    stop_scheduler()
+
+
+app = FastAPI(
+    title="MICEI Intelligent Contact Centre API", version="0.2.0", lifespan=lifespan,
+    description=f"Mode: **{settings.app_mode}**. Simulated integrations are never presented as live.",
+    docs_url=None if settings.is_production else "/docs", redoc_url=None,
+    openapi_url=None if settings.is_production else "/openapi.json")
+
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+for module in (auth_users, conversations, ai, knowledge, operations, admin, extras, referrals, campaigns):
+    app.include_router(module.router, prefix="/api/v1")
+app.include_router(extras.public_router, prefix="/api/v1")  # website chat (no staff login, rate-limited)
+app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return {"service": "MICEI Intelligent Contact Centre API", "mode": settings.app_mode, "docs": "/docs"}

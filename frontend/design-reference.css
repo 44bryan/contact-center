@@ -1,0 +1,908 @@
+/* ============================================================================
+   ENTERPRISE DASHBOARD DESIGN REFERENCE
+   Extracted from: Tremor Blocks, shadcn/ui Blocks, shadcnuikit
+   For: MICEI Contact Centre — React + Custom CSS
+   ============================================================================ */
+
+/* ============================================================================
+   1. TREMOR BLOCKS (blocks.tremor.so)
+   Modern analytics dashboard components built on Tailwind + Radix
+   ============================================================================ */
+
+/*
+ * TREMOR — COLOR SYSTEM
+ * Tremor uses a neutral gray scale + a blue primary by default.
+ * All colors reference CSS variables for light/dark switching.
+ */
+:root {
+  /* Backgrounds */
+  --tremor-bg-canvas:           #f9fafb;   /* gray-50, page background */
+  --tremor-bg-surface:          #ffffff;   /* white, card/panel background */
+  --tremor-bg-subtle:           #f3f4f6;   /* gray-100, secondary surfaces */
+  --tremor-bg-muted:            #e5e7eb;   /* gray-200, hover states */
+  --tremor-bg-emphasis:         #374151;   /* gray-700, inverted surfaces */
+
+  /* Borders */
+  --tremor-border-default:      #e5e7eb;   /* gray-200 */
+  --tremor-border-subtle:       #d1d5db;   /* gray-300, active borders */
+
+  /* Text */
+  --tremor-text-default:        #111827;   /* gray-900, primary text */
+  --tremor-text-secondary:      #6b7280;   /* gray-500, labels & secondary */
+  --tremor-text-muted:          #9ca3af;   /* gray-400, hint text */
+  --tremor-text-inverted:       #ffffff;   /* white, on dark backgrounds */
+
+  /* Brand / Primary */
+  --tremor-brand:               #3b82f6;   /* blue-500 */
+  --tremor-brand-muted:         #bfdbfe;   /* blue-200, light accent bg */
+  --tremor-brand-subtle:        #60a5fa;   /* blue-400, hover */
+  --tremor-brand-emphasis:      #1d4ed8;   /* blue-700, active/pressed */
+
+  /* Ring / Focus */
+  --tremor-ring:                #3b82f6;   /* blue-500 */
+  --tremor-ring-offset:         2px;
+
+  /* Chart palette (sequential) */
+  --tremor-chart-1:             #3b82f6;   /* blue-500 */
+  --tremor-chart-2:             #6366f1;   /* indigo-500 */
+  --tremor-chart-3:             #8b5cf6;   /* violet-500 */
+  --tremor-chart-4:             #a855f7;   /* purple-500 */
+  --tremor-chart-5:             #d946ef;   /* fuchsia-500 */
+  --tremor-chart-6:             #ec4899;   /* pink-500 */
+}
+
+/* Tremor dark mode */
+.dark {
+  --tremor-bg-canvas:           #030712;   /* gray-950 */
+  --tremor-bg-surface:          #111827;   /* gray-900 */
+  --tremor-bg-subtle:           #1f2937;   /* gray-800 */
+  --tremor-bg-muted:            #374151;   /* gray-700 */
+  --tremor-bg-emphasis:         #d1d5db;   /* gray-300 */
+
+  --tremor-border-default:      #1f2937;   /* gray-800 */
+  --tremor-border-subtle:       #374151;   /* gray-700 */
+
+  --tremor-text-default:        #f9fafb;   /* gray-50 */
+  --tremor-text-secondary:      #9ca3af;   /* gray-400 */
+  --tremor-text-muted:          #6b7280;   /* gray-500 */
+
+  --tremor-brand:               #3b82f6;
+  --tremor-brand-muted:         #1e3a5f;
+}
+
+/*
+ * TREMOR — TYPOGRAPHY
+ */
+/* Font stack: Inter var (preferred), system fallback */
+/* font-family: 'Inter var', ui-sans-serif, system-ui, -apple-system, sans-serif; */
+
+/* Text scale used across Tremor components: */
+/* xs:   font-size: 0.75rem  (12px), line-height: 1rem    (16px) */
+/* sm:   font-size: 0.875rem (14px), line-height: 1.25rem (20px)  — default body */
+/* base: font-size: 1rem     (16px), line-height: 1.5rem  (24px) */
+/* lg:   font-size: 1.125rem (18px), line-height: 1.75rem (28px) */
+/* xl:   font-size: 1.25rem  (20px), line-height: 1.75rem (28px) */
+/* 2xl:  font-size: 1.5rem   (24px), line-height: 2rem    (32px) */
+/* 3xl:  font-size: 1.875rem (30px), line-height: 2.25rem (36px)  — KPI value */
+
+/* Font weights: */
+/* normal: 400  — body text, descriptions */
+/* medium: 500  — labels, table headers, secondary headings */
+/* semibold: 600 — card titles, section headings */
+/* bold: 700    — KPI metric values, page titles */
+
+/* Letter spacing: */
+/* tight: -0.025em  — large headings & KPI values */
+/* normal: 0        — body text */
+/* wide: 0.025em    — uppercase micro labels */
+
+/*
+ * TREMOR — SPACING
+ */
+/* Page-level content padding:   padding: 1.5rem (24px) on desktop, 1rem (16px) on mobile */
+/* Card internal padding:        padding: 1.5rem (24px) */
+/* Card header to body gap:      gap/margin-top: 1rem (16px) */
+/* Grid gap (card grid):         gap: 1.5rem (24px) */
+/* KPI row gap (between cards):  gap: 1rem (16px) to 1.5rem (24px) */
+/* Section vertical spacing:     margin-bottom: 2rem (32px) */
+/* Inline element gap (badges):  gap: 0.5rem (8px) */
+/* Tight element gap (icon+txt): gap: 0.25rem (4px) to 0.375rem (6px) */
+
+/*
+ * TREMOR — BORDER RADIUS
+ */
+/* Default (cards, containers):  border-radius: 0.75rem (12px) — "rounded-xl" */
+/* Buttons, inputs, selects:     border-radius: 0.5rem  (8px)  — "rounded-lg" */
+/* Badges, tags:                 border-radius: 9999px          — "rounded-full" */
+/* Inner chart area rounding:    border-radius: 0.375rem (6px)  — bar chart bars */
+
+/*
+ * TREMOR — SHADOWS
+ */
+/* Cards:   box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);  — shadow-sm */
+/*          PLUS a ring border: box-shadow: 0 0 0 1px var(--tremor-border-default);       */
+/* Elevated (dropdowns, modals): box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); */
+/* Tremor prefers ring-based borders over box-shadow for most cards (crisp 1px border look) */
+
+/*
+ * TREMOR — KPI CARD STRUCTURE
+ * Element order top to bottom:
+ *   1. Label (text-sm, 14px, font-medium 500, gray-500)
+ *   2. Metric Value (text-3xl, 30px, font-bold 700, gray-900, letter-spacing: -0.025em)
+ *   3. Delta / Change badge (inline-flex, text-sm, with arrow icon)
+ *   4. Optional sparkline or bar (height: 40-56px, margin-top: 16px)
+ */
+.tremor-kpi-card {
+  /* Structural reference — not for direct use */
+  padding: 1.5rem;              /* 24px */
+  border-radius: 0.75rem;      /* 12px */
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+.tremor-kpi-label {
+  font-size: 0.875rem;         /* 14px */
+  font-weight: 500;
+  color: #6b7280;
+  line-height: 1.25rem;        /* 20px */
+}
+.tremor-kpi-value {
+  font-size: 1.875rem;         /* 30px */
+  font-weight: 700;
+  color: #111827;
+  line-height: 2.25rem;        /* 36px */
+  letter-spacing: -0.025em;
+  margin-top: 0.25rem;         /* 4px */
+}
+.tremor-kpi-delta-positive {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #059669;              /* emerald-600 */
+  margin-top: 0.5rem;          /* 8px */
+}
+.tremor-kpi-delta-negative {
+  color: #dc2626;              /* red-600 */
+}
+
+/*
+ * TREMOR — CHART CONTAINERS
+ */
+.tremor-chart-card {
+  padding: 1.5rem;              /* 24px */
+  border-radius: 0.75rem;       /* 12px */
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+.tremor-chart-title {
+  font-size: 1rem;             /* 16px */
+  font-weight: 600;
+  color: #111827;
+}
+.tremor-chart-subtitle {
+  font-size: 0.875rem;         /* 14px */
+  font-weight: 400;
+  color: #6b7280;
+  margin-top: 0.125rem;        /* 2px */
+}
+/* Chart area itself: */
+/* height: 288px (h-72) for main charts, 192px (h-48) for compact */
+/* padding-top on chart area: 1.5rem after header */
+/* Grid lines: stroke #e5e7eb (gray-200), strokeDasharray: "3 3" */
+/* Axis labels: fill #6b7280 (gray-500), font-size 12px */
+/* Tooltip: bg white, border 1px #e5e7eb, border-radius 8px, shadow-lg, padding 12px */
+
+/*
+ * TREMOR — GRID LAYOUTS
+ */
+/* KPI row: grid, grid-template-columns: repeat(4, 1fr), gap: 24px */
+/*   On tablet: repeat(2, 1fr) */
+/*   On mobile: 1fr */
+/* Chart grid: grid, grid-template-columns: repeat(2, 1fr), gap: 24px */
+/*   Full-width chart: grid-column: span 2 */
+/* Sidebar + main: grid-template-columns: 280px 1fr */
+
+/*
+ * TREMOR — FILTER / TOOLBAR
+ */
+/* Height: 40px (h-10) for select/button in toolbar */
+/* Background: transparent or white */
+/* Border: 1px solid #e5e7eb */
+/* Border-radius: 8px */
+/* Padding horizontal: 12px */
+/* Font-size: 14px */
+/* Gap between filters: 8px */
+/* Toolbar padding-bottom: 16px (margin from content) */
+
+/*
+ * TREMOR — BUTTONS
+ */
+/* sm: height 32px, padding 0 12px, font-size 13px, border-radius 6px */
+/* md: height 36px, padding 0 16px, font-size 14px, border-radius 8px */
+/* lg: height 40px, padding 0 20px, font-size 14px, border-radius 8px */
+/* Primary: bg #3b82f6, color #fff, hover bg #2563eb */
+/* Secondary: bg #fff, border 1px #e5e7eb, color #374151, hover bg #f9fafb */
+/* Ghost: bg transparent, color #6b7280, hover bg #f3f4f6 */
+
+/*
+ * TREMOR — INPUTS
+ */
+/* Height: 36px (default), 40px (lg) */
+/* Padding: 0 12px */
+/* Border: 1px solid #d1d5db (gray-300) */
+/* Border-radius: 8px */
+/* Font-size: 14px */
+/* Focus: ring 2px #3b82f6, border-color #3b82f6 */
+/* Placeholder color: #9ca3af */
+
+
+/* ============================================================================
+   2. SHADCN/UI BLOCKS (ui.shadcn.com/blocks)
+   Component-driven system using CSS custom properties + Radix primitives
+   ============================================================================ */
+
+/*
+ * SHADCN — COLOR SYSTEM (HSL-based design tokens)
+ * shadcn uses HSL values without the hsl() wrapper for composability.
+ * Default "zinc" neutral palette shown.
+ */
+:root {
+  /* Core surfaces */
+  --shadcn-background:          hsl(0 0% 100%);         /* #ffffff */
+  --shadcn-foreground:          hsl(240 10% 3.9%);      /* #09090b — near black */
+
+  /* Cards */
+  --shadcn-card:                hsl(0 0% 100%);         /* #ffffff */
+  --shadcn-card-foreground:     hsl(240 10% 3.9%);      /* #09090b */
+
+  /* Popover / Dropdown */
+  --shadcn-popover:             hsl(0 0% 100%);
+  --shadcn-popover-foreground:  hsl(240 10% 3.9%);
+
+  /* Primary action */
+  --shadcn-primary:             hsl(240 5.9% 10%);      /* #18181b — zinc-900 */
+  --shadcn-primary-foreground:  hsl(0 0% 98%);          /* #fafafa */
+
+  /* Secondary */
+  --shadcn-secondary:           hsl(240 4.8% 95.9%);    /* #f4f4f5 — zinc-100 */
+  --shadcn-secondary-foreground: hsl(240 5.9% 10%);
+
+  /* Muted (subtler variant) */
+  --shadcn-muted:               hsl(240 4.8% 95.9%);    /* #f4f4f5 */
+  --shadcn-muted-foreground:    hsl(240 3.8% 46.1%);    /* #71717a — zinc-500 */
+
+  /* Accent (hover states) */
+  --shadcn-accent:              hsl(240 4.8% 95.9%);    /* #f4f4f5 */
+  --shadcn-accent-foreground:   hsl(240 5.9% 10%);
+
+  /* Destructive */
+  --shadcn-destructive:         hsl(0 84.2% 60.2%);     /* #ef4444 — red-500 */
+  --shadcn-destructive-foreground: hsl(0 0% 98%);
+
+  /* Borders & inputs */
+  --shadcn-border:              hsl(240 5.9% 90%);      /* #e4e4e7 — zinc-200 */
+  --shadcn-input:               hsl(240 5.9% 90%);      /* same as border */
+  --shadcn-ring:                hsl(240 5.9% 10%);      /* zinc-900 for focus ring */
+
+  /* Chart colors (shadcn charts plugin) */
+  --shadcn-chart-1:             hsl(12 76% 61%);        /* warm orange */
+  --shadcn-chart-2:             hsl(173 58% 39%);       /* teal */
+  --shadcn-chart-3:             hsl(197 37% 24%);       /* dark blue */
+  --shadcn-chart-4:             hsl(43 74% 66%);        /* gold */
+  --shadcn-chart-5:             hsl(27 87% 67%);        /* amber */
+
+  /* Radius */
+  --shadcn-radius:              0.5rem;                  /* 8px — the base radius */
+}
+
+/* shadcn dark mode (zinc palette) */
+.dark {
+  --shadcn-background:          hsl(240 10% 3.9%);      /* #09090b */
+  --shadcn-foreground:          hsl(0 0% 98%);          /* #fafafa */
+  --shadcn-card:                hsl(240 10% 3.9%);
+  --shadcn-card-foreground:     hsl(0 0% 98%);
+  --shadcn-primary:             hsl(0 0% 98%);
+  --shadcn-primary-foreground:  hsl(240 5.9% 10%);
+  --shadcn-secondary:           hsl(240 3.7% 15.9%);    /* #27272a — zinc-800 */
+  --shadcn-secondary-foreground: hsl(0 0% 98%);
+  --shadcn-muted:               hsl(240 3.7% 15.9%);
+  --shadcn-muted-foreground:    hsl(240 5% 64.9%);      /* #a1a1aa — zinc-400 */
+  --shadcn-accent:              hsl(240 3.7% 15.9%);
+  --shadcn-accent-foreground:   hsl(0 0% 98%);
+  --shadcn-destructive:         hsl(0 62.8% 30.6%);     /* darker red */
+  --shadcn-border:              hsl(240 3.7% 15.9%);    /* #27272a */
+  --shadcn-input:               hsl(240 3.7% 15.9%);
+  --shadcn-ring:                hsl(240 4.9% 83.9%);    /* #d4d4d8 — zinc-300 */
+}
+
+/*
+ * SHADCN — TYPOGRAPHY
+ */
+/* Font: "Inter" or Geist Sans (newer shadcn docs use Geist) */
+/* font-family: 'Geist Sans', 'Inter', ui-sans-serif, system-ui, sans-serif; */
+
+/* Heading scale: */
+/* h1: font-size 2.25rem (36px), font-weight 800, line-height 2.5rem (40px), letter-spacing -0.025em */
+/* h2: font-size 1.875rem (30px), font-weight 600, line-height 2.25rem (36px), letter-spacing -0.025em */
+/* h3: font-size 1.5rem (24px), font-weight 600, line-height 2rem (32px) */
+/* h4: font-size 1.25rem (20px), font-weight 600, line-height 1.75rem (28px) */
+
+/* Body: */
+/* p:    font-size 0.875rem (14px), font-weight 400, line-height 1.5 (21px) */
+/* small: font-size 0.8125rem (13px), font-weight 500, line-height 1.25 */
+/* muted: font-size 0.875rem, color var(--muted-foreground) */
+
+/* Tracking/spacing: */
+/* "tracking-tight" on headings: letter-spacing -0.025em */
+
+/*
+ * SHADCN — SPACING
+ */
+/* Page container max-width: 80rem (1280px), padding-inline: 2rem (32px) */
+/* Card padding: 1.5rem (24px) — specifically p-6 */
+/* Card header padding: 1.5rem 1.5rem 0 — no bottom padding, body adds gap */
+/* Card header to content gap: 1.5rem (via flex + gap or padding-top on body) */
+/* Grid gap: 1rem (16px) for tight, 1.5rem (24px) default, 2rem (32px) for loose */
+/* Stack gap (vertical items): 0.5rem (8px) tight, 1rem (16px) default */
+/* Section separator: 2rem to 3rem (32-48px) vertical margin */
+
+/*
+ * SHADCN — BORDER RADIUS
+ * Uses a base --radius variable, then derives others:
+ */
+/* --radius:     0.5rem  (8px)  — base, used for cards, dialogs */
+/* calc(--radius - 2px): 6px   — inner elements (table cells, nested containers) */
+/* calc(--radius - 4px): 4px   — small elements (badges) */
+/* Full: 9999px                — avatars, circular badges */
+/* Buttons: 0.5rem (8px) */
+/* Inputs: 0.5rem (8px) */
+
+/*
+ * SHADCN — SHADOWS
+ */
+/* shadow-sm:  box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); */
+/* shadow:     box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); */
+/* shadow-md:  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); */
+/* shadow-lg:  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); */
+/* Cards in shadcn use BORDER only (no shadow) by default: border 1px solid var(--border) */
+/* Elevated cards (dropdowns, popovers): shadow-md + border */
+
+/*
+ * SHADCN — COMPONENT DIMENSIONS
+ */
+/* Button sizes: */
+/*   sm:      height 32px,  padding 0 12px,    font-size 14px, icon 16px */
+/*   default: height 36px,  padding 0 16px,    font-size 14px */
+/*   lg:      height 40px,  padding 0 32px,    font-size 14px */
+/*   icon:    height 36px,  width 36px,        icon 16px */
+
+/* Input: */
+/*   default: height 36px,  padding 8px 12px,  font-size 14px */
+/*   file:    height auto,  padding 6px 12px */
+
+/* Select trigger: height 36px, padding 8px 12px */
+/* Textarea: min-height 60px, padding 8px 12px */
+
+/* Dialog: */
+/*   sm:   max-width 24rem  (384px) */
+/*   default: max-width 32rem (512px) */
+/*   lg:   max-width 42rem  (672px) */
+/*   padding: 1.5rem (24px) */
+
+/* Table: */
+/*   header cell: padding 12px 16px, font-weight 500, font-size 14px, color muted-foreground */
+/*   body cell:   padding 12px 16px, font-size 14px */
+/*   row height:  ~52px (content + padding) */
+/*   row border:  border-bottom 1px solid var(--border) */
+/*   header bg:   var(--muted) or transparent */
+
+/* Avatar: */
+/*   sm: 32px, md: 40px, lg: 48px */
+/*   border-radius: 9999px */
+
+/* Badge: */
+/*   padding: 2px 10px (0.125rem 0.625rem) */
+/*   font-size: 12px */
+/*   font-weight: 600 */
+/*   border-radius: 9999px */
+/*   line-height: 1.25rem (20px) */
+
+/*
+ * SHADCN — FORM PATTERNS
+ */
+/* Label: font-size 14px, font-weight 500, margin-bottom 8px */
+/* Error text: font-size 14px, color destructive, margin-top 8px */
+/* Form field vertical gap: 1.5rem (24px) between field groups */
+/* Horizontal form: gap 1rem (16px) between columns */
+/* Description text: font-size 14px, color muted-foreground, margin-top 4px */
+
+
+/* ============================================================================
+   3. SHADCNUIKIT DASHBOARD BLOCKS (shadcnuikit.com)
+   Pre-built dashboard layouts using shadcn primitives
+   ============================================================================ */
+
+/*
+ * SHADCNUIKIT — DASHBOARD LAYOUT
+ */
+/* Sidebar width: 16rem (256px) collapsed, expandable */
+/* Sidebar collapsed: 3.5rem (56px) */
+/* Header height: 3.5rem (56px) or 4rem (64px) */
+/* Content area padding: 1.5rem (24px) on all sides */
+/* Content max-width: none (fluid), or 80rem (1280px) centered */
+
+/* Page title: font-size 1.5rem (24px), font-weight 700, color foreground */
+/* Page description: font-size 0.875rem (14px), color muted-foreground, margin-top 4px */
+/* Title to content gap: 1.5rem (24px) */
+
+/*
+ * SHADCNUIKIT — KPI STAT CARDS
+ * Common pattern across all dashboard templates:
+ *
+ * Structure (top to bottom):
+ *   1. Header row: flex, justify-between, align-center
+ *      - Left: label (14px, 500 weight, muted-foreground)
+ *      - Right: icon (16px, muted-foreground) or category badge
+ *   2. Metric value (30px, 700 weight, foreground, tracking -0.025em)
+ *   3. Comparison line: (14px, muted-foreground) with colored delta
+ *      e.g., "+12.5% from last month" where +12.5% is green
+ *   4. Optional: mini chart (sparkline 32-48px tall) or progress bar
+ */
+.dashboard-kpi-card {
+  padding: 1.5rem;
+  border: 1px solid hsl(240 5.9% 90%);
+  border-radius: 0.75rem;       /* 12px — slightly more rounded than base */
+  background: hsl(0 0% 100%);
+}
+
+.dashboard-kpi-card .kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dashboard-kpi-card .kpi-label {
+  font-size: 0.875rem;         /* 14px */
+  font-weight: 500;
+  color: hsl(240 3.8% 46.1%);  /* muted-foreground */
+  line-height: 1.25rem;
+}
+
+.dashboard-kpi-card .kpi-icon {
+  width: 1rem;                 /* 16px */
+  height: 1rem;
+  color: hsl(240 3.8% 46.1%);
+}
+
+.dashboard-kpi-card .kpi-value {
+  font-size: 1.875rem;         /* 30px */
+  font-weight: 700;
+  color: hsl(240 10% 3.9%);    /* foreground */
+  letter-spacing: -0.025em;
+  line-height: 2.25rem;        /* 36px */
+  margin-top: 0.375rem;        /* 6px */
+}
+
+.dashboard-kpi-card .kpi-comparison {
+  font-size: 0.8125rem;        /* 13px */
+  color: hsl(240 3.8% 46.1%);
+  margin-top: 0.25rem;         /* 4px */
+  line-height: 1.25rem;
+}
+
+.dashboard-kpi-card .kpi-delta-up {
+  color: hsl(142 71% 45%);     /* green-500 */
+  font-weight: 500;
+}
+
+.dashboard-kpi-card .kpi-delta-down {
+  color: hsl(0 84% 60%);       /* red-500 */
+  font-weight: 500;
+}
+
+/*
+ * SHADCNUIKIT — CHART CARDS
+ */
+.dashboard-chart-card {
+  padding: 1.5rem;
+  border: 1px solid hsl(240 5.9% 90%);
+  border-radius: 0.75rem;
+  background: hsl(0 0% 100%);
+}
+
+.dashboard-chart-card .chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;       /* 24px spacing before chart */
+}
+
+.dashboard-chart-card .chart-title {
+  font-size: 1rem;             /* 16px */
+  font-weight: 600;
+  color: hsl(240 10% 3.9%);
+}
+
+.dashboard-chart-card .chart-description {
+  font-size: 0.875rem;
+  color: hsl(240 3.8% 46.1%);
+  margin-top: 0.125rem;
+}
+
+/* Chart area standard heights */
+/* Compact chart: 192px (12rem) */
+/* Default chart: 288px (18rem) */
+/* Large chart:   384px (24rem) */
+/* Sparkline in KPI card: 40-56px */
+
+
+/* ============================================================================
+   4. CONSOLIDATED ACTIONABLE PATTERNS
+   Ready-to-use CSS for MICEI Contact Centre
+   ============================================================================ */
+
+/*
+ * RECOMMENDED DESIGN TOKEN MAPPING
+ * Map enterprise patterns to your existing --brand, --surface, --canvas system
+ */
+
+/*
+  Recommended updates to your index.css :root:
+
+  --canvas:        #f9fafb       (gray-50, matches Tremor/shadcn page bg)
+  --surface:       #ffffff       (card bg)
+  --surface-raised: #f4f4f5     (secondary surface, e.g. table header, code blocks)
+  --ink:           #09090b       (near-black primary text — shadcn foreground)
+  --ink-2:         #3f3f46       (zinc-700 — secondary text, slightly heavier than current)
+  --ink-3:         #71717a       (zinc-500 — muted labels, descriptions)
+  --muted:         #a1a1aa       (zinc-400 — hint text, placeholders)
+  --line:          #e4e4e7       (zinc-200 — primary border)
+  --line-2:        #d4d4d8       (zinc-300 — heavier border, active states)
+
+  Dark mode:
+  --canvas:        #09090b       (zinc-950)
+  --surface:       #18181b       (zinc-900)
+  --surface-raised: #27272a     (zinc-800)
+  --ink:           #fafafa       (zinc-50)
+  --ink-2:         #d4d4d8       (zinc-300)
+  --ink-3:         #a1a1aa       (zinc-400)
+  --muted:         #71717a       (zinc-500)
+  --line:          #27272a       (zinc-800)
+  --line-2:        #3f3f46       (zinc-700)
+
+  Semantic (keep your existing ones, these are the standard enterprise values):
+  --success:       #10b981       (emerald-500, same as yours)
+  --warning:       #f59e0b       (amber-500, same as yours)
+  --danger:        #ef4444       (red-500)
+  --info:          #3b82f6       (blue-500)
+*/
+
+/*
+ * RECOMMENDED KPI CARD CSS (ready to copy)
+ */
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;       /* 12px */
+  padding: 1.5rem;              /* 24px */
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  transition: box-shadow 0.15s ease;
+}
+.stat-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+}
+.stat-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stat-card__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-3);
+  line-height: 1.25rem;
+}
+.stat-card__icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--ink-3);
+}
+.stat-card__value {
+  font-size: 1.875rem;         /* 30px */
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 2.25rem;
+  margin-top: 0.375rem;
+}
+.stat-card__delta {
+  font-size: 0.8125rem;        /* 13px */
+  color: var(--ink-3);
+  margin-top: 0.25rem;
+  line-height: 1.25rem;
+}
+.stat-card__delta--up { color: var(--success); font-weight: 500; }
+.stat-card__delta--down { color: var(--danger); font-weight: 500; }
+
+/*
+ * RECOMMENDED CHART CARD CSS
+ */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+.chart-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.chart-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chart-card__subtitle {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+/*
+ * RECOMMENDED DASHBOARD GRID
+ */
+.dashboard-grid {
+  display: grid;
+  gap: 1.5rem;                 /* 24px */
+}
+.dashboard-grid--kpi {
+  grid-template-columns: repeat(4, 1fr);
+}
+.dashboard-grid--charts {
+  grid-template-columns: repeat(2, 1fr);
+}
+.dashboard-grid--full {
+  grid-template-columns: 1fr;
+}
+/* Chart spanning full width in a 2-col grid */
+.dashboard-grid__span-2 {
+  grid-column: span 2;
+}
+
+/* Responsive breakpoints (match Tremor/shadcn patterns) */
+@media (max-width: 1024px) {
+  .dashboard-grid--kpi { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid--charts { grid-template-columns: 1fr; }
+  .dashboard-grid__span-2 { grid-column: span 1; }
+}
+@media (max-width: 640px) {
+  .dashboard-grid--kpi { grid-template-columns: 1fr; }
+}
+
+/*
+ * RECOMMENDED TABLE CSS
+ */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.data-table thead th {
+  padding: 0.75rem 1rem;       /* 12px 16px */
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  background: transparent;     /* or var(--surface-raised) for shaded header */
+}
+.data-table tbody td {
+  padding: 0.75rem 1rem;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.data-table tbody tr:hover {
+  background: var(--surface-raised, #f4f4f5);
+}
+/* Row height target: ~52px (12px top + 16px line + 12px bottom + 1px border) */
+
+/*
+ * RECOMMENDED BUTTON CSS
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;        /* 14px */
+  font-weight: 500;
+  border-radius: 0.5rem;      /* 8px */
+  transition: background 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn--sm   { height: 2rem;    padding: 0 0.75rem; font-size: 0.8125rem; border-radius: 0.375rem; }
+.btn--md   { height: 2.25rem; padding: 0 1rem; }
+.btn--lg   { height: 2.5rem;  padding: 0 1.25rem; }
+
+/*
+ * RECOMMENDED INPUT CSS
+ */
+.input {
+  height: 2.25rem;             /* 36px */
+  padding: 0.5rem 0.75rem;    /* 8px 12px */
+  font-size: 0.875rem;        /* 14px */
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;      /* 8px */
+  background: var(--surface);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+/*
+ * RECOMMENDED BADGE CSS
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;  /* 2px 10px */
+  font-size: 0.75rem;          /* 12px */
+  font-weight: 600;
+  line-height: 1.25rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+/*
+ * RECHARTS STYLING RECOMMENDATIONS
+ * Based on Tremor's chart patterns
+ */
+/*
+  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+
+  <XAxis
+    tick={{ fontSize: 12, fill: 'var(--ink-3)' }}
+    tickLine={false}
+    axisLine={{ stroke: 'var(--line)' }}
+  />
+
+  <YAxis
+    tick={{ fontSize: 12, fill: 'var(--ink-3)' }}
+    tickLine={false}
+    axisLine={false}
+    width={48}
+  />
+
+  <Tooltip
+    contentStyle={{
+      background: 'var(--surface)',
+      border: '1px solid var(--line)',
+      borderRadius: '8px',
+      boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)',
+      padding: '12px',
+      fontSize: '14px',
+    }}
+    labelStyle={{ fontWeight: 600, marginBottom: '4px', color: 'var(--ink)' }}
+    itemStyle={{ color: 'var(--ink-3)', padding: '2px 0' }}
+  />
+
+  Area chart gradient pattern (Tremor style):
+  <defs>
+    <linearGradient id="gradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.2} />
+      <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+    </linearGradient>
+  </defs>
+  <Area fill="url(#gradient)" stroke="#3b82f6" strokeWidth={2} />
+
+  Bar chart: border-radius on bars via radius={[4, 4, 0, 0]} (top corners)
+  Pie chart: innerRadius="60%" for donut, paddingAngle={2}
+*/
+
+/*
+ * FILTER TOOLBAR CSS
+ */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;                 /* 8px */
+  padding-bottom: 1rem;        /* 16px before content */
+  flex-wrap: wrap;
+}
+.toolbar__select,
+.toolbar__input {
+  height: 2.25rem;             /* 36px, same as inputs */
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/*
+ * DIALOG / MODAL CSS
+ */
+.dialog-overlay {
+  background: rgba(0, 0, 0, 0.5);
+  /* or for the modern frosted-glass look: */
+  /* background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px); */
+}
+.dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;      /* 12px */
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  max-width: 32rem;            /* 512px default */
+  width: calc(100% - 2rem);
+}
+.dialog__title {
+  font-size: 1.125rem;         /* 18px */
+  font-weight: 600;
+  color: var(--ink);
+}
+.dialog__description {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  margin-top: 0.25rem;
+}
+.dialog__body {
+  margin-top: 1.5rem;
+}
+.dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+
+/* ============================================================================
+   QUICK REFERENCE SUMMARY
+   ============================================================================
+
+   FONTS:      Inter / Geist Sans, system fallback
+   BODY TEXT:  14px / 500 weight for labels, 400 for body
+   KPI VALUE:  30px / 700 weight / -0.025em tracking
+   HEADINGS:   16-24px / 600-700 weight / -0.025em tracking
+
+   CARD:       padding 24px, border 1px solid --line, radius 12px, bg --surface
+   BUTTON:     height 36px, padding 0 16px, radius 8px, 14px text
+   INPUT:      height 36px, padding 8px 12px, radius 8px, 14px text
+   BADGE:      padding 2px 10px, radius 9999px, 12px 600 weight
+   TABLE ROW:  padding 12px 16px, ~52px height, bottom border
+   DIALOG:     max-width 512px, padding 24px, radius 12px
+
+   GRID:       gap 24px, 4-col KPI, 2-col charts
+   PAGE PAD:   24px all sides
+   SECTION GAP: 32px vertical
+
+   SHADOWS:    Cards use border only (no shadow) or shadow-sm
+               Elevated: 0 10px 15px -3px rgba(0,0,0,0.1)
+               Hover: 0 4px 6px -1px rgba(0,0,0,0.1)
+
+   FOCUS RING: 0 0 0 2px brand@25% opacity
+
+   CHART GRID: strokeDasharray "3 3", stroke --line, no vertical lines
+   CHART AXIS: 12px, --ink-3, no tick lines, left axis no axis line
+   CHART TIP:  12px radius, shadow-lg, 12px padding
+   BAR RADIUS: 4px top corners
+   AREA FILL:  linear gradient brand 20%→0% opacity
+
+   ============================================================================ */

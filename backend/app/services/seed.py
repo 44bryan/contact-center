@@ -1,0 +1,151 @@
+"""Reference data (always) and clearly-labelled SYNTHETIC demonstration data (demo mode only).
+
+Nothing here is real MICEI information: names, prices, hours and phone numbers are placeholders.
+Demo phone numbers use the invalid prefix +2370… so they can never reach a real subscriber.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, time, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.ai.orchestrator import DEFAULT_AGENTS
+from app.core.config import get_settings
+from app.core.security import DEFAULT_ROLES, hash_password
+from app.db.models import (AIAgent, AIProviderConfig, AppointmentSlot, Department, Document, HospitalService, PromptVersion,
+                           Role, ServicePrice, User)
+from app.services.common import local_now
+from app.services.hospital import checksum, index_document
+
+log = logging.getLogger("micei.seed")
+SAMPLE = "[SAMPLE — not official MICEI information]"
+SAMPLE_FR = "[EXEMPLE — information non officielle]"
+
+AGENT_DESCRIPTIONS = {
+    "general": "Answers general questions from the approved knowledge base.",
+    "appointments": "Books, shows and cancels appointments through authorised tools, with explicit confirmation.",
+    "pricing": "Quotes approved prices from the service catalogue. Never estimates.",
+    "services": "Describes departments and services from the catalogue.",
+    "complaints": "Registers complaints as tickets and acknowledges them without making promises.",
+    "escalation": "Hands conversations over to human agents.",
+}
+
+DEPARTMENTS = [
+    ("general", "General ophthalmology", "Ophtalmologie générale"), ("retina", "Retina", "Rétine"),
+    ("glaucoma", "Glaucoma", "Glaucome"), ("paediatric", "Paediatric ophthalmology", "Ophtalmologie pédiatrique"),
+    ("cataract", "Cataract", "Cataracte"), ("optical", "Optical shop", "Boutique d'optique"),
+]
+
+# (department, name_en, name_fr, kind, [(category, amount or None, price_type)])
+SERVICES = [
+    ("general", "General eye consultation", "Consultation ophtalmologique générale", "consultation",
+     [("Standard", 10000, "fixed"), ("Fast Track/Express", 20000, "fixed"), ("VIP", 35000, "fixed")]),
+    ("retina", "Retina consultation", "Consultation rétine", "consultation", [("Standard", 15000, "fixed")]),
+    ("glaucoma", "Glaucoma consultation", "Consultation glaucome", "consultation", [("Standard", 15000, "fixed")]),
+    ("paediatric", "Paediatric eye consultation", "Consultation ophtalmologique pédiatrique", "consultation", [("Standard", 10000, "fixed")]),
+    ("cataract", "Cataract surgery", "Chirurgie de la cataracte", "surgery", [("Standard", None, "assessment")]),
+    ("retina", "OCT scan", "Examen OCT", "diagnostic", [("Standard", 25000, "estimate")]),
+    ("optical", "Spectacle fitting", "Montage de lunettes", "optical", [("Standard", None, "assessment")]),
+]
+
+DOCS = [
+    ("Opening hours", "Opening hours", "en",
+     f"{SAMPLE}\nThe hospital is open Monday to Friday from 7:30 to 16:00. Registration closes at 14:00. The hospital is closed on Sundays and public holidays."),
+    ("Horaires d'ouverture", "Opening hours", "fr",
+     f"{SAMPLE_FR}\nL'hôpital est ouvert du lundi au vendredi de 7h30 à 16h00. Les inscriptions ferment à 14h00. L'hôpital est fermé le dimanche et les jours fériés."),
+    ("Location and directions", "Hospital locations and directions", "en",
+     f"{SAMPLE}\nThe hospital address, landmarks and directions will be published here once approved by MICEI management."),
+    ("Adresse et itinéraire", "Hospital locations and directions", "fr",
+     f"{SAMPLE_FR}\nL'adresse de l'hôpital, les points de repère et l'itinéraire seront publiés ici après validation par la direction de MICEI."),
+    ("What to bring to your consultation", "Approved patient preparation instructions", "en",
+     f"{SAMPLE}\nPlease bring an identity document, your previous prescriptions or glasses, any medical reports, and your insurance card if you have one. Arrive 15 minutes before your appointment."),
+    ("Que faut-il apporter à la consultation", "Approved patient preparation instructions", "fr",
+     f"{SAMPLE_FR}\nVeuillez apporter une pièce d'identité, vos anciennes ordonnances ou lunettes, vos rapports médicaux et votre carte d'assurance si vous en avez une. Arrivez 15 minutes avant votre rendez-vous."),
+    ("Insurance", "Insurance information", "en",
+     f"{SAMPLE}\nThe hospital works with several insurance partners. Bring your insurance card and ask at reception whether your insurer is accepted before your consultation."),
+    ("Assurance", "Insurance information", "fr",
+     f"{SAMPLE_FR}\nL'hôpital travaille avec plusieurs partenaires d'assurance. Apportez votre carte d'assurance et demandez à l'accueil si votre assureur est accepté avant votre consultation."),
+    ("Payment methods", "Patient policies", "en",
+     f"{SAMPLE}\nPayments are accepted in cash and by mobile money at the hospital cashier. Always ask for a receipt."),
+    ("Moyens de paiement", "Patient policies", "fr",
+     f"{SAMPLE_FR}\nLes paiements sont acceptés en espèces et par mobile money à la caisse de l'hôpital. Demandez toujours un reçu."),
+]
+
+DEMO_CHATS = [
+    ("+237000000101", "Demo Patient A", ["Hello", "What are your opening hours?"]),
+    ("+237000000102", "Patient Démo B", ["Bonjour, combien coûte une consultation générale ?"]),
+    ("+237000000103", "Demo Patient C", ["I have a complaint", "I waited four hours at reception yesterday and nobody informed me about the delay."]),
+    ("+237000000104", "Demo Patient D", ["I suddenly can't see anything with my right eye"]),
+    ("+237000000105", "Patient Démo E", ["Quels moyens de paiement acceptez-vous ?", "Merci"]),
+]
+
+
+def seed_reference(db: Session) -> None:
+    s = get_settings()
+    for name, perms in DEFAULT_ROLES.items():
+        role = db.scalar(select(Role).where(Role.name == name))
+        if role is None:
+            db.add(Role(name=name, permissions=perms, is_system=True))
+        elif role.is_system:
+            role.permissions = perms
+    db.flush()
+    if not db.scalar(select(func.count()).select_from(User)):
+        admin_role = db.scalar(select(Role).where(Role.name == "Super Administrator"))
+        db.add(User(email=s.seed_admin_email.lower(), full_name="System Administrator",
+                    password_hash=hash_password(s.seed_admin_password), role_id=admin_role.id))
+        log.warning("Created initial administrator %s — change the password immediately", s.seed_admin_email)
+    if not db.scalar(select(func.count()).select_from(AIProviderConfig)):
+        db.add(AIProviderConfig(name="Mock (demonstration)", kind="mock", model="mock-extractive-1", is_default=True))
+    for key, profile in DEFAULT_AGENTS.items():
+        if not db.scalar(select(AIAgent).where(AIAgent.key == key)):
+            agent = AIAgent(key=key, name=profile.name, description=AGENT_DESCRIPTIONS.get(key, ""), system_instructions="",
+                            tools=sorted(profile.allowed_tools), channels=["whatsapp", "webchat"])
+            db.add(agent)
+            db.flush()
+            db.add(PromptVersion(agent_id=agent.id, version=1, instructions=""))
+    db.commit()
+
+
+def seed_demo(db: Session) -> None:
+    if get_settings().app_mode != "demo" or db.scalar(select(func.count()).select_from(Department)):
+        return
+    deps = {}
+    for code, en, fr in DEPARTMENTS:
+        deps[code] = Department(code=code, name_en=en, name_fr=fr)
+        db.add(deps[code])
+    db.flush()
+    today = local_now().date()
+    for dep, en, fr, kind, prices in SERVICES:
+        svc = HospitalService(department_id=deps[dep].id, name_en=en, name_fr=fr, kind=kind)
+        db.add(svc)
+        db.flush()
+        for category, amount, ptype in prices:
+            db.add(ServicePrice(service_id=svc.id, category=category, amount_xaf=amount, price_type=ptype, status="approved",
+                                effective_from=today, is_illustrative=True))
+    for offset in range(0, 15):
+        day = today + timedelta(days=offset)
+        if day.weekday() >= 5:
+            continue
+        for code in ("general", "retina", "glaucoma", "paediatric"):
+            for hhmm in (time(9, 0), time(10, 30), time(14, 0)):
+                db.add(AppointmentSlot(department_id=deps[code].id, specialist="Demo Specialist", capacity=2,
+                                       start_at=datetime.combine(day, hhmm)))
+    for title, category, lang, content in DOCS:
+        doc = Document(title=title, category=category, language=lang, content=content, checksum=checksum(content),
+                       status="published", is_sample=True)
+        db.add(doc)
+        db.flush()
+        index_document(db, doc)
+    db.commit()
+
+    from app.services.conversation import handle_inbound  # imported late to avoid a circular import
+    for phone, name, lines in DEMO_CHATS:
+        for line in lines:
+            try:
+                handle_inbound(db, channel="whatsapp", sender=phone, text=line, sender_name=name, synthetic=True)
+            except Exception:  # noqa: BLE001 - demo chats are a convenience, never a reason to fail start-up
+                db.rollback()
+                log.exception("could not create demo conversation")
+    log.info("Demonstration data created (synthetic)")

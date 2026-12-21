@@ -1,0 +1,107 @@
+"""Deterministic language detection and intent classification (English / French).
+
+Rule-based on purpose: it is fast, free, auditable and behaves identically in tests and production.
+An LLM classifier can be layered on top later for the long tail; this stays as the safety net.
+"""
+from __future__ import annotations
+
+import re
+
+from .textutil import normalize, tokens
+
+_FR = {
+    "bonjour", "bonsoir", "salut", "je", "veux", "voudrais", "rendez-vous", "rendez", "rdv", "prix",
+    "combien", "merci", "est", "une", "le", "la", "les", "des", "pour", "avec", "quand", "ou",
+    "svp", "mon", "ma", "mes", "oui", "non", "demain", "heure", "heures", "coute", "tarif",
+    "tarifs", "plainte", "annuler", "docteur", "medecin", "yeux", "oeil", "quels", "quel", "vos",
+    "votre", "sont", "etes", "suis", "j'ai", "c'est", "aujourd'hui", "horaires", "ouvert",
+    "parler", "quelqu'un", "enfant", "besoin", "comment", "du", "de", "un",
+}
+_EN = {
+    "hello", "hi", "hey", "i", "want", "would", "like", "appointment", "price", "how", "much",
+    "thanks", "thank", "the", "is", "are", "for", "with", "when", "where", "please", "my", "yes",
+    "no", "tomorrow", "today", "cost", "complaint", "cancel", "doctor", "eye", "eyes", "what",
+    "do", "you", "your", "can", "need", "book", "open", "hours", "speak", "talk", "someone",
+    "child", "have", "to", "of", "and", "a",
+}
+
+
+def detect_language(text: str, default: str = "en") -> str:
+    """Return 'en' or 'fr'. Falls back to `default` when the message carries no signal (e.g. '2')."""
+    toks = tokens(text)
+    fr = sum(1 for t in toks if t in _FR)
+    en = sum(1 for t in toks if t in _EN)
+    if re.search(r"[àâçéèêëîïôùûœ]", (text or "").lower()):
+        fr += 1
+    if fr > en:
+        return "fr"
+    if en > fr:
+        return "en"
+    return default
+
+
+_RULES: list[tuple[str, re.Pattern[str]]] = [
+    ("human", re.compile(
+        r"(speak|talk|parler|discuter|chat).{0,25}(human|agent|person|someone|operator|humain|conseiller|quelqu'?un|personne|staff)"
+        r"|\b(human agent|real person|operateur|operator|un humain|a human)\b")),
+    ("complaint", re.compile(
+        r"\b(complain\w*|plainte\w*|reclamation\w*|me plaindre|unhappy|dissatisfied|mecontent\w*|insatisfait\w*|rude|impoli\w*)\b")),
+    ("appointment_reschedule", re.compile(
+        r"(reschedul\w*|postpone|move|change|deplacer|reporter|decaler|changer|modifier)\b.{0,30}(appoint?ment|rdv|rendez)"
+        r"|(appoint?ment|rdv|rendez).{0,30}(reschedul\w*|postpone|deplacer|reporter|decaler)")),
+    ("appointment_cancel", re.compile(
+        r"(cancel|annul)\w*.{0,30}(appoint?ment|rdv|rendez)|(appoint?ment|rdv|rendez).{0,30}(cancel|annul)\w*")),
+    ("appointment_view", re.compile(
+        r"\b(my|mes|mon)\b.{0,15}(appoint?ment|rdv|rendez)|when is my|quand est mon")),
+    ("price", re.compile(
+        r"\b(price|prices|cost|costs|how much|fee|fees|tarif|tarifs|prix|combien|coute|coutent|frais)\b")),
+    ("appointment_book", re.compile(
+        r"\b(appointment|apointment|appointement|booking|book|rdv|rendez[- ]?vous|schedule|reserver|"
+        r"see (a|the) doctor|voir (un|le) (docteur|medecin)|consult a doctor|consulter)\b")),
+    ("services", re.compile(
+        r"\b(services?|specialt\w+|specialit\w+|departments?|departements?|what do you (offer|treat)|que proposez)\b")),
+]
+_GREETING = re.compile(r"^(hi|hello|hey|good (morning|afternoon|evening)|bonjour|bonsoir|salut|coucou)\b[\s!.,]*(\w+)?[\s!.,]*$")
+_THANKS = re.compile(r"^(ok )?(thanks|thank you|thx|merci)( beaucoup| a lot| very much)?[\s!.,]*$")
+_YES = re.compile(r"^(yes|y|yeah|yep|oui|ok|okay|confirm|confirme|d'accord|je confirme|i confirm)\b")
+_NO = re.compile(r"^(no|n|non|nope|cancel|stop|annuler|annule|arreter)\b")
+
+
+def classify_intent(text: str) -> str:
+    t = normalize(text)
+    for name, rx in _RULES:
+        if rx.search(t):
+            return name
+    if _GREETING.match(t):
+        return "greeting"
+    if _THANKS.match(t):
+        return "thanks"
+    return "knowledge"
+
+
+def is_yes(text: str) -> bool:
+    return bool(_YES.match(normalize(text)))
+
+
+def is_no(text: str) -> bool:
+    return bool(_NO.match(normalize(text)))
+
+
+DEPARTMENT_SYNONYMS: dict[str, list[str]] = {
+    "retina": ["retina", "retine", "retinal"],
+    "glaucoma": ["glaucoma", "glaucome"],
+    "paediatric": ["paediatric", "pediatric", "child", "children", "kid", "enfant", "enfants", "pediatrie", "pediatrique", "bebe", "baby"],
+    "cataract": ["cataract", "cataracte"],
+    "general": ["general", "generale", "eye test", "check-up", "checkup", "check up", "examen", "routine"],
+}
+
+
+def match_department(text: str, departments: list[dict]) -> str | None:
+    """Match free text against the configured departments (code, names) plus common synonyms."""
+    t = normalize(text)
+    for dep in departments:
+        names = [normalize(dep.get("name_en", "")), normalize(dep.get("name_fr", "")), dep["code"]]
+        names += DEPARTMENT_SYNONYMS.get(dep["code"], [])
+        if any(n and re.search(rf"\b{re.escape(n)}\b", t) for n in names):
+            return dep["code"]
+    return None

@@ -1,0 +1,203 @@
+{
+  "results": [
+    {
+      "path": "/",
+      "width": 1440,
+      "data": [
+        "/",
+        1440,
+        "Executive Dashboard\n\nEvery figure is cal"
+      ]
+    },
+    {
+      "path": "/inbox",
+      "width": 1440,
+      "data": [
+        "/inbox",
+        1440,
+        "Unified Inbox\n\nAll channels in one queue"
+      ]
+    },
+    {
+      "path": "/calls",
+      "width": 1440,
+      "data": [
+        "/calls",
+        1440,
+        "Live Calls\n\nVoice uses the same AI engin"
+      ]
+    },
+    {
+      "path": "/contacts",
+      "width": 1440,
+      "data": [
+        "/contacts",
+        1440,
+        "Contact Directory\n\nPatient-engagement co"
+      ]
+    },
+    {
+      "path": "/tickets",
+      "width": 1440,
+      "data": [
+        "/tickets",
+        1440,
+        "Tickets and Complaints\n\nComplaints regis"
+      ]
+    },
+    {
+      "path": "/ai/agents",
+      "width": 1440,
+      "data": [
+        "/ai/agents",
+        1440,
+        "AI Agents\n\nAdministrative patient-suppor"
+      ]
+    },
+    {
+      "path": "/ai/playground",
+      "width": 1440,
+      "data": [
+        "/ai/playground",
+        1440,
+        "AI Playground\n\nTest complete patient wor"
+      ]
+    },
+    {
+      "path": "/ai/providers",
+      "width": 1440,
+      "data": [
+        "/ai/providers",
+        1440,
+        "Cloud Providers\n\nChoose which model prov"
+      ]
+    },
+    {
+      "path": "/ai/governance",
+      "width": 1440,
+      "data": [
+        "/ai/governance",
+        1440,
+        "AI Governance\n\nEmergency controls and th"
+      ]
+    },
+    {
+      "path": "/knowledge",
+      "width": 1440,
+      "data": [
+        "/knowledge",
+        1440,
+        "Knowledge Base\n\nApproved hospital inform"
+      ]
+    },
+    {
+      "path": "/appointments",
+      "width": 1440,
+      "data": [
+        "/appointments",
+        1440,
+        "Appointments\n\nThe contact centre's own s"
+      ]
+    },
+    {
+      "path": "/services",
+      "width": 1440,
+      "data": [
+        "/services",
+        1440,
+        "Services and Pricing\n\nThe single source "
+      ]
+    },
+    {
+      "path": "/webchat",
+      "width": 1440,
+      "data": [
+        "/webchat",
+        1440,
+        "Website Chat\n\nAn embeddable chat bubble "
+      ]
+    },
+    {
+      "path": "/automation",
+      "width": 1440,
+      "data": [
+        "/automation",
+        1440,
+        "Automated Workflows\n\nProactive messages "
+      ]
+    },
+    {
+      "path": "/reports",
+      "width": 1440,
+      "data": [
+        "/reports",
+        1440,
+        "Contact Centre Reports\n\nActivity by day,"
+      ]
+    },
+    {
+      "path": "/costs",
+      "width": 1440,
+      "data": [
+        "/costs",
+        1440,
+        "Cost Management\n\nEstimated AI usage cost"
+      ]
+    },
+    {
+      "path": "/users",
+      "width": 1440,
+      "data": [
+        "/users",
+        1440,
+        "Users\n\nRole-based access is enforced on "
+      ]
+    },
+    {
+      "path": "/audit",
+      "width": 1440,
+      "data": [
+        "/audit",
+        1440,
+        "Audit Logs\n\nAppend-only record of sign-i"
+      ]
+    },
+    {
+      "path": "/health",
+      "width": 1440,
+      "data": [
+        "/health",
+        1440,
+        "System Health\n\nLive status of the applic"
+      ]
+    },
+    {
+      "path": "/backups",
+      "width": 1440,
+      "data": [
+        "/backups",
+        1440,
+        "Backups\n\nEncrypted logical backups of th"
+      ]
+    },
+    {
+      "path": "/settings",
+      "width": 1440,
+      "data": [
+        "/settings",
+        1440,
+        "System Settings\n\nOperational settings st"
+      ]
+    },
+    {
+      "path": "/account",
+      "width": 1440,
+      "data": [
+        "/account",
+        1440,
+        "My Account\n\nSystem Administrator · admin"
+      ]
+    }
+  ],
+  "errors": []
+}

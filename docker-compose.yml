@@ -1,0 +1,50 @@
+# Local development / demonstration stack.   docker compose up --build
+# Frontend http://localhost:5173   API http://localhost:8000/docs
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: micei
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
+      POSTGRES_DB: micei
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U micei -d micei"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+psycopg://micei:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/micei
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]          # bound for local use only; put Nginx + TLS in front for anything else
+    volumes: ["uploads:/app/data"]
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_PROXY: http://backend:8000
+    volumes: ["./frontend:/app", "frontend_modules:/app/node_modules"]
+    depends_on: [backend]
+    ports: ["5173:5173"]
+
+  # Planned components (not yet used by the application code — see IMPLEMENTATION_STATUS.md):
+  #   docker compose --profile planned up
+  redis:
+    image: redis:7-alpine
+    profiles: ["planned"]
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    profiles: ["planned"]
+
+volumes:
+  pgdata:
+  uploads:
+  frontend_modules:

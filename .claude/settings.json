@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm run build)",
+      "Bash(findstr \":5173 \")",
+      "Bash(findstr \":8000 \")",
+      "Bash(npx tsc --noEmit --skipLibCheck)",
+      "Bash(node -e \"const l=require\\(''lucide-react''\\); [''Megaphone'',''Mail'',''Send'',''Star'',''MapPin'',''HeartPulse'',''BellRing''].forEach\\(n=>console.log\\(n, n in l ? ''OK'' : ''MISSING''\\)\\)\")",
+      "Bash(npx vite build)",
+      "Bash(uvicorn app.main:app --reload --port 8000)",
+      "Bash(curl -s http://localhost:8000/api/v1/health/live)",
+      "Bash(curl -s http://localhost:5173)",
+      "Bash(taskkill //PID 152808 //F)",
+      "Bash(taskkill //PID 12280 //F)",
+      "Bash(/tmp/frontend_apis.txt:*)",
+      "Read(//tmp/**)",
+      "Bash(wc -l \"c:/Users/GROD/Pictures/micei-contact-centre 2/docs/design-handoff/\"*.md)",
+      "Bash(wc -l *.md)",
+      "Bash(pip show fastapi uvicorn)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/api/v1/health)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173)",
+      "Bash(curl -s -o /dev/null -w \"Backend: %{http_code}\\\\n\" http://localhost:8000/docs)",
+      "Bash(curl -s -o /dev/null -w \"Frontend: %{http_code}\\\\n\" http://localhost:5173)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\GROD\\.claude\\projects\\c--Users-GROD-Pictures-micei-contact-centre-2"
+    ]
+  }
+}

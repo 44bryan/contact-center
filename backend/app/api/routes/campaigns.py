@@ -1,0 +1,665 @@
+"""Campaign, newsletter, broadcast and outreach management."""
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import Page, get_or_404, require
+from app.core.security import utcnow
+from app.db.models import (
+    Campaign, CampaignRecipient, Contact, Newsletter,
+    OutreachEvent, OutreachParticipant, User,
+    WhatsAppBroadcast, WhatsAppTemplate,
+)
+from app.db.session import get_db
+from app.services.common import audit, new_ref
+
+router = APIRouter(tags=["campaigns"])
+log = logging.getLogger(__name__)
+
+
+# ===================================================================== helpers
+def _require_status(obj, allowed: set[str], label: str = "object"):
+    if obj.status not in allowed:
+        raise HTTPException(409, f"This {label} is '{obj.status}' and cannot be modified in this way")
+
+
+# ===================================================================== Campaign serialisers
+
+def campaign_out(c: Campaign) -> dict:
+    return {
+        "id": c.id, "ref": c.ref, "name": c.name, "description": c.description,
+        "campaign_type": c.campaign_type, "channel": c.channel, "status": c.status,
+        "audience_filter": c.audience_filter, "content": c.content,
+        "schedule_at": c.schedule_at.isoformat() if c.schedule_at else None,
+        "started_at": c.started_at.isoformat() if c.started_at else None,
+        "completed_at": c.completed_at.isoformat() if c.completed_at else None,
+        "created_by": c.created_by, "approved_by": c.approved_by,
+        "created_at": c.created_at.isoformat(), "updated_at": c.updated_at.isoformat(),
+    }
+
+
+def recipient_out(r: CampaignRecipient) -> dict:
+    return {
+        "id": r.id, "contact_id": r.contact_id,
+        "contact_name": r.contact.display_name if r.contact else "",
+        "contact_phone": r.contact.phone if r.contact else "",
+        "status": r.status, "error": r.error,
+        "sent_at": r.sent_at.isoformat() if r.sent_at else None,
+        "delivered_at": r.delivered_at.isoformat() if r.delivered_at else None,
+        "created_at": r.created_at.isoformat(),
+    }
+
+
+def newsletter_out(n: Newsletter) -> dict:
+    return {
+        "id": n.id, "ref": n.ref, "name": n.name, "subject": n.subject,
+        "subject_fr": n.subject_fr, "preheader": n.preheader,
+        "html_content": n.html_content, "text_content": n.text_content,
+        "template_key": n.template_key, "status": n.status,
+        "audience_filter": n.audience_filter,
+        "schedule_at": n.schedule_at.isoformat() if n.schedule_at else None,
+        "sent_at": n.sent_at.isoformat() if n.sent_at else None,
+        "sent_count": n.sent_count, "open_count": n.open_count, "click_count": n.click_count,
+        "created_by": n.created_by, "approved_by": n.approved_by,
+        "created_at": n.created_at.isoformat(), "updated_at": n.updated_at.isoformat(),
+    }
+
+
+def template_out(t: WhatsAppTemplate) -> dict:
+    return {
+        "id": t.id, "name": t.name, "language": t.language, "category": t.category,
+        "status": t.status, "body_text": t.body_text, "header": t.header, "footer": t.footer,
+        "variables": t.variables, "meta_template_id": t.meta_template_id,
+        "synced_at": t.synced_at.isoformat() if t.synced_at else None,
+        "created_at": t.created_at.isoformat(),
+    }
+
+
+def broadcast_out(b: WhatsAppBroadcast) -> dict:
+    return {
+        "id": b.id, "ref": b.ref, "name": b.name,
+        "template_id": b.template_id,
+        "template_name": b.template.name if b.template else None,
+        "variables": b.variables, "audience_filter": b.audience_filter,
+        "status": b.status,
+        "schedule_at": b.schedule_at.isoformat() if b.schedule_at else None,
+        "sent_at": b.sent_at.isoformat() if b.sent_at else None,
+        "recipient_count": b.recipient_count, "delivered_count": b.delivered_count,
+        "read_count": b.read_count, "failed_count": b.failed_count,
+        "created_by": b.created_by, "approved_by": b.approved_by,
+        "created_at": b.created_at.isoformat(), "updated_at": b.updated_at.isoformat(),
+    }
+
+
+def event_out(e: OutreachEvent) -> dict:
+    return {
+        "id": e.id, "ref": e.ref, "name": e.name, "description": e.description,
+        "event_type": e.event_type, "location": e.location, "region": e.region,
+        "status": e.status,
+        "start_date": e.start_date.isoformat() if e.start_date else None,
+        "end_date": e.end_date.isoformat() if e.end_date else None,
+        "organizer": e.organizer, "max_participants": e.max_participants,
+        "created_by": e.created_by,
+        "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat(),
+    }
+
+
+def participant_out(p: OutreachParticipant) -> dict:
+    return {
+        "id": p.id, "event_id": p.event_id, "contact_id": p.contact_id,
+        "contact_name": p.contact.display_name if p.contact else "",
+        "contact_phone": p.contact.phone if p.contact else "",
+        "status": p.status, "registered_via": p.registered_via,
+        "referred": p.referred, "notes": p.notes,
+        "registered_at": p.registered_at.isoformat(),
+    }
+
+
+# ===================================================================== CAMPAIGNS
+
+class CampaignIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=4000)
+    campaign_type: str = Field(default="one_time", pattern="^(one_time|recurring|drip)$")
+    channel: str = Field(default="whatsapp", pattern="^(whatsapp|sms|email)$")
+    audience_filter: dict = Field(default_factory=dict)
+    content: dict = Field(default_factory=dict)
+
+
+class CampaignUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    campaign_type: str | None = Field(default=None, pattern="^(one_time|recurring|drip)$")
+    channel: str | None = Field(default=None, pattern="^(whatsapp|sms|email)$")
+    audience_filter: dict | None = None
+    content: dict | None = None
+
+
+class ScheduleIn(BaseModel):
+    schedule_at: datetime
+
+
+@router.get("/campaigns")
+def list_campaigns(status: str | None = None, page: Page = Depends(),
+                   _: User = Depends(require("dashboard.view", "settings.manage")),
+                   db: Session = Depends(get_db)):
+    stmt = select(Campaign)
+    if status:
+        stmt = stmt.where(Campaign.status == status)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(Campaign.created_at.desc()).limit(page.limit).offset(page.offset)).all()
+    return {"items": [campaign_out(c) for c in rows], "total": total}
+
+
+@router.get("/campaigns/{campaign_id}")
+def get_campaign(campaign_id: str,
+                 _: User = Depends(require("dashboard.view", "settings.manage")),
+                 db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    # recipient stats
+    sub = select(CampaignRecipient.status, func.count()).where(
+        CampaignRecipient.campaign_id == c.id).group_by(CampaignRecipient.status)
+    stats = dict(db.execute(sub).all())
+    total_recipients = sum(stats.values())
+    return {**campaign_out(c), "recipient_stats": stats, "total_recipients": total_recipients}
+
+
+@router.post("/campaigns", status_code=201)
+def create_campaign(body: CampaignIn, user: User = Depends(require("settings.manage")),
+                    db: Session = Depends(get_db)):
+    c = Campaign(ref=new_ref("CMP"), created_by=user.id, **body.model_dump())
+    db.add(c)
+    db.flush()
+    audit(db, user, "campaign.create", "campaign", c.id, {"ref": c.ref, "name": c.name})
+    db.commit()
+    db.refresh(c)
+    return campaign_out(c)
+
+
+@router.put("/campaigns/{campaign_id}")
+def update_campaign(campaign_id: str, body: CampaignUpdate,
+                    user: User = Depends(require("settings.manage")),
+                    db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    _require_status(c, {"draft"}, "campaign")
+    for field, val in body.model_dump(exclude_none=True).items():
+        setattr(c, field, val)
+    audit(db, user, "campaign.update", "campaign", c.id, body.model_dump(exclude_none=True))
+    db.commit()
+    db.refresh(c)
+    return campaign_out(c)
+
+
+@router.post("/campaigns/{campaign_id}/submit")
+def submit_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
+                    db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    _require_status(c, {"draft"}, "campaign")
+    c.status = "pending_approval"
+    audit(db, user, "campaign.submit", "campaign", c.id, {"ref": c.ref})
+    db.commit()
+    return campaign_out(c)
+
+
+@router.post("/campaigns/{campaign_id}/approve")
+def approve_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
+                     db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    _require_status(c, {"pending_approval"}, "campaign")
+    c.status = "approved"
+    c.approved_by = user.id
+    audit(db, user, "campaign.approve", "campaign", c.id, {"ref": c.ref})
+    db.commit()
+    return campaign_out(c)
+
+
+@router.post("/campaigns/{campaign_id}/schedule")
+def schedule_campaign(campaign_id: str, body: ScheduleIn,
+                      user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    _require_status(c, {"approved"}, "campaign")
+    if body.schedule_at < utcnow():
+        raise HTTPException(422, "Schedule time must be in the future")
+    c.status = "scheduled"
+    c.schedule_at = body.schedule_at
+    audit(db, user, "campaign.schedule", "campaign", c.id,
+          {"ref": c.ref, "schedule_at": body.schedule_at.isoformat()})
+    db.commit()
+    return campaign_out(c)
+
+
+@router.post("/campaigns/{campaign_id}/cancel")
+def cancel_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
+                    db: Session = Depends(get_db)):
+    c = get_or_404(db, Campaign, campaign_id)
+    _require_status(c, {"draft", "pending_approval", "approved", "scheduled"}, "campaign")
+    c.status = "cancelled"
+    audit(db, user, "campaign.cancel", "campaign", c.id, {"ref": c.ref})
+    db.commit()
+    return campaign_out(c)
+
+
+@router.get("/campaigns/{campaign_id}/recipients")
+def list_campaign_recipients(campaign_id: str, page: Page = Depends(),
+                             _: User = Depends(require("dashboard.view", "settings.manage")),
+                             db: Session = Depends(get_db)):
+    get_or_404(db, Campaign, campaign_id)
+    stmt = select(CampaignRecipient).where(CampaignRecipient.campaign_id == campaign_id)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(CampaignRecipient.created_at.desc())
+                      .limit(page.limit).offset(page.offset)).all()
+    return {"items": [recipient_out(r) for r in rows], "total": total}
+
+
+# ===================================================================== NEWSLETTERS
+
+class NewsletterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    subject: str = Field(default="", max_length=300)
+    subject_fr: str = Field(default="", max_length=300)
+    preheader: str = Field(default="", max_length=300)
+    html_content: str = Field(default="", max_length=200_000)
+    text_content: str = Field(default="", max_length=100_000)
+    template_key: str = Field(default="", max_length=80)
+    audience_filter: dict = Field(default_factory=dict)
+
+
+class NewsletterUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    subject: str | None = Field(default=None, max_length=300)
+    subject_fr: str | None = Field(default=None, max_length=300)
+    preheader: str | None = Field(default=None, max_length=300)
+    html_content: str | None = Field(default=None, max_length=200_000)
+    text_content: str | None = Field(default=None, max_length=100_000)
+    template_key: str | None = Field(default=None, max_length=80)
+    audience_filter: dict | None = None
+
+
+@router.get("/newsletters")
+def list_newsletters(page: Page = Depends(),
+                     _: User = Depends(require("dashboard.view", "settings.manage")),
+                     db: Session = Depends(get_db)):
+    stmt = select(Newsletter)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(Newsletter.created_at.desc())
+                      .limit(page.limit).offset(page.offset)).all()
+    return {"items": [newsletter_out(n) for n in rows], "total": total}
+
+
+@router.get("/newsletters/{newsletter_id}")
+def get_newsletter(newsletter_id: str,
+                   _: User = Depends(require("dashboard.view", "settings.manage")),
+                   db: Session = Depends(get_db)):
+    return newsletter_out(get_or_404(db, Newsletter, newsletter_id))
+
+
+@router.post("/newsletters", status_code=201)
+def create_newsletter(body: NewsletterIn, user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    n = Newsletter(ref=new_ref("NWS"), created_by=user.id, **body.model_dump())
+    db.add(n)
+    db.flush()
+    audit(db, user, "newsletter.create", "newsletter", n.id, {"ref": n.ref, "name": n.name})
+    db.commit()
+    db.refresh(n)
+    return newsletter_out(n)
+
+
+@router.put("/newsletters/{newsletter_id}")
+def update_newsletter(newsletter_id: str, body: NewsletterUpdate,
+                      user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"draft"}, "newsletter")
+    for field, val in body.model_dump(exclude_none=True).items():
+        setattr(n, field, val)
+    audit(db, user, "newsletter.update", "newsletter", n.id, body.model_dump(exclude_none=True))
+    db.commit()
+    db.refresh(n)
+    return newsletter_out(n)
+
+
+@router.post("/newsletters/{newsletter_id}/submit")
+def submit_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"draft"}, "newsletter")
+    n.status = "review"
+    audit(db, user, "newsletter.submit", "newsletter", n.id, {"ref": n.ref})
+    db.commit()
+    return newsletter_out(n)
+
+
+@router.post("/newsletters/{newsletter_id}/approve")
+def approve_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
+                       db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"review"}, "newsletter")
+    n.status = "approved"
+    n.approved_by = user.id
+    audit(db, user, "newsletter.approve", "newsletter", n.id, {"ref": n.ref})
+    db.commit()
+    return newsletter_out(n)
+
+
+@router.post("/newsletters/{newsletter_id}/schedule")
+def schedule_newsletter(newsletter_id: str, body: ScheduleIn,
+                        user: User = Depends(require("settings.manage")),
+                        db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"approved"}, "newsletter")
+    if body.schedule_at < utcnow():
+        raise HTTPException(422, "Schedule time must be in the future")
+    n.status = "scheduled"
+    n.schedule_at = body.schedule_at
+    audit(db, user, "newsletter.schedule", "newsletter", n.id,
+          {"ref": n.ref, "schedule_at": body.schedule_at.isoformat()})
+    db.commit()
+    return newsletter_out(n)
+
+
+@router.delete("/newsletters/{newsletter_id}", status_code=204)
+def delete_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"draft"}, "newsletter")
+    audit(db, user, "newsletter.delete", "newsletter", n.id, {"ref": n.ref})
+    db.delete(n)
+    db.commit()
+    return None
+
+
+# ===================================================================== WHATSAPP TEMPLATES & BROADCASTS
+
+@router.get("/whatsapp/templates")
+def list_whatsapp_templates(_: User = Depends(require("dashboard.view", "settings.manage")),
+                            db: Session = Depends(get_db)):
+    rows = db.scalars(select(WhatsAppTemplate).order_by(WhatsAppTemplate.name)).all()
+    return {"items": [template_out(t) for t in rows]}
+
+
+@router.post("/whatsapp/templates/sync")
+def sync_whatsapp_templates(user: User = Depends(require("settings.manage")),
+                            db: Session = Depends(get_db)):
+    """Trigger a template sync from Meta Business API. Requires WHATSAPP_TOKEN to be configured."""
+    log.info("WhatsApp template sync requested by %s — Meta credentials required", user.email)
+    audit(db, user, "whatsapp.template_sync", "whatsapp_template", "", {"note": "sync requires Meta credentials"})
+    db.commit()
+    return {"ok": False, "message": "Template sync requires WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID environment variables. "
+            "Configure these in your .env file and ensure the Meta Business API is accessible."}
+
+
+@router.get("/whatsapp/broadcasts")
+def list_broadcasts(page: Page = Depends(),
+                    _: User = Depends(require("dashboard.view", "settings.manage")),
+                    db: Session = Depends(get_db)):
+    stmt = select(WhatsAppBroadcast)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(WhatsAppBroadcast.created_at.desc())
+                      .limit(page.limit).offset(page.offset)).all()
+    return {"items": [broadcast_out(b) for b in rows], "total": total}
+
+
+@router.get("/whatsapp/broadcasts/{broadcast_id}")
+def get_broadcast(broadcast_id: str,
+                  _: User = Depends(require("dashboard.view", "settings.manage")),
+                  db: Session = Depends(get_db)):
+    return broadcast_out(get_or_404(db, WhatsAppBroadcast, broadcast_id))
+
+
+class BroadcastIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    template_id: str | None = None
+    variables: dict = Field(default_factory=dict)
+    audience_filter: dict = Field(default_factory=dict)
+
+
+class BroadcastUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    template_id: str | None = None
+    variables: dict | None = None
+    audience_filter: dict | None = None
+
+
+@router.post("/whatsapp/broadcasts", status_code=201)
+def create_broadcast(body: BroadcastIn, user: User = Depends(require("settings.manage")),
+                     db: Session = Depends(get_db)):
+    if body.template_id:
+        get_or_404(db, WhatsAppTemplate, body.template_id)
+    b = WhatsAppBroadcast(ref=new_ref("WBC"), created_by=user.id, **body.model_dump())
+    db.add(b)
+    db.flush()
+    audit(db, user, "broadcast.create", "whatsapp_broadcast", b.id, {"ref": b.ref, "name": b.name})
+    db.commit()
+    db.refresh(b)
+    return broadcast_out(b)
+
+
+@router.put("/whatsapp/broadcasts/{broadcast_id}")
+def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
+                     user: User = Depends(require("settings.manage")),
+                     db: Session = Depends(get_db)):
+    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    _require_status(b, {"draft"}, "broadcast")
+    updates = body.model_dump(exclude_none=True)
+    if "template_id" in updates and updates["template_id"]:
+        get_or_404(db, WhatsAppTemplate, updates["template_id"])
+    for field, val in updates.items():
+        setattr(b, field, val)
+    audit(db, user, "broadcast.update", "whatsapp_broadcast", b.id, updates)
+    db.commit()
+    db.refresh(b)
+    return broadcast_out(b)
+
+
+@router.post("/whatsapp/broadcasts/{broadcast_id}/approve")
+def approve_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    _require_status(b, {"draft"}, "broadcast")
+    b.status = "approved"
+    b.approved_by = user.id
+    audit(db, user, "broadcast.approve", "whatsapp_broadcast", b.id, {"ref": b.ref})
+    db.commit()
+    return broadcast_out(b)
+
+
+@router.post("/whatsapp/broadcasts/{broadcast_id}/schedule")
+def schedule_broadcast(broadcast_id: str, body: ScheduleIn,
+                       user: User = Depends(require("settings.manage")),
+                       db: Session = Depends(get_db)):
+    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    _require_status(b, {"approved"}, "broadcast")
+    if body.schedule_at < utcnow():
+        raise HTTPException(422, "Schedule time must be in the future")
+    b.status = "scheduled"
+    b.schedule_at = body.schedule_at
+    audit(db, user, "broadcast.schedule", "whatsapp_broadcast", b.id,
+          {"ref": b.ref, "schedule_at": body.schedule_at.isoformat()})
+    db.commit()
+    return broadcast_out(b)
+
+
+@router.post("/whatsapp/broadcasts/{broadcast_id}/cancel")
+def cancel_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
+                     db: Session = Depends(get_db)):
+    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    _require_status(b, {"draft", "approved", "scheduled"}, "broadcast")
+    b.status = "cancelled"
+    audit(db, user, "broadcast.cancel", "whatsapp_broadcast", b.id, {"ref": b.ref})
+    db.commit()
+    return broadcast_out(b)
+
+
+# ===================================================================== OUTREACH EVENTS
+
+class EventIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    description: str = Field(default="", max_length=4000)
+    event_type: str = Field(default="screening", pattern="^(screening|vaccination|education|follow_up|other)$")
+    location: str = Field(default="", max_length=200)
+    region: str = Field(default="", max_length=100)
+    start_date: datetime | None = None
+    end_date: datetime | None = None
+    organizer: str = Field(default="", max_length=160)
+    max_participants: int = Field(default=0, ge=0, le=100_000)
+
+
+class EventUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    event_type: str | None = Field(default=None, pattern="^(screening|vaccination|education|follow_up|other)$")
+    location: str | None = Field(default=None, max_length=200)
+    region: str | None = Field(default=None, max_length=100)
+    status: str | None = Field(default=None, pattern="^(planned|active|completed|cancelled)$")
+    start_date: datetime | None = None
+    end_date: datetime | None = None
+    organizer: str | None = Field(default=None, max_length=160)
+    max_participants: int | None = Field(default=None, ge=0, le=100_000)
+
+
+class ParticipantIn(BaseModel):
+    contact_id: str
+    registered_via: str = Field(default="staff", pattern="^(staff|self|campaign)$")
+    notes: str = Field(default="", max_length=2000)
+
+
+class ParticipantUpdate(BaseModel):
+    status: str | None = Field(default=None, pattern="^(registered|confirmed|attended|no_show|cancelled)$")
+    referred: bool | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+@router.get("/outreach/events")
+def list_events(status: str | None = None, page: Page = Depends(),
+                _: User = Depends(require("dashboard.view", "settings.manage")),
+                db: Session = Depends(get_db)):
+    stmt = select(OutreachEvent)
+    if status:
+        stmt = stmt.where(OutreachEvent.status == status)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(OutreachEvent.start_date.desc().nulls_last(), OutreachEvent.created_at.desc())
+                      .limit(page.limit).offset(page.offset)).all()
+    items = []
+    for e in rows:
+        d = event_out(e)
+        d["participant_count"] = db.scalar(
+            select(func.count()).where(OutreachParticipant.event_id == e.id)) or 0
+        items.append(d)
+    return {"items": items, "total": total}
+
+
+@router.get("/outreach/events/{event_id}")
+def get_event(event_id: str,
+              _: User = Depends(require("dashboard.view", "settings.manage")),
+              db: Session = Depends(get_db)):
+    e = get_or_404(db, OutreachEvent, event_id)
+    sub = select(OutreachParticipant.status, func.count()).where(
+        OutreachParticipant.event_id == e.id).group_by(OutreachParticipant.status)
+    stats = dict(db.execute(sub).all())
+    total_participants = sum(stats.values())
+    referred_count = db.scalar(select(func.count()).where(
+        OutreachParticipant.event_id == e.id, OutreachParticipant.referred.is_(True))) or 0
+    return {**event_out(e), "participant_stats": stats,
+            "total_participants": total_participants, "referred_count": referred_count}
+
+
+@router.post("/outreach/events", status_code=201)
+def create_event(body: EventIn, user: User = Depends(require("settings.manage")),
+                 db: Session = Depends(get_db)):
+    if body.start_date and body.end_date and body.end_date < body.start_date:
+        raise HTTPException(422, "End date must be after start date")
+    e = OutreachEvent(ref=new_ref("OUT"), created_by=user.id, **body.model_dump())
+    db.add(e)
+    db.flush()
+    audit(db, user, "outreach.create", "outreach_event", e.id, {"ref": e.ref, "name": e.name})
+    db.commit()
+    db.refresh(e)
+    return event_out(e)
+
+
+@router.put("/outreach/events/{event_id}")
+def update_event(event_id: str, body: EventUpdate,
+                 user: User = Depends(require("settings.manage")),
+                 db: Session = Depends(get_db)):
+    e = get_or_404(db, OutreachEvent, event_id)
+    if e.status == "cancelled":
+        raise HTTPException(409, "Cancelled events cannot be modified")
+    updates = body.model_dump(exclude_none=True)
+    sd = updates.get("start_date", e.start_date)
+    ed = updates.get("end_date", e.end_date)
+    if sd and ed and ed < sd:
+        raise HTTPException(422, "End date must be after start date")
+    for field, val in updates.items():
+        setattr(e, field, val)
+    audit(db, user, "outreach.update", "outreach_event", e.id, updates)
+    db.commit()
+    db.refresh(e)
+    return event_out(e)
+
+
+@router.post("/outreach/events/{event_id}/participants", status_code=201)
+def register_participant(event_id: str, body: ParticipantIn,
+                         user: User = Depends(require("settings.manage")),
+                         db: Session = Depends(get_db)):
+    e = get_or_404(db, OutreachEvent, event_id)
+    if e.status == "cancelled":
+        raise HTTPException(409, "Cannot register participants for a cancelled event")
+    if e.status == "completed":
+        raise HTTPException(409, "Cannot register participants for a completed event")
+    get_or_404(db, Contact, body.contact_id)
+    if e.max_participants > 0:
+        current = db.scalar(select(func.count()).where(
+            OutreachParticipant.event_id == e.id,
+            OutreachParticipant.status.notin_(["cancelled"]))) or 0
+        if current >= e.max_participants:
+            raise HTTPException(409, "This event has reached its maximum number of participants")
+    p = OutreachParticipant(event_id=e.id, **body.model_dump())
+    db.add(p)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "This contact is already registered for this event") from None
+    audit(db, user, "outreach.register", "outreach_participant", p.id,
+          {"event_ref": e.ref, "contact_id": body.contact_id})
+    db.commit()
+    db.refresh(p)
+    return participant_out(p)
+
+
+@router.get("/outreach/events/{event_id}/participants")
+def list_participants(event_id: str, page: Page = Depends(),
+                      _: User = Depends(require("dashboard.view", "settings.manage")),
+                      db: Session = Depends(get_db)):
+    get_or_404(db, OutreachEvent, event_id)
+    stmt = select(OutreachParticipant).where(OutreachParticipant.event_id == event_id)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(OutreachParticipant.registered_at.desc())
+                      .limit(page.limit).offset(page.offset)).all()
+    return {"items": [participant_out(p) for p in rows], "total": total}
+
+
+@router.put("/outreach/events/{event_id}/participants/{participant_id}")
+def update_participant(event_id: str, participant_id: str, body: ParticipantUpdate,
+                       user: User = Depends(require("settings.manage")),
+                       db: Session = Depends(get_db)):
+    get_or_404(db, OutreachEvent, event_id)
+    p = get_or_404(db, OutreachParticipant, participant_id)
+    if p.event_id != event_id:
+        raise HTTPException(404, "Participant not found in this event")
+    updates = body.model_dump(exclude_none=True)
+    for field, val in updates.items():
+        setattr(p, field, val)
+    audit(db, user, "outreach.participant_update", "outreach_participant", p.id, updates)
+    db.commit()
+    db.refresh(p)
+    return participant_out(p)

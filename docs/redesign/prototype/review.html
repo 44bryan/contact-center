@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>All pages, MICEI design prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<style>
+html,body{height:auto;overflow:auto}body{background:var(--canvas)}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 24px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:end}
+header.top h1{font-size:20px;margin-right:auto;align-self:center}header.top label{font-size:13px;color:var(--ink-2)}header.top .in{display:block;margin-top:2px}
+main{padding:24px;max-width:1720px;margin:auto}main h2{margin:28px 0 12px}main h2:first-child{margin-top:0}
+.shots{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(var(--tw),1fr))}
+.shot{min-width:0}.shot a{display:block;font-weight:600;color:var(--ink);margin-bottom:6px}
+.frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);position:relative}
+.frame iframe{border:0;transform-origin:0 0;display:block;pointer-events:none}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>All pages</h1>
+<label>Screen<select class="in" id="w"><option value="1440">Computer, 1440</option><option value="1024">Tablet, 1024</option><option value="375">Phone, 375</option></select></label>
+<label>Theme<select class="in" id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<label>Language<select class="in" id="lang"><option value="en">English</option><option value="fr">Français</option></select></label>
+<label>State<select class="in" id="state"><option value="normal">Normal</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option><option value="offline">Offline</option><option value="denied">No permission</option></select></label>
+<a class="btn" href="index.html">Open the prototype</a>
+</header>
+<main id="m"></main>
+<script type="module">
+const PAGES = { 'Workspace': ['/ Overview', '/inbox Inbox', '/calls Calls', '/tickets Tickets', '/notifications Notifications'], 'Patient Engagement': ['/contacts Contacts', '/appointments Appointments', '/feedback Feedback', '/referrals Referrals', '/outreach Outreach'], 'Marketing': ['/campaigns Campaigns', '/newsletters/email Newsletters', '/newsletters/whatsapp WhatsApp', '/webchat Web Chat'], 'AI & Automation': ['/ai/agents AI Agents', '/knowledge Knowledge Base', '/automation Automation', '/workflows Workflows', '/ai/playground Playground', '/ai/providers Providers', '/ai/governance Governance'], 'Analytics': ['/reports Reports', '/costs Costs', '/sentiment Sentiment', '/workforce Workforce', '/qa QA', '/bi-assistant BI Assistant'], 'Administration': ['/services Services & Pricing', '/sla SLA Policies', '/users Users & Roles', '/integrations Integrations', '/audit Audit Logs', '/health System Health', '/backups Backups', '/settings Settings', '/account My Account'], 'Sign in': ['/login Sign in'] };
+const $ = id => document.getElementById(id), H = { 1440: 900, 1024: 768, 375: 760 }, T = { 1440: 400, 1024: 360, 375: 210 };
+let io;
+const draw = () => {
+  io?.disconnect(); const w = +$('w').value, q = `theme=${$('theme').value}&lang=${$('lang').value}&state=${$('state').value}`;
+  document.documentElement.dataset.theme = $('theme').value; document.documentElement.style.setProperty('--tw', T[w] + 'px');
+  $('m').innerHTML = Object.entries(PAGES).map(([s, L]) => `<h2>${s.replace('&', '&amp;')}</h2><div class="shots">${L.map(x => { const i = x.indexOf(' '), p = x.slice(0, i), n = x.slice(i + 1).replace('&', '&amp;'); return `<div class="shot"><a href="index.html?${q}#${p}">${n}</a><div class="frame" data-src="index.html?embed&${q}#${p}" data-n="${n}"></div></div>`; }).join('')}</div>`).join('');
+  // Frames load only when they come near the screen, and are removed again when they leave it.
+  io = new IntersectionObserver(es => es.forEach(({ target: f, isIntersecting }) => { if (isIntersecting && !f.firstChild) { const k = f.clientWidth / w; f.innerHTML = `<iframe title="${f.dataset.n}" tabindex="-1" src="${f.dataset.src}" width="${w}" height="${H[w]}" style="transform:scale(${k})"></iframe>`; } else if (!isIntersecting) f.textContent = ''; }), { rootMargin: '300px' });
+  document.querySelectorAll('.frame').forEach(f => { f.style.height = f.clientWidth / w * H[w] + 'px'; io.observe(f); });
+};
+['w', 'theme', 'lang', 'state'].forEach(i => $(i).addEventListener('change', draw)); addEventListener('resize', draw); draw();
+</script>
+</body>
+</html>

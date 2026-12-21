@@ -1,0 +1,15 @@
+.env
+*.db
+__pycache__/
+.pytest_cache/
+*.pyc
+node_modules/
+dist/
+backend/data/
+.venv/
+venv/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+*.log

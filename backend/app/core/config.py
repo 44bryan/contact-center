@@ -1,0 +1,93 @@
+"""Environment-driven configuration. Secrets live in the environment / a secret manager, never in the DB or Git."""
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+
+from pydantic import BaseModel
+
+DEV_JWT_SECRET = "dev-only-secret-change-me-before-any-deployment"
+
+
+def _bool(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
+class Settings(BaseModel):
+    app_mode: str = "demo"  # demo | sandbox | production
+    hospital_name: str = "MICEI"
+    timezone: str = "Africa/Douala"
+    currency: str = "XAF"
+    database_url: str = "sqlite:///./micei_dev.db"
+    jwt_secret: str = DEV_JWT_SECRET
+    jwt_ttl_minutes: int = 480
+    cors_origins: list[str] = ["http://localhost:5173"]
+    upload_dir: str = "./data/uploads"
+    seed_demo_data: bool = True
+    seed_admin_email: str = "admin@micei.local"
+    seed_admin_password: str = "ChangeMe-Demo-2026"
+
+    # WhatsApp Cloud API (all optional until go-live)
+    whatsapp_live_enabled: bool = False
+    whatsapp_verify_token: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_graph_version: str = ""  # e.g. the current Graph API version shown in your Meta app dashboard
+
+    run_scheduler: bool = True          # in-process automation loop; set false when running `python -m app.worker`
+    backup_dir: str = "./data/backups"
+    backup_key: str = ""                # Fernet key; required to create backups
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    sms_api_url: str = ""
+    sms_api_token: str = ""
+    sms_field_to: str = "to"
+    sms_field_text: str = "text"
+    sms_sender_id: str = ""
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_mode == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    s = Settings(
+        app_mode=os.getenv("APP_MODE", "demo").lower(),
+        hospital_name=os.getenv("HOSPITAL_NAME", "MICEI"),
+        database_url=os.getenv("DATABASE_URL", "sqlite:///./micei_dev.db"),
+        jwt_secret=os.getenv("JWT_SECRET", DEV_JWT_SECRET),
+        jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "480")),
+        cors_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
+        upload_dir=os.getenv("UPLOAD_DIR", "./data/uploads"),
+        seed_demo_data=_bool("SEED_DEMO_DATA", True),
+        seed_admin_email=os.getenv("SEED_ADMIN_EMAIL", "admin@micei.local"),
+        seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD", "ChangeMe-Demo-2026"),
+        whatsapp_live_enabled=_bool("WHATSAPP_LIVE_ENABLED", False),
+        whatsapp_verify_token=os.getenv("WHATSAPP_VERIFY_TOKEN", ""),
+        whatsapp_app_secret=os.getenv("WHATSAPP_APP_SECRET", ""),
+        whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", ""),
+        whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", ""),
+        whatsapp_graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", ""),
+        run_scheduler=_bool("RUN_SCHEDULER", True),
+        backup_dir=os.getenv("BACKUP_DIR", "./data/backups"),
+        backup_key=os.getenv("BACKUP_KEY", ""),
+        smtp_host=os.getenv("SMTP_HOST", ""), smtp_port=int(os.getenv("SMTP_PORT", "587")),
+        smtp_user=os.getenv("SMTP_USER", ""), smtp_password=os.getenv("SMTP_PASSWORD", ""),
+        smtp_from=os.getenv("SMTP_FROM", ""),
+        sms_api_url=os.getenv("SMS_API_URL", ""), sms_api_token=os.getenv("SMS_API_TOKEN", ""),
+        sms_field_to=os.getenv("SMS_FIELD_TO", "to"), sms_field_text=os.getenv("SMS_FIELD_TEXT", "text"),
+        sms_sender_id=os.getenv("SMS_SENDER_ID", ""),
+    )
+    if s.app_mode not in ("demo", "sandbox", "production"):
+        raise RuntimeError("APP_MODE must be demo, sandbox or production")
+    if s.is_production:
+        if s.jwt_secret == DEV_JWT_SECRET or len(s.jwt_secret) < 32:
+            raise RuntimeError("Refusing to start in production with the development JWT secret")
+        if s.seed_demo_data:
+            raise RuntimeError("Refusing to start in production with SEED_DEMO_DATA enabled")
+    return s

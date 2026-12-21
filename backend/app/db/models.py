@@ -1,0 +1,724 @@
+"""SQLAlchemy 2.0 domain models.
+
+Portable across PostgreSQL (target) and SQLite (zero-setup local development and tests).
+Embeddings are stored as JSON and scored in Python, which is fine for a hospital-sized knowledge
+base (thousands of chunks). Moving `DocumentChunk.embedding` to a pgvector column is a contained
+change inside app/services/knowledge.py — see docs/ARCHITECTURE.md.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.core.security import utcnow
+
+
+def uid() -> str:
+    return uuid.uuid4().hex
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def pk() -> Mapped[str]:
+    return mapped_column(String(32), primary_key=True, default=uid)
+
+
+def created() -> Mapped[datetime]:
+    return mapped_column(DateTime, default=utcnow, index=True)
+
+
+class Role(Base):
+    __tablename__ = "roles"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    permissions: Mapped[list] = mapped_column(JSON, default=list)
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Department(Base):
+    __tablename__ = "departments"
+    id: Mapped[str] = pk()
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_fr: Mapped[str] = mapped_column(String(120))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = pk()
+    email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(160))
+    password_hash: Mapped[str] = mapped_column(String(200))
+    role_id: Mapped[str] = mapped_column(ForeignKey("roles.id"))
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    availability: Mapped[str] = mapped_column(String(20), default="offline")  # available|busy|away|offline|in_call
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    mfa_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+    role: Mapped[Role] = relationship(lazy="joined")
+
+
+class Contact(Base):
+    """Patient-engagement contact. This is NOT a clinical record."""
+    __tablename__ = "contacts"
+    id: Mapped[str] = pk()
+    phone: Mapped[str | None] = mapped_column(String(40), unique=True, nullable=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(160), default="")
+    preferred_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    consent_status: Mapped[str] = mapped_column(String(20), default="unknown")  # unknown|opted_in|opted_out
+    patient_ref: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    identity_verified_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(20), index=True)  # whatsapp|webchat|email|sms|voice|playground
+    status: Mapped[str] = mapped_column(String(30), default="new", index=True)
+    control: Mapped[str] = mapped_column(String(10), default="ai")  # ai | human — exactly one side may reply
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    assigned_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    agent_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_intent: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    state: Mapped[dict] = mapped_column(JSON, default=dict)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    unread: Mapped[int] = mapped_column(Integer, default=0)
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False)       # playground traffic, excluded from KPIs
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)  # demo / simulator data
+    resolved_by: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ai | human
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_inbound_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, index=True)
+    contact: Mapped[Contact] = relationship(lazy="joined")
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    direction: Mapped[str] = mapped_column(String(10))    # in | out | note
+    sender_type: Mapped[str] = mapped_column(String(10))  # contact | ai | agent | system
+    sender_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    body: Mapped[str] = mapped_column(Text)
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    delivery_status: Mapped[str] = mapped_column(String(20), default="received")
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = created()
+
+
+class WebhookEvent(Base):
+    """Idempotency ledger: a provider message id is processed at most once."""
+    __tablename__ = "webhook_events"
+    __table_args__ = (UniqueConstraint("source", "external_id", name="uq_webhook_event"),)
+    id: Mapped[str] = pk()
+    source: Mapped[str] = mapped_column(String(30))
+    external_id: Mapped[str] = mapped_column(String(200))
+    received_at: Mapped[datetime] = created()
+
+
+class AIAgent(Base):
+    __tablename__ = "ai_agents"
+    id: Mapped[str] = pk()
+    key: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    system_instructions: Mapped[str] = mapped_column(Text, default="")
+    tools: Mapped[list] = mapped_column(JSON, default=list)
+    channels: Mapped[list] = mapped_column(JSON, default=list)
+    languages: Mapped[list] = mapped_column(JSON, default=lambda: ["en", "fr"])
+    model: Mapped[str] = mapped_column(String(120), default="")
+    temperature: Mapped[float] = mapped_column(Float, default=0.2)
+    max_tokens: Mapped[int] = mapped_column(Integer, default=400)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    prompt_version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class PromptVersion(Base):
+    __tablename__ = "prompt_versions"
+    id: Mapped[str] = pk()
+    agent_id: Mapped[str] = mapped_column(ForeignKey("ai_agents.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    instructions: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class AIProviderConfig(Base):
+    """Non-secret provider settings. The API key is read from the environment variable named in `secret_env`."""
+    __tablename__ = "ai_providers"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str] = mapped_column(String(160), default="")
+    base_url: Mapped[str] = mapped_column(String(300), default="")
+    region: Mapped[str] = mapped_column(String(60), default="")
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
+    secret_env: Mapped[str] = mapped_column(String(80), default="")
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    usd_per_million_input: Mapped[float] = mapped_column(Float, default=0.0)
+    usd_per_million_output: Mapped[float] = mapped_column(Float, default=0.0)
+    last_health: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class Document(Base):
+    __tablename__ = "documents"
+    id: Mapped[str] = pk()
+    title: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(80), default="Frequently asked questions", index=True)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    access_level: Mapped[str] = mapped_column(String(15), default="public")  # public | internal | restricted
+    status: Mapped[str] = mapped_column(String(15), default="draft", index=True)  # draft|under_review|approved|published|archived
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    content: Mapped[str] = mapped_column(Text)
+    source_filename: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    checksum: Mapped[str] = mapped_column(String(64), index=True)
+    embedder: Mapped[str] = mapped_column(String(60), default="")
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    expires_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    chunks: Mapped[list["DocumentChunk"]] = relationship(cascade="all, delete-orphan", back_populates="document")
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    id: Mapped[str] = pk()
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
+    idx: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list] = mapped_column(JSON, default=list)
+    document: Mapped[Document] = relationship(back_populates="chunks")
+
+
+class HospitalService(Base):
+    __tablename__ = "hospital_services"
+    id: Mapped[str] = pk()
+    department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), index=True)
+    name_en: Mapped[str] = mapped_column(String(160))
+    name_fr: Mapped[str] = mapped_column(String(160))
+    kind: Mapped[str] = mapped_column(String(30), default="consultation")
+    is_available: Mapped[bool] = mapped_column(Boolean, default=True)
+    department: Mapped[Department] = relationship(lazy="joined")
+    prices: Mapped[list["ServicePrice"]] = relationship(cascade="all, delete-orphan", back_populates="service")
+
+
+class ServicePrice(Base):
+    __tablename__ = "service_prices"
+    id: Mapped[str] = pk()
+    service_id: Mapped[str] = mapped_column(ForeignKey("hospital_services.id"), index=True)
+    category: Mapped[str] = mapped_column(String(40), default="Standard")
+    amount_xaf: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    price_type: Mapped[str] = mapped_column(String(15), default="fixed")  # fixed | estimate | assessment
+    status: Mapped[str] = mapped_column(String(15), default="draft")      # draft | approved | retired
+    effective_from: Mapped[date] = mapped_column(Date, default=lambda: utcnow().date())
+    is_illustrative: Mapped[bool] = mapped_column(Boolean, default=False)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    service: Mapped[HospitalService] = relationship(back_populates="prices")
+
+
+class AppointmentSlot(Base):
+    __tablename__ = "appointment_slots"
+    __table_args__ = (UniqueConstraint("department_id", "specialist", "start_at", name="uq_slot"),)
+    id: Mapped[str] = pk()
+    department_id: Mapped[str] = mapped_column(ForeignKey("departments.id"), index=True)
+    specialist: Mapped[str] = mapped_column(String(120), default="")
+    start_at: Mapped[datetime] = mapped_column(DateTime, index=True)  # hospital local time (Africa/Douala)
+    category: Mapped[str] = mapped_column(String(40), default="Standard")
+    capacity: Mapped[int] = mapped_column(Integer, default=1)
+    booked_count: Mapped[int] = mapped_column(Integer, default=0)
+    department: Mapped[Department] = relationship(lazy="joined")
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    slot_id: Mapped[str] = mapped_column(ForeignKey("appointment_slots.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    patient_name: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(15), default="booked", index=True)  # booked|cancelled|completed|no_show
+    idempotency_key: Mapped[str] = mapped_column(String(140), unique=True)
+    source: Mapped[str] = mapped_column(String(10), default="ai")  # ai | agent
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    slot: Mapped[AppointmentSlot] = relationship(lazy="joined")
+    contact: Mapped[Contact] = relationship(lazy="joined")
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(15), default="complaint")  # complaint | enquiry
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True)
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True)
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    assigned_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    status: Mapped[str] = mapped_column(String(15), default="open", index=True)  # open|in_progress|resolved|closed
+    description: Mapped[str] = mapped_column(Text)
+    resolution: Mapped[str] = mapped_column(Text, default="")
+    history: Mapped[list] = mapped_column(JSON, default=list)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Escalation(Base):
+    __tablename__ = "escalations"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    reason: Mapped[str] = mapped_column(String(60))
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # open | claimed | closed
+    claimed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class AIUsageRecord(Base):
+    __tablename__ = "ai_usage_records"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True, index=True)
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str] = mapped_column(String(160))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    est_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)  # ESTIMATE from configured unit prices, not a bill
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+
+
+class AIToolExecution(Base):
+    __tablename__ = "ai_tool_executions"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True, index=True)
+    tool: Mapped[str] = mapped_column(String(60))
+    args: Mapped[dict] = mapped_column(JSON, default=dict)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = created()
+
+
+class IdentitySession(Base):
+    __tablename__ = "identity_sessions"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    salt: Mapped[str] = mapped_column(String(32))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending|verified|locked|expired
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = created()
+
+
+class DemoOutbox(Base):
+    """DEMO MODE ONLY: shows what the mock SMS adapter 'sent' (e.g. one-time codes). Never written in production."""
+    __tablename__ = "demo_outbox"
+    id: Mapped[str] = pk()
+    channel: Mapped[str] = mapped_column(String(20))
+    recipient: Mapped[str] = mapped_column(String(60))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = created()
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id: Mapped[str] = pk()
+    user_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    actor: Mapped[str] = mapped_column(String(200), default="system")
+    action: Mapped[str] = mapped_column(String(80), index=True)
+    entity: Mapped[str] = mapped_column(String(60), default="")
+    entity_id: Mapped[str] = mapped_column(String(64), default="")
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    ip: Mapped[str] = mapped_column(String(60), default="")
+    created_at: Mapped[datetime] = created()
+
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)  # stored as {"v": ...}
+    updated_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CallRecord(Base):
+    __tablename__ = "call_records"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True, index=True)
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True)
+    phone: Mapped[str] = mapped_column(String(40))
+    direction: Mapped[str] = mapped_column(String(10), default="inbound")
+    status: Mapped[str] = mapped_column(String(20), default="in_progress", index=True)  # in_progress|completed|transferred
+    disposition: Mapped[str] = mapped_column(String(60), default="")
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    started_at: Mapped[datetime] = created()
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class AutomationRun(Base):
+    """One row per automated message; the unique key makes every automation idempotent."""
+    __tablename__ = "automation_runs"
+    __table_args__ = (UniqueConstraint("kind", "target_ref", name="uq_automation_run"),)
+    id: Mapped[str] = pk()
+    kind: Mapped[str] = mapped_column(String(40), index=True)
+    target_ref: Mapped[str] = mapped_column(String(80))
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(30))  # simulated|sent|failed|skipped_opt_out|needs_template
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = created()
+
+
+class SurveyResponse(Base):
+    __tablename__ = "survey_responses"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"))
+    rating: Mapped[int] = mapped_column(Integer)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+
+
+class BackupRecord(Base):
+    __tablename__ = "backup_records"
+    id: Mapped[str] = pk()
+    filename: Mapped[str] = mapped_column(String(200))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(20), default="ok")  # ok | verified | failed
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[str] = pk()
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(40))  # escalation|ticket|appointment|system|mention
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(500), default="")
+    link: Mapped[str] = mapped_column(String(200), default="")  # frontend route to navigate to
+    entity_type: Mapped[str] = mapped_column(String(40), default="")
+    entity_id: Mapped[str] = mapped_column(String(64), default="")
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = created()
+
+
+class ConversationTag(Base):
+    """Tags applied to conversations for organisation and reporting."""
+    __tablename__ = "conversation_tags"
+    __table_args__ = (UniqueConstraint("conversation_id", "tag", name="uq_conv_tag"),)
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    tag: Mapped[str] = mapped_column(String(60))
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+# ---------------------------------------------------------------------------
+# Marketing & Campaigns
+# ---------------------------------------------------------------------------
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    campaign_type: Mapped[str] = mapped_column(String(40))  # whatsapp|email|sms|multi
+    status: Mapped[str] = mapped_column(String(30), default="draft", index=True)  # draft|pending_approval|approved|scheduled|running|paused|completed|cancelled|failed
+    channel: Mapped[str] = mapped_column(String(20), default="whatsapp")
+    audience_filter: Mapped[dict] = mapped_column(JSON, default=dict)  # segmentation criteria
+    template_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)  # channel-specific content
+    schedule_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    total_recipients: Mapped[int] = mapped_column(Integer, default=0)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    delivered_count: Mapped[int] = mapped_column(Integer, default=0)
+    read_count: Mapped[int] = mapped_column(Integer, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CampaignRecipient(Base):
+    __tablename__ = "campaign_recipients"
+    __table_args__ = (UniqueConstraint("campaign_id", "contact_id", name="uq_campaign_recipient"),)
+    id: Mapped[str] = pk()
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|sent|delivered|read|failed|opted_out
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    error: Mapped[str] = mapped_column(String(300), default="")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class Newsletter(Base):
+    __tablename__ = "newsletters"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[str] = mapped_column(String(300), default="")
+    subject_fr: Mapped[str] = mapped_column(String(300), default="")
+    preheader: Mapped[str] = mapped_column(String(200), default="")
+    html_content: Mapped[str] = mapped_column(Text, default="")
+    text_content: Mapped[str] = mapped_column(Text, default="")
+    template_key: Mapped[str] = mapped_column(String(60), default="blank")
+    status: Mapped[str] = mapped_column(String(30), default="draft", index=True)  # draft|review|approved|scheduled|sending|sent|failed
+    audience_filter: Mapped[dict] = mapped_column(JSON, default=dict)
+    schedule_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    total_recipients: Mapped[int] = mapped_column(Integer, default=0)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    bounced_count: Mapped[int] = mapped_column(Integer, default=0)
+    opened_count: Mapped[int] = mapped_column(Integer, default=0)
+    clicked_count: Mapped[int] = mapped_column(Integer, default=0)
+    unsubscribed_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# WhatsApp Templates & Broadcasts
+# ---------------------------------------------------------------------------
+
+class WhatsAppTemplate(Base):
+    __tablename__ = "whatsapp_templates"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(120), index=True)
+    language: Mapped[str] = mapped_column(String(10), default="en")
+    category: Mapped[str] = mapped_column(String(30), default="MARKETING")
+    status: Mapped[str] = mapped_column(String(20), default="PENDING")  # APPROVED|PENDING|REJECTED
+    components: Mapped[list] = mapped_column(JSON, default=list)
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class WhatsAppBroadcast(Base):
+    __tablename__ = "whatsapp_broadcasts"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(200))
+    template_id: Mapped[str | None] = mapped_column(ForeignKey("whatsapp_templates.id"), nullable=True)
+    variables: Mapped[dict] = mapped_column(JSON, default=dict)
+    audience_filter: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(30), default="draft", index=True)  # draft|approved|scheduled|sending|sent|failed|cancelled
+    schedule_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    total_recipients: Mapped[int] = mapped_column(Integer, default=0)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    delivered_count: Mapped[int] = mapped_column(Integer, default=0)
+    read_count: Mapped[int] = mapped_column(Integer, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Outreach
+# ---------------------------------------------------------------------------
+
+class OutreachEvent(Base):
+    __tablename__ = "outreach_events"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    event_type: Mapped[str] = mapped_column(String(40), default="screening")  # screening|awareness|education|fundraiser
+    location: Mapped[str] = mapped_column(String(300), default="")
+    region: Mapped[str] = mapped_column(String(100), default="")
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    organizer: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[str] = mapped_column(String(20), default="planned", index=True)  # planned|active|completed|cancelled
+    max_participants: Mapped[int] = mapped_column(Integer, default=0)
+    registered_count: Mapped[int] = mapped_column(Integer, default=0)
+    attended_count: Mapped[int] = mapped_column(Integer, default=0)
+    referred_count: Mapped[int] = mapped_column(Integer, default=0)
+    campaign_id: Mapped[str | None] = mapped_column(ForeignKey("campaigns.id"), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class OutreachParticipant(Base):
+    __tablename__ = "outreach_participants"
+    __table_args__ = (UniqueConstraint("event_id", "contact_id", name="uq_outreach_participant"),)
+    id: Mapped[str] = pk()
+    event_id: Mapped[str] = mapped_column(ForeignKey("outreach_events.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="registered")  # registered|confirmed|attended|no_show|cancelled
+    referred: Mapped[bool] = mapped_column(Boolean, default=False)
+    referral_notes: Mapped[str] = mapped_column(String(300), default="")
+    registered_via: Mapped[str] = mapped_column(String(20), default="staff")  # staff|whatsapp|website|qrcode
+    created_at: Mapped[datetime] = created()
+
+
+# ---------------------------------------------------------------------------
+# Agent Productivity
+# ---------------------------------------------------------------------------
+
+class SavedReply(Base):
+    __tablename__ = "saved_replies"
+    id: Mapped[str] = pk()
+    title: Mapped[str] = mapped_column(String(120))
+    body_en: Mapped[str] = mapped_column(Text, default="")
+    body_fr: Mapped[str] = mapped_column(Text, default="")
+    category: Mapped[str] = mapped_column(String(60), default="general")
+    scope: Mapped[str] = mapped_column(String(20), default="personal")  # personal|department|organization
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    usage_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class SLAPolicy(Base):
+    __tablename__ = "sla_policies"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(300), default="")
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    first_response_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    resolution_minutes: Mapped[int] = mapped_column(Integer, default=1440)
+    business_hours_only: Mapped[bool] = mapped_column(Boolean, default=True)
+    business_start: Mapped[str] = mapped_column(String(5), default="07:00")
+    business_end: Mapped[str] = mapped_column(String(5), default="18:00")
+    business_days: Mapped[list] = mapped_column(JSON, default=lambda: [1,2,3,4,5])  # Mon=1..Sun=7
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = created()
+
+
+# ---------------------------------------------------------------------------
+# Sentiment & Quality
+# ---------------------------------------------------------------------------
+
+class SentimentResult(Base):
+    __tablename__ = "sentiment_results"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True, index=True)
+    message_id: Mapped[str | None] = mapped_column(ForeignKey("messages.id"), nullable=True, index=True)
+    scope: Mapped[str] = mapped_column(String(20), default="message")  # message|conversation
+    sentiment: Mapped[str] = mapped_column(String(20), index=True)  # positive|negative|neutral|mixed|uncertain
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    intensity: Mapped[float] = mapped_column(Float, default=0.0)
+    topics: Mapped[list] = mapped_column(JSON, default=list)
+    model_id: Mapped[str] = mapped_column(String(80), default="")
+    model_version: Mapped[str] = mapped_column(String(40), default="")
+    human_correction: Mapped[str | None] = mapped_column(String(20), nullable=True)  # null=not reviewed
+    corrected_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    corrected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class Referral(Base):
+    __tablename__ = "referrals"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    referrer_name: Mapped[str] = mapped_column(String(200))
+    referrer_type: Mapped[str] = mapped_column(String(40), default="doctor")  # doctor|clinic|hospital|community_org|insurance|other
+    referrer_organization: Mapped[str] = mapped_column(String(200), default="")
+    referrer_phone: Mapped[str] = mapped_column(String(40), default="")
+    referrer_email: Mapped[str] = mapped_column(String(200), default="")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="received", index=True)  # received|contacted|booked|completed|lost
+    appointment_id: Mapped[str | None] = mapped_column(ForeignKey("appointments.id"), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class QAScorecard(Base):
+    __tablename__ = "qa_scorecards"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True, index=True)
+    call_id: Mapped[str | None] = mapped_column(ForeignKey("call_records.id"), nullable=True)
+    agent_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    scores: Mapped[dict] = mapped_column(JSON, default=dict)  # {professionalism:4, accuracy:5, ...}
+    overall_score: Mapped[float] = mapped_column(Float, default=0.0)
+    max_score: Mapped[float] = mapped_column(Float, default=50.0)
+    coaching_notes: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|submitted|reviewed|disputed
+    ai_assisted: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Workflow Automation
+# ---------------------------------------------------------------------------
+
+class WorkflowDefinition(Base):
+    __tablename__ = "workflow_definitions"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    trigger_type: Mapped[str] = mapped_column(String(40))  # event|schedule|webhook|manual
+    trigger_config: Mapped[dict] = mapped_column(JSON, default=dict)
+    nodes: Mapped[list] = mapped_column(JSON, default=list)  # visual node graph
+    edges: Mapped[list] = mapped_column(JSON, default=list)  # connections between nodes
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft|published|paused|archived
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    total_runs: Mapped[int] = mapped_column(Integer, default=0)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class WorkflowRun(Base):
+    __tablename__ = "workflow_runs"
+    id: Mapped[str] = pk()
+    workflow_id: Mapped[str] = mapped_column(ForeignKey("workflow_definitions.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="running", index=True)  # running|completed|failed|cancelled
+    trigger_data: Mapped[dict] = mapped_column(JSON, default=dict)
+    execution_log: Mapped[list] = mapped_column(JSON, default=list)  # step-by-step log
+    error: Mapped[str] = mapped_column(String(500), default="")
+    started_at: Mapped[datetime] = created()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+Index("ix_messages_conv_created", Message.conversation_id, Message.created_at)

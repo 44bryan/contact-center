@@ -1,0 +1,1379 @@
+// French text. One entry on each line: English|French. A line without "|" is the same in both languages.
+const SRC = `
+0 means no budget.|0 signifie aucun budget.
+1 available|1 disponible
+1 disponibles|1 disponible
+1. Add this key to your authenticator app|1. Ajoutez cette clé à votre application d’authentification
+2. Enter the code the app shows|2. Saisissez le code affiché par l’application
+A chat can send 15 messages a minute. An address can start 10 chats an hour.|Un chat peut envoyer 15 messages par minute. Une adresse peut ouvrir 10 chats par heure.
+A patient is added with the first message.|Un patient est ajouté dès son premier message.
+A patient is waiting for staff|Un patient attend le personnel
+A person who can approve prices must check this.|Une personne autorisée à approuver les tarifs doit vérifier.
+A second person must approve the price before it is used.|Une deuxième personne doit approuver le tarif avant son utilisation.
+A second person will check it.|Une deuxième personne va le vérifier.
+AI & Automation|IA et automatisation
+AI Administrator|Administrateur IA
+AI Agents|Agents IA
+AI and knowledge|IA et connaissances
+AI assistant|Assistant IA
+AI assistant alone|Assistant IA seul
+AI assistant and staff, by day|Assistant IA et personnel, par jour
+AI assistant or hospital staff|Assistant IA ou personnel de l’hôpital
+AI cost (USD)|Coût IA (USD)
+AI cost each day|Coût IA par jour
+AI cost only|Coût IA seul
+AI cost, last 30 days|Coût IA, 30 derniers jours
+AI helped|Aide de l’IA
+AI model|Modèle IA
+AI not confident|IA pas assez sûre
+AI provider|Fournisseur IA
+AI replies|Réponses de l’IA
+AI replies are off. Staff must answer every new conversation.|Les réponses de l’IA sont désactivées. Le personnel doit répondre à chaque nouvelle conversation.
+AI replies are on|Les réponses de l’IA sont activées
+AI replies in a conversation|Réponses de l’IA par conversation
+AI responses|Réponses de l’IA
+APT-3186 is now on Wednesday at 14:45.|APT-3186 est maintenant prévu mercredi à 14:45.
+Access|Accès
+Account activated|Compte activé
+Account deactivated|Compte désactivé
+Accounts|Comptes
+Action
+Actions
+Actions by staff and the system appear here.|Les actions du personnel et du système apparaissent ici.
+Activate|Activer
+Active|Actif
+Activity|Activité
+Activity for this patient appears here.|L’activité de ce patient apparaît ici.
+Activity report|Rapport d’activité
+Add a department to each account.|Ajoutez un service à chaque compte.
+Add a provider to use a real AI model.|Ajoutez un fournisseur pour utiliser un vrai modèle IA.
+Add a referral when a doctor or partner sends a patient.|Ajoutez une orientation quand un médecin ou un partenaire envoie un patient.
+Add a tag|Ajouter une étiquette
+Add chat to the website|Ajouter le chat au site web
+Add document|Ajouter un document
+Add note|Ajouter la note
+Add opening hours, services and common questions.|Ajoutez les horaires, les services et les questions fréquentes.
+Add price|Ajouter un tarif
+Add provider|Ajouter un fournisseur
+Add referral|Ajouter l’orientation
+Add service|Ajouter un service
+Add tag|Ajouter
+Add the first service and its price.|Ajoutez le premier service et son tarif.
+Add times|Ajouter des créneaux
+Add times, or choose another week.|Ajoutez des créneaux ou choisissez une autre semaine.
+Added|Ajouté le
+Address|Adresse
+Administration
+Advice for this person|Conseils pour cette personne
+After a conversation is resolved|Après la résolution d’une conversation
+After an examination|Après un examen
+Agent
+Agents
+Agents are created when the system is installed.|Les agents sont créés à l’installation du système.
+Ai manage|IA : gérer
+Ai playground|IA : tester
+Ai view|IA : consulter
+Alert at (% of budget)|Alerte à (% du budget)
+All|Tout
+All actions|Toutes les actions
+All channels|Tous les canaux
+All data is exported and encrypted. This can take a minute.|Toutes les données sont exportées et chiffrées. Cela peut prendre une minute.
+All departments|Tous les services
+All pages|Toutes les pages
+All records|Toutes les données
+All statuses|Tous les statuts
+All time|Depuis le début
+All time, {n} responses|Depuis le début, {n} réponses
+Amazon Bedrock
+Amount (FCFA)|Montant (FCFA)
+An IT administrator sets these on the server, then restarts it.|Un administrateur informatique les configure sur le serveur, puis le redémarre.
+An inactive agent does not answer patients.|Un agent inactif ne répond pas aux patients.
+Analyse new conversations|Analyser les nouvelles conversations
+Analytics|Analyses
+Announces Saturday appointments for children.|Annonce les rendez-vous du samedi pour les enfants.
+Annual|Par an
+Another member of staff is answering this patient.|Un autre membre du personnel répond à ce patient.
+Answers|Réponses
+Answers need at least one conversation.|Il faut au moins une conversation pour répondre.
+Answers questions about screening events.|Répond aux questions sur les dépistages.
+Answers use the same figures as the reports. No AI model is involved.|Les réponses utilisent les mêmes chiffres que les rapports. Aucun modèle IA n’intervient.
+Anthropic
+Any|Toutes
+Any 6 digits work in this prototype.|6 chiffres au choix suffisent dans ce prototype.
+Any password works in this prototype.|Tout mot de passe fonctionne dans ce prototype.
+Appointment|Rendez-vous
+Appointment Officer|Chargé des rendez-vous
+Appointment booked|Rendez-vous réservé
+Appointment booked.|Rendez-vous réservé.
+Appointment cancelled|Rendez-vous annulé
+Appointment confirmed|Rendez-vous confirmé
+Appointment marked as missed|Rendez-vous marqué comme manqué
+Appointment moved|Rendez-vous déplacé
+Appointment reminder|Rappel de rendez-vous
+Appointment reminders|Rappels de rendez-vous
+Appointments|Rendez-vous
+Appointments and tickets|Rendez-vous et tickets
+Appointments booked|Rendez-vous réservés
+Appointments cancelled|Rendez-vous annulés
+Appointments created in this period that are still booked.|Rendez-vous créés sur cette période et toujours réservés.
+Appointments manage|Rendez-vous : gérer
+Appointments view|Rendez-vous : consulter
+Approval|Approbation
+Approve|Approuver
+Approve this broadcast?|Approuver cette diffusion ?
+Approve this campaign?|Approuver cette campagne ?
+Approve this newsletter?|Approuver cette lettre ?
+Approve this price?|Approuver ce tarif ?
+Approved|Approuvé
+Approved a price|A approuvé un tarif
+Approved campaigns can be scheduled.|Les campagnes approuvées peuvent être planifiées.
+Archive|Archiver
+Archived|Archivé
+Ask|Demander
+Ask a question|Poser une question
+Ask a question to see the matching passages.|Posez une question pour voir les passages correspondants.
+Ask an administrator if you need access.|Demandez l’accès à un administrateur si nécessaire.
+Ask an administrator to change your name, email or role.|Demandez à un administrateur de modifier votre nom, e-mail ou rôle.
+Ask for more detail|Demander une précision
+Asked for a person|A demandé une personne
+Asks for a rating from 1 to 5 when a conversation is resolved.|Demande une note de 1 à 5 quand une conversation est résolue.
+Assign to me|M’attribuer
+Assigned to|Attribué à
+Assigned to Demo Agent One|Attribué à Demo Agent One
+At least 10 characters, with a capital letter and a number.|Au moins 10 caractères, avec une majuscule et un chiffre.
+Attended|Présent
+Audit Logs|Journal d’audit
+Audit view|Audit : consulter
+Auditor|Auditeur
+Automatic messages|Messages automatiques
+Automatic replies|Réponses automatiques
+Automation|Automatisation
+Automation scheduler|Planificateur automatique
+Availability updated|Disponibilité mise à jour
+Available|Disponible
+Available now|Disponibles maintenant
+Available staff first|Personnel disponible en premier
+Available times|Créneaux disponibles
+Average confidence|Confiance moyenne
+Average conversations started in each hour, WAT|Moyenne des conversations ouvertes par heure, heure du Cameroun
+Average rating|Note moyenne
+Average score|Score moyen
+Average time from the first message of a patient to the first reply.|Temps moyen entre le premier message d’un patient et la première réponse.
+Average, all channels|Moyenne, tous les canaux
+Average, this channel|Moyenne, ce canal
+Away|Absent
+Azure
+BI Assistant|Assistant BI
+Back|Retour
+Back to conversation|Retour à la conversation
+Back to conversations|Retour aux conversations
+Back to draft|Remettre en brouillon
+Backup|Sauvegarde
+Backup complete|Sauvegarde terminée
+Backup created|Sauvegarde créée
+Backup files|Fichiers de sauvegarde
+Backup verified|Sauvegarde vérifiée
+Backups|Sauvegardes
+Backups are not yet made on a schedule or copied to another place. Restoring is done by IT on the server.|Les sauvegardes ne sont pas encore planifiées ni copiées ailleurs. L’équipe informatique effectue la restauration sur le serveur.
+Backups kept|Sauvegardes conservées
+Between 0.2 and 0.95. Below this level, the assistant asks a question, then passes the patient to staff.|Entre 0,2 et 0,95. En dessous, l’assistant pose une question, puis transmet le patient au personnel.
+Blank|Vide
+Blurred vision for six months|Vision floue depuis six mois
+Book an appointment|Réserver un rendez-vous
+Book appointment|Réserver un rendez-vous
+Book this time|Réserver ce créneau
+Booked|Réservé
+Booked by|Réservé par
+Booked or completed|Réservées ou terminées
+Broadcast approved|Diffusion approuvée
+Broadcast created|Diffusion créée
+Broadcast name|Nom de la diffusion
+Broadcasts|Diffusions
+Budget saved|Budget enregistré
+Budget this month|Budget du mois
+Busiest hours|Heures les plus chargées
+Busy|Occupé
+Busy or on a call|Occupés ou en appel
+By channel|Par canal
+By stage|Par étape
+By start date in UTC. Today is still in progress.|Selon la date de début en UTC. La journée est en cours.
+CSV downloaded|CSV téléchargé
+Calculate again|Recalculer
+Call ended|Appel terminé
+Call history|Historique des appels
+Call simulator|Simulateur d’appel
+Call transcript|Transcription de l’appel
+Caller|Appelant
+Caller hung up|L’appelant a raccroché
+Caller number|Numéro de l’appelant
+Calls|Appels
+Calls are simulated|Les appels sont simulés
+Calls are simulated.|Les appels sont simulés.
+Campaign created|Campagne créée
+Campaign name|Nom de la campagne
+Campaign updated|Campagne mise à jour
+Campaigns|Campagnes
+Campaigns can be prepared and approved here. Sending is not available yet.|Vous pouvez préparer et approuver des campagnes ici. L’envoi n’est pas encore disponible.
+Cancel|Annuler
+Cancel broadcast|Annuler la diffusion
+Cancel campaign|Annuler la campagne
+Cancel this broadcast?|Annuler cette diffusion ?
+Cancel this campaign?|Annuler cette campagne ?
+A cancelled campaign cannot be started again.|Une campagne annulée ne peut pas être relancée.
+A cancelled broadcast cannot be started again.|Une diffusion annulée ne peut pas être relancée.
+Campaign cancelled|Campagne annulée
+Broadcast cancelled|Diffusion annulée
+Retire|Retirer
+Retired|Retiré
+Retire this price?|Retirer ce tarif ?
+The AI assistant will stop quoting it.|L’assistant IA cessera de le citer.
+Price retired|Tarif retiré
+Save assumptions|Enregistrer les hypothèses
+Assumptions saved|Hypothèses enregistrées
+Cancel appointment|Annuler le rendez-vous
+Cancel this appointment?|Annuler ce rendez-vous ?
+Cancelled|Annulé
+Cataract|Cataracte
+Cataract aftercare series|Série de suivi après cataracte
+Cataract surgery guide|Guide de la chirurgie de la cataracte
+Cataract surgery guide, version 6|Guide de la chirurgie de la cataracte, version 6
+Cataract surgery price|Prix de l’opération de la cataracte
+Category|Catégorie
+Change of appointment|Changement de rendez-vous
+Change role|Changer le rôle
+Change status|Changer le statut
+Change the role of this user?|Changer le rôle de cet utilisateur ?
+Change the status of this document?|Changer le statut de ce document ?
+Changed a role|A changé un rôle
+Changes records|Modifie des données
+Channel|Canal
+Chat language|Langue du chat
+Check now|Vérifier maintenant
+Check the address, or choose a page from the menu.|Vérifiez l’adresse ou choisissez une page dans le menu.
+Check the connection, then try again.|Vérifiez la connexion, puis réessayez.
+Check the format.|Vérifiez le format.
+Checked just now|Vérifié à l’instant
+Checksum|Empreinte
+Child|Enfant
+Choose a campaign to see its details.|Choisissez une campagne pour voir ses détails.
+Choose a conversation|Choisissez une conversation
+Choose a document to read it.|Choisissez un document pour le lire.
+Choose a longer period or another channel.|Choisissez une période plus longue ou un autre canal.
+Choose a longer period.|Choisissez une période plus longue.
+Choose a patient to see the full record.|Choisissez un patient pour voir son dossier complet.
+Choose a question to see the answer here.|Choisissez une question pour voir la réponse ici.
+Choose a template.|Choisissez un modèle.
+Choose a time|Choisissez un créneau
+Choose a workflow to see its steps.|Choisissez un processus pour voir ses étapes.
+Choose an agent to see its settings.|Choisissez un agent pour voir ses réglages.
+Choose an evaluation to see each score.|Choisissez une évaluation pour voir chaque note.
+Clear|Effacer
+Clear writing|Rédaction claire
+Clicked|Cliqués
+Close|Fermer
+Closed|Fermé
+Cloud provider A|Fournisseur cloud A
+Code
+Code copied|Code copié
+Codes and reminders|Codes et rappels
+Collapse menu|Réduire le menu
+Collect open complaints|Réunir les réclamations ouvertes
+Comment added|Commentaire ajouté
+Comments appear after the first survey.|Les commentaires apparaissent après la première enquête.
+Compared with the 30 days before. Updated 14:10 WAT.|Par rapport aux 30 jours précédents. Mis à jour à 14:10, heure du Cameroun.
+Compatible server|Serveur compatible
+Complaint|Réclamation
+Complaint assigned to you|Réclamation qui vous est attribuée
+Complaint status|Statut de la réclamation
+Complaint updates|Suivi des réclamations
+Complaints|Réclamations
+Complaints and enquiries appear here.|Les réclamations et demandes apparaissent ici.
+Completed|Terminé
+Conference|Conférence
+Confidence|Confiance
+Confirm booking|Confirmer la réservation
+Confirm new time|Confirmer le nouveau créneau
+Confirmed|Confirmé
+Connected|Connecté
+Consent|Consentement
+Consultation
+Contact Centre|Centre de contact
+Contact Centre Agent|Agent du centre de contact
+Contact Centre Agent to Appointment Officer|D’Agent du centre de contact à Chargé des rendez-vous
+Contact Centre Manager|Responsable du centre de contact
+Contact Centre Supervisor|Superviseur du centre de contact
+Contacted|Contacté
+Contacts
+Contacts view|Contacts : consulter
+Content|Contenu
+Continue|Continuer
+Controls every automatic reply, on every channel.|Contrôle toutes les réponses automatiques, sur tous les canaux.
+Conversation
+Conversation resolved|Conversation résolue
+Conversation with {n}|Conversation avec {n}
+Conversations
+Conversations analysed|Conversations analysées
+Conversations answered by the AI assistant, with no escalation and no reply from staff.|Conversations traitées par l’assistant IA, sans escalade ni réponse du personnel.
+Conversations each day|Conversations par jour
+Conversations each day, last 14 days|Conversations par jour, 14 derniers jours
+Conversations reply|Conversations : répondre
+Conversations view|Conversations : consulter
+Conversations with at least one escalation. One conversation can have several.|Conversations avec au moins une escalade. Une conversation peut en avoir plusieurs.
+Conversations with this priority will have no reply target.|Les conversations de cette priorité n’auront plus d’objectif de réponse.
+Conversations, appointments and tickets, newest first.|Conversations, rendez-vous et tickets, du plus récent au plus ancien.
+Copied|Copié
+Copied from WhatsApp. Templates are written and approved there.|Copiés depuis WhatsApp, où les modèles sont rédigés et approuvés.
+Copy code|Copier le code
+Copy the exact name from the provider.|Copiez le nom exact donné par le fournisseur.
+Copying is blocked. Select the code and copy it.|La copie est bloquée. Sélectionnez le code et copiez-le.
+Correct information|Informations exactes
+Cost simulator|Simulateur de coûts
+Costs|Coûts
+Costs calculated|Coûts calculés
+Costs view|Coûts : consulter
+Count working hours only|Compter seulement les heures de travail
+Cover by department|Couverture par service
+Create|Créer
+Create a backup now?|Créer une sauvegarde maintenant ?
+Create a ticket if there is no reply|Créer un ticket sans réponse du patient
+Create accounts in Users & Roles.|Créez des comptes dans Utilisateurs et rôles.
+Create an account for each member of staff.|Créez un compte pour chaque membre du personnel.
+Create backup|Créer la sauvegarde
+Create backup now|Créer une sauvegarde
+Create broadcast|Créer la diffusion
+Create campaign|Créer la campagne
+Create complaint|Créer une réclamation
+Create event|Créer l’événement
+Create one to handle a repeated task.|Créez-en un pour gérer une tâche répétée.
+Create policy|Créer la règle
+Create the first backup now.|Créez la première sauvegarde maintenant.
+Create ticket|Créer le ticket
+Create user|Créer un utilisateur
+Create workflow|Créer le processus
+Created|Créé
+Created a backup|A créé une sauvegarde
+Creativity (0 to 1)|Créativité (0 à 1)
+Ctrl + Enter to send|Ctrl + Entrée pour envoyer
+Currency|Devise
+Current settings|Réglages actuels
+Daily|Par jour
+Dark|Sombre
+Dashboard view|Tableau de bord : consulter
+Database|Base de données
+Date
+Day|Jour
+Day and night|Jour et nuit
+Deactivate|Désactiver
+Deactivate this account?|Désactiver ce compte ?
+December news|Actualités de décembre
+Default|Par défaut
+Default language|Langue par défaut
+Default provider|Fournisseur par défaut
+Default provider changed|Fournisseur par défaut modifié
+Delete|Supprimer
+Delete this policy?|Supprimer cette règle ?
+Delivered|Remis
+Demo|Démo
+Demo Agent One
+Demo Agent Three
+Demo Agent Two
+Demo Agent Two asked for your help with a payment question.|Demo Agent Two demande votre aide pour une question de paiement.
+Demo Patient D reports sudden loss of vision.|Demo Patient D signale une perte soudaine de la vision.
+Demo Patient K asked for a person.|Demo Patient K a demandé une personne.
+Demo SMS outbox|SMS de démonstration
+Demo data|Données de démo
+Demo model|Modèle de démo
+Demo text
+Department|Service
+Department Manager|Chef de service
+Description
+Details|Détails
+Diabetic eye check day|Journée de dépistage diabète et vision
+Diagnostic
+Directions|Itinéraire
+Disputed|Contesté
+Doctor|Médecin
+Document
+Document updated|Document mis à jour
+Documents
+Done|Terminé
+Draft|Brouillon
+Draft price saved|Tarif enregistré en brouillon
+Draft saved|Brouillon enregistré
+Due|Échéance
+Duration|Durée
+EHR integration|Intégration du dossier patient
+Each conversation|Par conversation
+Each one handles a type of request.|Chacun traite un type de demande.
+Earlier|Plus tôt
+Edit|Modifier
+Edit newsletter|Modifier la lettre
+Edit policy|Modifier la règle
+Education|Éducation
+Email|E-mail
+Email delivery needs a mail server. Until it is set up, newsletters can be written and approved but not sent.|L’envoi d’e-mails nécessite un serveur de messagerie. En attendant, les lettres peuvent être rédigées et approuvées, mais pas envoyées.
+Emergencies|Urgences
+Emergencies, medical questions and requests for a person always go to staff.|Les urgences, les questions médicales et les demandes de parler à une personne vont toujours au personnel.
+Emergency|Urgence
+Emergency message in English|Message d’urgence en anglais
+Emergency message in French|Message d’urgence en français
+Emergency rule|Règle d’urgence
+Empathy|Empathie
+Empty|Vide
+Enabled|Activé
+Encrypted backup created|Sauvegarde chiffrée créée
+Encrypted copies of the data|Copies chiffrées des données
+Encrypted. Verify a file to be sure it can be restored.|Chiffrés. Vérifiez un fichier pour être sûr de pouvoir le restaurer.
+End date|Date de fin
+English|Anglais
+Enquiry|Demande
+Enter a number in the allowed range.|Saisissez un nombre dans les limites autorisées.
+Enter a value.|Saisissez une valeur.
+Enter more characters.|Saisissez plus de caractères.
+Enter the name only, never the key. Example: PROVIDER_KEY|Saisissez seulement le nom, jamais la clé. Exemple : PROVIDER_KEY
+Enter your code|Saisissez votre code
+Error|Erreur
+Escalated|Escaladé
+Escalation|Escalade
+Estimate|Estimation
+Estimate, {x}|Estimation, {x}
+Estimated AI cost|Coût IA estimé
+Evaluation submitted|Évaluation envoyée
+Evaluations|Évaluations
+Event created|Événement créé
+Event name|Nom de l’événement
+Events|Événements
+Every Monday at 07:00|Chaque lundi à 07:00
+Every Monday, send the open complaints to the manager.|Chaque lundi, envoyer les réclamations ouvertes au responsable.
+Every price is approved.|Tous les tarifs sont approuvés.
+Everything so far|Historique complet
+Everything that is connected is working.|Tout ce qui est connecté fonctionne.
+Example prices|Prix d’exemple
+Example: insurance, follow-up|Exemple : assurance, suivi
+Example: which channels do patients use?|Exemple : quels canaux les patients utilisent-ils ?
+Example: wrong answers reported|Exemple : mauvaises réponses signalées
+Export CSV|Exporter en CSV
+Extra emergency patterns|Expressions d’urgence supplémentaires
+Eye health|Santé des yeux
+FCFA
+FCFA for 1 USD|FCFA pour 1 USD
+Failed|Échec
+Failed sign-in|Échec de connexion
+Failed vision screening|Dépistage visuel non concluant
+Feedback|Avis des patients
+Figures appear after the first conversation.|Les chiffres apparaissent après la première conversation.
+File|Fichier
+Finance Manager|Responsable financier
+Find the subject|Trouver le sujet
+Finds, books, moves and cancels appointments.|Trouve, réserve, déplace et annule des rendez-vous.
+Finished calls appear here.|Les appels terminés apparaissent ici.
+First reply|Première réponse
+First reply (minutes)|Première réponse (minutes)
+Fixed|Fixe
+Follow up|Suivi
+Follow-up and cost|Suivi et coût
+For|Pour
+For each conversation|Par conversation
+Four messages in the month after surgery.|Quatre messages dans le mois qui suit l’opération.
+Free|Gratuit
+French|Français
+From another system|Depuis un autre système
+From {x}|De {x}
+Full|Complet
+Full name|Nom complet
+General consultation, 10 000 FCFA|Consultation générale, 10 000 FCFA
+General information|Informations générales
+General ophthalmology|Ophtalmologie générale
+General question|Question générale
+Get appointment|Lire un rendez-vous
+Get available appointments|Chercher les créneaux
+Get consultation price|Lire un tarif
+Get departments|Lire les services médicaux
+Get hospital services|Lire les prestations
+Get patient appointments|Lire les rendez-vous du patient
+Given|Donné
+Gives approved prices only.|Donne uniquement les tarifs approuvés.
+Gives the approved emergency message and passes the patient to staff.|Donne le message d’urgence approuvé et transmet le patient au personnel.
+Glaucoma|Glaucome
+Glaucoma awareness morning|Matinée d’information sur le glaucome
+Glaucoma check reminder|Rappel de contrôle du glaucome
+Glaucoma check, group 1|Contrôle du glaucome, groupe 1
+Go to My Account|Aller à Mon compte
+Go to Overview|Aller à la vue d’ensemble
+Google Vertex AI
+Governance|Gouvernance
+Governance manage|Gouvernance : gérer
+Greets patients and answers general questions.|Accueille les patients et répond aux questions générales.
+Group by|Regrouper par
+Grouped by 7 days, in UTC.|Regroupées par 7 jours, en UTC.
+Grouped by 30 days, in UTC.|Regroupées par 30 jours, en UTC.
+Handed to staff: urgent symptom. You took over at 14:05.|Transmis au personnel : symptôme urgent. Vous avez pris le relais à 14:05.
+Handled by AI alone|Traitées par l’IA seule
+Hang up|Raccrocher
+Health view|État du système : consulter
+Hide proposed analytics|Masquer les analyses proposées
+High|Haute
+History|Historique
+Holiday hours|Horaires des fêtes
+Hospital|Hôpital
+Hospital contact|Coordonnées de l’hôpital
+Hospital news|Actualités de l’hôpital
+Hosting|Hébergement
+Hosting each month (USD)|Hébergement par mois (USD)
+Hours and location|Horaires et adresse
+Hours before the appointment|Heures avant le rendez-vous
+How careful the AI assistant is.|Le niveau de prudence de l’assistant IA.
+How conversations felt|Ressenti des conversations
+How do patients rate us?|Comment les patients nous notent-ils ?
+How many conversations did we have?|Combien de conversations avons-nous eues ?
+How much does the AI handle alone?|Que traite l’IA toute seule ?
+How patients reach us|Comment les patients nous contactent
+How the last reply was made|Comment la dernière réponse a été produite
+How these figures are calculated|Comment ces chiffres sont calculés
+I checked these prices with the provider|J’ai vérifié ces prix auprès du fournisseur
+IT Administrator|Administrateur informatique
+Identity|Identité
+In FCFA, from daily conversations|En FCFA, selon les conversations par jour
+In progress|En cours
+In use|En service
+Inactive|Inactif
+Inbox|Messagerie
+Instructions|Consignes
+Insurance|Assurance
+Insurance partners|Assurances partenaires
+Insured|Assuré
+Integrations|Intégrations
+Internal|Interne
+Internal comment|Commentaire interne
+Internal note|Note interne
+Internal procedures|Procédures internes
+Invitation to the free screening day.|Invitation à la journée de dépistage gratuit.
+Issabel telephone system|Téléphonie Issabel
+It can be sent when the mail server is ready.|Elle pourra être envoyée quand le serveur de messagerie sera prêt.
+It can then be published.|Il pourra ensuite être publié.
+It can then be sent to every recipient who gave consent.|Elle pourra ensuite être envoyée à chaque destinataire ayant donné son consentement.
+It must be checked again before it is used.|Il devra être vérifié de nouveau avant son utilisation.
+It will write the next replies to patients.|Il rédigera les prochaines réponses aux patients.
+January eye health|Santé des yeux en janvier
+Key|Clé
+Key figures|Chiffres clés
+Keypad|Clavier
+Keys stay on the server. Only the name of the setting is shown here.|Les clés restent sur le serveur. Seul le nom du réglage est affiché ici.
+Knowledge Base|Base de connaissances
+Knowledge Base Approver|Approbateur de la base de connaissances
+Knowledge Base Manager|Responsable de la base de connaissances
+Knowledge approve|Connaissances : approuver
+Knowledge manage|Connaissances : gérer
+Knowledge view|Connaissances : consulter
+Laboratory|Laboratoire
+Language|Langue
+Languages|Langues
+Larger type means a longer wait.|Plus le texte est grand, plus l’attente est longue.
+Last 12 months|12 derniers mois
+Last 30 days|30 derniers jours
+Last 5 years|5 dernières années
+Last 7 days|7 derniers jours
+Last 90 days|90 derniers jours
+Last run|Dernière exécution
+Last sign-in|Dernière connexion
+Last subject of each conversation|Dernier sujet de chaque conversation
+Last test|Dernier test
+Last verified backup|Dernière sauvegarde vérifiée
+Leave empty to use the default provider.|Laissez vide pour utiliser le fournisseur par défaut.
+Leave page|Quitter la page
+Leave this off while the prices are examples.|Laissez désactivé tant que les prix sont des exemples.
+Leave without saving?|Quitter sans enregistrer ?
+Light|Clair
+List|Liste
+Loading|Chargement
+Local server|Serveur local
+Location|Lieu
+Longest reply (tokens)|Réponse la plus longue (jetons)
+Longest wait {n} min|Attente la plus longue : {n} min
+Lost|Perdue
+Low|Basse
+Low priority|Priorité basse
+Low values give steadier answers.|Une valeur basse donne des réponses plus stables.
+Lowest confidence|Confiance minimale
+MICEI clinicians must approve these messages and words before real use.|Les médecins du MICEI doivent approuver ces messages et ces mots avant toute utilisation réelle.
+Main|Principal
+Make default|Mettre par défaut
+Make this the default provider?|En faire le fournisseur par défaut ?
+Mark all as read|Tout marquer comme lu
+Mark as booked|Marquer comme réservée
+Mark as completed|Marquer comme terminée
+Mark as contacted|Marquer comme contactée
+Mark as lost|Marquer comme perdue
+Mark as read|Marquer comme lu
+Mark this conversation as resolved?|Marquer cette conversation comme résolue ?
+Mark this referral as lost?|Marquer cette orientation comme perdue ?
+Marketing
+Match {n}%|Correspondance {n} %
+May do|Peut faire
+Medical records|Dossiers médicaux
+Mention
+Menu
+Message
+Message preview|Aperçu du message
+Message sent|Message envoyé
+Message templates|Modèles de messages
+Message type|Type de message
+Messages
+Messages are simulated|Les messages sont simulés
+Messages are simulated.|Les messages sont simulés.
+Messages in and out|Messages reçus et envoyés
+Messages not sent|Messages non envoyés
+Messages with patients|Messages avec les patients
+Millions
+Mine|À moi
+Minutes in a call|Minutes par appel
+Missed appointment follow-up|Suivi des rendez-vous manqués
+Missed calls, handling time and waiting time|Appels manqués, temps de traitement et temps d’attente
+Mixed|Mitigé
+Mode
+Model|Modèle
+Monthly|Par mois
+Monthly budget (USD)|Budget mensuel (USD)
+More|Plus
+Moved an appointment|A déplacé un rendez-vous
+Moved to Wednesday at 14:45|Déplacé à mercredi 14:45
+My Account|Mon compte
+Name|Nom
+Name in English|Nom en anglais
+Name in French|Nom en français
+Name of the key setting|Nom du réglage de la clé
+Name or phone|Nom ou téléphone
+Needed to turn off two-step sign-in.|Nécessaire pour désactiver la connexion en deux étapes.
+Needed when the patient has not written in the last 24 hours.|Nécessaire si le patient n’a pas écrit depuis 24 heures.
+Needs attention|À surveiller
+Needs template|Modèle requis
+Negative|Négatif
+Negative conversations appear here.|Les conversations négatives apparaissent ici.
+Negative conversations to read|Conversations négatives à lire
+Neutral|Neutre
+Never|Jamais
+New|Nouveau
+New alerts about patients and tickets appear here.|Les nouvelles alertes sur les patients et les tickets apparaissent ici.
+New appointment|Nouveau rendez-vous
+New broadcast|Nouvelle diffusion
+New campaign|Nouvelle campagne
+New contact created|Nouveau contact créé
+New conversations that need staff will appear here.|Les nouvelles conversations qui demandent le personnel apparaîtront ici.
+New evaluation|Nouvelle évaluation
+New event|Nouvel événement
+New messages from patients will appear here.|Les nouveaux messages des patients apparaîtront ici.
+New newsletter|Nouvelle lettre
+New paediatric clinic|Nouvelle consultation pédiatrique
+New paediatric clinic hours|Nouveaux horaires de pédiatrie
+New patient welcome|Accueil des nouveaux patients
+New policy|Nouvelle règle
+New prices appear here.|Les nouveaux tarifs apparaissent ici.
+New referral|Nouvelle orientation
+New services|Nouveaux services
+New session|Nouvelle session
+New ticket|Nouveau ticket
+New version saved|Nouvelle version enregistrée
+New workflow|Nouveau processus
+Newest first. Records cannot be changed or deleted.|Du plus récent au plus ancien. Les entrées ne peuvent être ni modifiées ni supprimées.
+Newsletter saved|Lettre enregistrée
+Newsletter updated|Lettre mise à jour
+Newsletters|Lettres d’information
+Newsletters and messages|Lettres d’information et messages
+Next|Suivant
+Next due first.|Prochaines échéances en premier.
+Next week|Semaine suivante
+No|Non
+No accounts|Aucun compte
+No activity in this period|Aucune activité sur cette période
+No activity matches your search.|Aucune activité ne correspond à votre recherche.
+No activity recorded|Aucune activité enregistrée
+No activity recorded for this patient.|Aucune activité enregistrée pour ce patient.
+No agent selected|Aucun agent sélectionné
+No agents|Aucun agent
+No answer|Pas de réponse
+No appointments|Aucun rendez-vous
+No appointments with this status.|Aucun rendez-vous avec ce statut.
+No automatic reply is sent. New messages wait for staff.|Aucune réponse automatique n’est envoyée. Les nouveaux messages attendent le personnel.
+No backup verified in the last 24 hours|Aucune sauvegarde vérifiée depuis 24 heures
+No backups yet|Aucune sauvegarde
+No broadcasts yet|Aucune diffusion
+No budget is set.|Aucun budget défini.
+No calls yet|Aucun appel
+No campaign selected|Aucune campagne sélectionnée
+No campaigns with this status.|Aucune campagne avec ce statut.
+No campaigns yet|Aucune campagne
+No checks yet|Aucune vérification
+No comment|Pas de commentaire
+No comments yet|Aucun commentaire
+No conversations|Aucune conversation
+No conversations in this period|Aucune conversation sur cette période
+No document selected|Aucun document sélectionné
+No documents with this status.|Aucun document avec ce statut.
+No documents yet|Aucun document
+No earlier appointments or tickets.|Aucun rendez-vous ni ticket antérieur.
+No evaluation selected|Aucune évaluation sélectionnée
+No evaluations yet|Aucune évaluation
+No events with this status.|Aucun événement avec ce statut.
+No events yet|Aucun événement
+No figures yet|Aucun chiffre
+No messages|Aucun message
+No new conversations to analyse|Aucune nouvelle conversation à analyser
+No newsletters yet|Aucune lettre
+No one available|Personne de disponible
+No one is waiting|Personne n’attend
+No patient linked|Aucun patient lié
+No patient matches your search.|Aucun patient ne correspond à votre recherche.
+No patient selected|Aucun patient sélectionné
+No patients yet|Aucun patient
+No permission|Accès refusé
+No price yet|Pas encore de tarif
+No providers|Aucun fournisseur
+No published document matches. The AI assistant would ask the patient to say more, then pass them to staff.|Aucun document publié ne correspond. L’assistant IA demanderait des précisions, puis transmettrait le patient au personnel.
+No ratings yet|Aucune note
+No referrals yet|Aucune orientation
+No reply targets yet|Aucun objectif de réponse
+No services yet|Aucun service
+No show|Absent
+No staff accounts|Aucun compte du personnel
+No steps are recorded for this workflow.|Aucune étape n’est enregistrée pour ce processus.
+No templates copied yet|Aucun modèle copié
+No tickets|Aucun ticket
+No tickets with this status.|Aucun ticket avec ce statut.
+No times|Aucun créneau
+No times available|Aucun créneau disponible
+No unread notifications.|Aucune notification non lue.
+No workflow selected|Aucun processus sélectionné
+No workflows yet|Aucun processus
+Nobody yet|Personne pour l’instant
+None|Aucun
+Normal|Normale
+Not allowed|Non autorisé
+Not asked yet|Pas encore demandé
+Not available|Non disponible
+Not connected|Non connecté
+Not in this report yet|Pas encore dans ce rapport
+Not measured yet|Pas encore mesuré
+Not needed|Non nécessaire
+Not sent. WhatsApp did not accept it.|Non envoyé. WhatsApp l’a refusé.
+Not set|Non défini
+Not set up|Non configuré
+Not tested|Non testé
+Not verified|Non vérifié
+Nothing here reaches a patient or counts in the reports.|Rien ici n’est envoyé à un patient ni compté dans les rapports.
+Nothing is sent.|Rien n’est envoyé.
+Nothing matches your search.|Aucun résultat pour votre recherche.
+Nothing sent yet|Rien d’envoyé
+Nothing to approve|Rien à approuver
+Nothing to preview|Rien à afficher
+Nothing to read|Rien à lire
+Nothing to show yet|Rien à afficher pour l’instant
+Nothing yet|Rien pour l’instant
+Notifications
+Notify the manager|Prévenir le responsable
+Now|Actuellement
+Off|Désactivé
+Offline|Hors ligne
+On|Activé
+On a call|En appel
+On a schedule|À heures fixes
+One regular expression on each line, in lower case, without accents.|Une expression régulière par ligne, en minuscules, sans accents.
+One time|Ponctuelle
+Only approved templates can be used.|Seuls les modèles approuvés peuvent être utilisés.
+Only staff can see this note|Seul le personnel voit cette note
+Only the subject has a French version.|Seul l’objet existe en français.
+Open|Ouvert
+Open#verb|Ouvrir
+Read#verb|Lire
+Overview#tab|Accueil
+6 d 4 h|6 j 4 h
+{n} day|{n} jour
+MB|Mo
+Open conversation|Ouvrir la conversation
+Open full record|Ouvrir le dossier complet
+Open menu|Ouvrir le menu
+Open settings|Ouvrir les réglages
+Open the full page|Ouvrir la page complète
+Open tickets|Tickets ouverts
+Open your authenticator app and enter the 6-digit code for MICEI.|Ouvrez votre application d’authentification et saisissez le code à 6 chiffres pour MICEI.
+OpenAI
+Opened|Ouverts
+Opening hours|Horaires d’ouverture
+Optical|Optique
+Optional|Facultatif
+Or write the content|Ou rédigez le contenu
+Organisation
+Organiser|Organisateur
+Other|Autre
+Out of 5|Sur 5
+Outreach|Actions de terrain
+Overdue|En retard
+Overview|Vue d’ensemble
+PDF, Word, Excel, PowerPoint, CSV or text, up to 15 MB. Scanned pages cannot be read.|PDF, Word, Excel, PowerPoint, CSV ou texte, 15 Mo au maximum. Les pages numérisées ne peuvent pas être lues.
+Paediatrics|Pédiatrie
+Page not found|Page introuvable
+Page {a} of {b}|Page {a} sur {b}
+Paid templates in a WhatsApp conversation|Modèles payants par conversation WhatsApp
+Part|Élément
+Part by voice (0 to 1)|Part par téléphone (0 à 1)
+Part on WhatsApp (0 to 1)|Part sur WhatsApp (0 à 1)
+Participants
+Partner|Partenaire
+Parts of the system|Éléments du système
+Pass to staff|Transmettre au personnel
+Passages
+Passed to staff: urgent symptom.|Transmis au personnel : symptôme urgent.
+Passing to others|Transmission aux collègues
+Passed|Passé
+Password|Mot de passe
+Paste this before the closing body tag of each page.|Collez ceci avant la balise body fermante de chaque page.
+Patient
+Patient Engagement|Relation patients
+Patient category|Catégorie de patient
+Patient details|Fiche du patient
+Patient full name|Nom complet du patient
+Patient message|Message du patient
+Patient ratings|Notes des patients
+Patient records (EHR)|Dossiers patients (DPI)
+Patient registered|Patient inscrit
+Patients are told in the first message that they are talking to an AI assistant.|Dès le premier message, les patients savent qu’ils parlent à un assistant IA.
+Patients only ever see public documents.|Les patients ne voient que les documents publics.
+Pause|Mettre en pause
+Paused|En pause
+Payment|Paiement
+Payment methods|Moyens de paiement
+Pediatric|Pédiatrie
+Pending|En attente
+Pending approval|En attente d’approbation
+Period|Période
+Permissions are set by the system and cannot be edited here.|Les autorisations sont définies par le système et ne se modifient pas ici.
+Person|Personne
+Pharmacy|Pharmacie
+Phone|Téléphone
+Phone number|Numéro de téléphone
+Places
+Places at each time|Places par créneau
+Plan a screening or education event.|Prévoyez un dépistage ou une séance d’information.
+Planned|Prévu
+Playground|Zone de test
+Policy deleted|Règle supprimée
+Policy name|Nom de la règle
+Policy saved|Règle enregistrée
+Positive|Positif
+Prepare a message for a group of patients.|Préparez un message pour un groupe de patients.
+Preview|Aperçu
+Preview language|Langue de l’aperçu
+Preview text|Texte d’aperçu
+Previous|Précédent
+Previous week|Semaine précédente
+Price|Prix
+Price approved|Tarif approuvé
+Price given|Tarif communiqué
+Price needs a visit|Tarif après une visite
+Price per 1M tokens, in / out|Prix par million de jetons, entrée / sortie
+Price type|Type de tarif
+Prices|Tarifs
+Prices and services|Tarifs et services
+Prices checked|Prix vérifiés
+Prices come only from the approved list. Answers come only from published documents.|Les tarifs viennent uniquement de la liste approuvée. Les réponses viennent uniquement des documents publiés.
+Prices waiting for approval|Tarifs à approuver
+Pricing approve|Tarifs : approuver
+Priority|Priorité
+Privacy|Confidentialité
+Problems first. Checked every 15 seconds, last at 14:10.|Problèmes en premier. Vérifié toutes les 15 secondes, la dernière fois à 14:10.
+Professional manner|Attitude professionnelle
+Proposed analytics|Analyses proposées
+Protects your account with a code from your phone.|Protège votre compte avec un code de votre téléphone.
+Prototype controls|Commandes du prototype
+Provider|Fournisseur
+Provider added|Fournisseur ajouté
+Providers|Fournisseurs
+Public
+Publish|Publier
+Published|Publié
+Published a document|A publié un document
+Published documents|Documents publiés
+QA|Qualité
+QR code|Code QR
+Quality Assurance Officer|Responsable qualité
+Question
+Questions you can ask|Questions possibles
+Quick links|Liens rapides
+Raised pressure in both eyes|Tension élevée dans les deux yeux
+Rated 1 or 2|Notes de 1 ou 2
+Rated 4 or 5|Notes de 4 ou 5
+Ratings|Notes
+Ratings appear after the first survey.|Les notes apparaissent après la première enquête.
+Read|Lu
+Read the conversation|Lire la conversation
+Read-only Executive|Direction, lecture seule
+Reads general information|Lit des informations générales
+Reads patient records|Lit des données de patients
+Reason|Motif
+Reason for referral|Motif de l’orientation
+Reason for turning AI off|Motif de la désactivation de l’IA
+Received|Reçu
+Reception|Accueil
+Recipients|Destinataires
+Record|Élément concerné
+Records a complaint and gives a reference.|Enregistre une réclamation et donne une référence.
+Recurring|Récurrente
+Reference|Référence
+Referral added|Orientation ajoutée
+Referral updated|Orientation mise à jour
+Referrals|Orientations
+Referrals by stage|Orientations par étape
+Referred by|Orienté par
+Refused|Refusé
+Region|Région
+Region or address|Région ou adresse
+Register|Inscrire
+Register a patient|Inscrire un patient
+Registered|Inscrit
+Registered through {x}|Inscrit par {x}
+Rejected|Rejeté
+Reminder test|Test de rappel
+Reminders and surveys appear here.|Les rappels et les enquêtes apparaissent ici.
+Remove tag {x}|Retirer l’étiquette {x}
+Reply due in {n} min|Réponse attendue dans {n} min
+Reply only|Réponse seulement
+Reply targets for each priority. The inbox shows the time left.|Objectifs de réponse pour chaque priorité. La messagerie affiche le temps restant.
+Reply targets met|Objectifs de réponse atteints
+Reply to patient|Répondre au patient
+Reports|Rapports
+Reports sent by email|Rapports envoyés par e-mail
+Request refused|Demande refusée
+Requests to the model|Requêtes au modèle
+Required to resolve or close.|Obligatoire pour résoudre ou fermer.
+Reschedule|Déplacer
+Reschedule appointment|Déplacer un rendez-vous
+Resolution|Résolution
+Resolution (minutes)|Résolution (minutes)
+Resolve|Résoudre
+Resolved|Résolu
+Resolved by staff|Résolues par le personnel
+Resolved by you.|Résolue par vous.
+Responses|Réponses
+Restore as draft|Restaurer en brouillon
+Restricted|Restreint
+Result|Résultat
+Results|Résultats
+Results appear in a few seconds.|Les résultats apparaissent dans quelques secondes.
+Results come from word rules, not from an AI model. Read the conversation before you act.|Les résultats viennent de règles sur les mots, pas d’un modèle IA. Lisez la conversation avant d’agir.
+Resume|Reprendre
+Retina|Rétine
+Return this patient to the AI assistant?|Rendre ce patient à l’assistant IA ?
+Return to AI|Rendre à l’IA
+Returned to the AI assistant.|Rendue à l’assistant IA.
+Review|Vérification
+Reviewed|Vérifié
+Role|Rôle
+Role changed|Rôle modifié
+Roles|Rôles
+Rules that always apply|Règles toujours appliquées
+Running|En cours
+Running for|En marche depuis
+Runs|Exécutions
+Runs every minute|S’exécute chaque minute
+Rural cataract screening|Dépistage de la cataracte en zone rurale
+SLA Policies|Délais de réponse
+SMS
+SMS gateway|Passerelle SMS
+Safety check|Contrôle de sécurité
+Same rows as the report below.|Mêmes lignes que le rapport ci-dessous.
+Sample data. The file contains the same columns.|Données d’exemple. Le fichier contient les mêmes colonnes.
+Satisfaction survey|Enquête de satisfaction
+Save|Enregistrer
+Save as draft|Enregistrer en brouillon
+Save budget|Enregistrer le budget
+Save new version|Enregistrer une nouvelle version
+Saved replies|Réponses enregistrées
+Say|Dire
+Scheduled|Planifié
+School vision screening|Dépistage visuel à l’école
+Score
+Score a conversation to start.|Évaluez une conversation pour commencer.
+Screening|Dépistage
+Search|Rechercher
+Search by person or record|Rechercher une personne ou un élément
+Search documents|Chercher dans les documents
+Search patients or pages|Rechercher un patient ou une page
+Search services|Rechercher un service
+Second opinion before surgery|Deuxième avis avant une opération
+Sections
+See everyone in the inbox|Voir tout le monde dans la messagerie
+See which documents the AI assistant would use.|Voyez quels documents l’assistant IA utiliserait.
+Select a conversation|Sélectionnez une conversation
+Select a patient|Sélectionnez un patient
+Select a patient in the list to read and reply.|Sélectionnez un patient dans la liste pour lire et répondre.
+Select a person|Sélectionnez une personne
+Select a role|Sélectionnez un rôle
+Select a template|Sélectionnez un modèle
+Select a ticket to read its history and change its status.|Sélectionnez un ticket pour lire son historique et changer son statut.
+Select a time|Sélectionnez un créneau
+Send|Envoyer
+Send WhatsApp message|Envoyer un message WhatsApp
+Send a message to see each step.|Envoyez un message pour voir chaque étape.
+Send again|Renvoyer
+Send as patient|Envoyer en tant que patient
+Send by SMS|Envoyer par SMS
+Send on WhatsApp|Envoyer sur WhatsApp
+Send on web chat|Envoyer sur le chat web
+Send one approved template to a group.|Envoyez un modèle approuvé à un groupe.
+Send reminders now|Envoyer les rappels
+Send reply|Envoyer la réponse
+Send the reminders that are due?|Envoyer les rappels prévus ?
+Send welcome message|Envoyer le message d’accueil
+Sends the welcome message and the privacy notice.|Envoie le message d’accueil et l’avis de confidentialité.
+Sent|Envoyé
+Sent on WhatsApp before each appointment.|Envoyés sur WhatsApp avant chaque rendez-vous.
+Sent to|Envoyée à
+Sentiment|Ressenti
+Separate times with commas.|Séparez les heures par des virgules.
+Series|Série
+Service|Prestation
+Service added|Service ajouté
+Service catalogue|Catalogue des services
+Services
+Services & Pricing|Services et tarifs
+Services and prices|Services et tarifs
+Services manage|Services : gérer
+Services view|Services : consulter
+Set how fast staff should answer.|Définissez le délai de réponse du personnel.
+Set on the server by IT. These values cannot be changed here.|Définies sur le serveur par l’équipe informatique. Ces valeurs ne se modifient pas ici.
+Set up|Configurer
+Settings|Réglages
+Settings manage|Réglages : gérer
+Settings saved|Réglages enregistrés
+Setup key|Clé de configuration
+Show as chart|Afficher le graphique
+Show as table|Afficher le tableau
+Show password|Afficher le mot de passe
+Show proposed analytics|Afficher les analyses proposées
+Shown after the subject in the inbox.|Affiché après l’objet dans la boîte de réception.
+Sign in|Se connecter
+Sign out|Se déconnecter
+Sign-in|Connexion
+Signed in|Connexion
+Simulate a patient message|Simuler un message de patient
+Simulated|Simulé
+Simulated text messages appear here.|Les SMS simulés apparaissent ici.
+Since the last restart|Depuis le dernier redémarrage
+Size|Taille
+Skip to content|Aller au contenu
+Solving the problem|Résolution du problème
+Source: {x}|Source : {x}
+Specialist|Spécialiste
+Speed|Rapidité
+Spending passed your alert level.|Les dépenses dépassent votre seuil d’alerte.
+Squint, child aged 4|Strabisme, enfant de 4 ans
+Staff|Personnel
+Staff must answer all new conversations until you turn it on again.|Le personnel devra répondre à toutes les nouvelles conversations jusqu’à la réactivation.
+Standard
+Start call|Démarrer l’appel
+Start date|Date de début
+Start with the country code.|Commencez par l’indicatif du pays.
+Started|Début
+Started by staff|Lancé par le personnel
+Starts|Déclenchement
+State|État
+Status|Statut
+Status changed to in progress|Statut changé : en cours
+Status changed to open|Statut changé : ouvert
+Step {n}|Étape {n}
+Still waiting|Toujours en attente
+Subject|Sujet
+Subject (English)|Objet (anglais)
+Subject (French)|Objet (français)
+Subject: {x}|Sujet : {x}
+Submit evaluation|Envoyer l’évaluation
+Submit for approval|Soumettre pour approbation
+Submit for review|Soumettre à vérification
+Submit this campaign for approval?|Soumettre cette campagne pour approbation ?
+Submit this newsletter for review?|Soumettre cette lettre à vérification ?
+Submitted|Soumis
+Super Administrator|Super administrateur
+Surgery|Chirurgie
+Surgery follow-up|Suivi après opération
+Survey responses|Réponses aux enquêtes
+Suspected retinal detachment|Suspicion de décollement de la rétine
+System|Système
+System Health|État du système
+System health|État du système
+TCK-2041 is due today at 18:00.|TCK-2041 est à traiter aujourd’hui avant 18:00.
+Tag|Étiquette
+Tags|Étiquettes
+Take over|Prendre le relais
+Take over to reply. The AI assistant stops answering when you do.|Prenez le relais pour répondre. L’assistant IA cesse alors de répondre.
+Tells the patient when the status of a complaint changes.|Informe le patient quand le statut d’une réclamation change.
+Template|Modèle
+Templates|Modèles
+Templates updated|Modèles mis à jour
+Temporary password|Mot de passe provisoire
+Test|Tester
+Test conversation|Conversation de test
+Test the answers|Tester les réponses
+Text messages the demo would have sent. None left this computer.|Les SMS que la démo aurait envoyés. Aucun n’a quitté cet ordinateur.
+The AI assistant answers only from published, public documents.|L’assistant IA répond uniquement à partir des documents publics publiés.
+The AI assistant gives these details to patients.|L’assistant IA donne ces coordonnées aux patients.
+The AI assistant handled {a} of {b} conversations alone.|L’assistant IA a traité seul {a} conversations sur {b}.
+The AI assistant is answering new messages.|L’assistant IA répond aux nouveaux messages.
+The AI assistant quotes approved prices only.|L’assistant IA ne cite que les tarifs approuvés.
+The AI assistant will answer new messages from patients.|L’assistant IA répondra aux nouveaux messages des patients.
+The AI assistant will answer the next message.|L’assistant IA répondra au prochain message.
+The AI assistant will quote it to patients from its start date.|L’assistant IA le communiquera aux patients à partir de sa date de début.
+The AI assistant will start to use it.|L’assistant IA commencera à l’utiliser.
+The AI assistant will stop using it.|L’assistant IA cessera de l’utiliser.
+The alert appears on this page only.|L’alerte apparaît uniquement sur cette page.
+The average rating is {a} out of 5, from {n} responses.|La note moyenne est de {a} sur 5, pour {n} réponses.
+The changes on this page will be lost.|Les modifications de cette page seront perdues.
+The default provider writes every reply unless an agent uses its own model.|Le fournisseur par défaut rédige chaque réponse, sauf si un agent utilise son propre modèle.
+The demo model writes the replies.|Le modèle de démo rédige les réponses.
+The emergency words are standard ones. MICEI clinicians still need to approve them.|Les mots d’urgence sont standards. Les médecins du MICEI doivent encore les approuver.
+The encrypted backup was created and verified.|La sauvegarde chiffrée a été créée et vérifiée.
+The estimated cost is {x} for the last 30 days.|Le coût estimé est de {x} pour les 30 derniers jours.
+The latest 100. Messages are simulated.|Les 100 derniers. Les messages sont simulés.
+The latest are shown.|Les plus récents sont affichés.
+The message tried to change the rules. It was refused.|Le message a tenté de changer les règles. Il a été refusé.
+The patient|Le patient
+The patient may receive a satisfaction survey.|Le patient peut recevoir une enquête de satisfaction.
+The provider answered|Le fournisseur a répondu
+The provider did not answer|Le fournisseur n’a pas répondu
+The safety rules are always added and cannot be removed.|Les règles de sécurité sont toujours ajoutées et ne peuvent pas être retirées.
+The server creates the Excel file. The prototype cannot.|Le serveur crée le fichier Excel. Le prototype ne le peut pas.
+The server creates the PDF. The prototype cannot.|Le serveur crée le PDF. Le prototype ne le peut pas.
+The telephone system is not connected. This page simulates calls with typed text.|Le système téléphonique n’est pas connecté. Cette page simule les appels avec du texte saisi.
+The time becomes free for another patient.|Le créneau redevient libre pour un autre patient.
+There is no answer for that yet. Try one of the questions in the list.|Il n’y a pas encore de réponse à cela. Essayez une des questions de la liste.
+These prices are examples, not official MICEI prices.|Ces tarifs sont des exemples, pas des tarifs officiels du MICEI.
+These two charts need new data from the analytics API. The values are samples and are not part of the first release.|Ces deux graphiques demandent de nouvelles données de l’API d’analyse. Les valeurs sont des exemples et ne font pas partie de la première version.
+This conversation is resolved. You can still add an internal note.|Cette conversation est résolue. Vous pouvez encore ajouter une note interne.
+This did not load|Le chargement a échoué
+This is kept in the audit log.|Conservé dans le journal d’audit.
+This is you|C’est vous
+This needs WhatsApp Business access.|Un accès WhatsApp Business est nécessaire.
+This person is signed out and cannot sign in again.|Cette personne est déconnectée et ne peut plus se connecter.
+This tool is for testing. It is not available in production.|Cet outil sert aux tests. Il n’est pas disponible en production.
+Ticket
+Ticket assigned to you|Ticket qui vous est attribué
+Ticket created|Ticket créé
+Ticket saved|Ticket enregistré
+Tickets
+Tickets manage|Tickets : gérer
+Tickets opened|Tickets ouverts
+Tickets resolved|Tickets résolus
+Tickets view|Tickets : consulter
+Time|Heure
+Time to resolve a complaint (hours)|Délai de résolution d’une réclamation (heures)
+Time zone|Fuseau horaire
+Times|Heures
+Times added|Créneaux ajoutés
+Times are in Cameroon local time.|Heures locales du Cameroun.
+Title|Titre
+Today|Aujourd’hui
+Token use multiplied by the prices entered for each provider.|Jetons utilisés multipliés par les prix saisis pour chaque fournisseur.
+Tokens in and out|Jetons en entrée et en sortie
+Tokens in for each reply|Jetons en entrée par réponse
+Tokens out for each reply|Jetons en sortie par réponse
+Took over a conversation|A pris le relais d’une conversation
+Took over from the AI assistant|A pris le relais de l’assistant IA
+Tools used|Outils utilisés
+Total FCFA
+Total USD
+Total referrals|Total des orientations
+Transferred|Transférée
+Treatments|Traitements
+Try again|Réessayer
+Turn off AI replies|Désactiver les réponses de l’IA
+Turn off every AI reply now?|Désactiver maintenant toutes les réponses de l’IA ?
+Turn off to count all day and night.|Désactivez pour compter jour et nuit.
+Turn off two-step sign-in|Désactiver la connexion en deux étapes
+Turn off website chat|Désactiver le chat du site
+Turn off website chat?|Désactiver le chat du site ?
+Turn on|Activer
+Turn on AI replies|Activer les réponses de l’IA
+Turn on AI replies?|Activer les réponses de l’IA ?
+Turn on website chat|Activer le chat du site
+Turn on website chat?|Activer le chat du site ?
+Turns|Échanges
+Two-step sign-in|Connexion en deux étapes
+Two-step sign-in is off|Connexion en deux étapes désactivée
+Two-step sign-in is on|Connexion en deux étapes activée
+Two-step sign-in used|Connexion en deux étapes utilisée
+Type
+USD for each template|USD par modèle
+USD for each voice minute|USD par minute d’appel
+USD per 1M tokens in|USD par million de jetons en entrée
+USD per 1M tokens out|USD par million de jetons en sortie
+Uncertain|Incertain
+Under review|En vérification
+Unknown|Inconnu
+Unread|Non lues
+Up to five values, separated by commas. Example: 24, 2|Cinq valeurs au maximum, séparées par des virgules. Exemple : 24, 2
+Update templates|Actualiser les modèles
+Updated|Mis à jour
+Updated 14:10 WAT.|Mis à jour à 14:10, heure du Cameroun.
+Urgent
+Urgent symptom|Symptôme urgent
+Urgent symptoms|Symptômes urgents
+Use a tool|Utiliser un outil
+Use dark theme|Utiliser le thème sombre
+Use light theme|Utiliser le thème clair
+Use of the knowledge base|Utilisation de la base de connaissances
+Use the public address of this platform, and add the website to the list of allowed origins.|Utilisez l’adresse publique de cette plateforme et ajoutez le site à la liste des origines autorisées.
+Use this when the patient cannot be reached or chose another hospital.|À utiliser si le patient est injoignable ou a choisi un autre hôpital.
+Used when the language of a message is not clear.|Utilisée quand la langue d’un message n’est pas claire.
+User created|Utilisateur créé
+Users|Utilisateurs
+Users & Roles|Utilisateurs et rôles
+Users manage|Utilisateurs : gérer
+Uses the default provider|Utilise le fournisseur par défaut
+Uses the standard message|Utilise le message standard
+Utility|Utilitaire
+Vaccination
+Valid from|Valable à partir du
+Verified|Vérifié
+Verified today|Vérifiée aujourd’hui
+Verify|Vérifier
+Version history|Historique des versions
+Version {n}
+Version {n}. Every change creates a new version.|Version {n}. Chaque modification crée une nouvelle version.
+Viewing, cancelling or moving an appointment is passed to staff.|La consultation, l’annulation ou le déplacement d’un rendez-vous est transmis au personnel.
+Views|Vues
+Visitors accept the privacy notice before their first message.|Les visiteurs acceptent l’avis de confidentialité avant leur premier message.
+Visitors can write to you from the hospital website.|Les visiteurs peuvent vous écrire depuis le site de l’hôpital.
+Visitors see a message that chat is not available.|Les visiteurs voient que le chat n’est pas disponible.
+Visitors will be able to start a chat now.|Les visiteurs pourront ouvrir un chat immédiatement.
+Visitors will not be able to start a chat.|Les visiteurs ne pourront plus ouvrir de chat.
+Voice|Téléphone
+Voice / Issabel PBX|Téléphonie / Issabel
+Voice call quality, average handling time and system availability.|Qualité des appels, temps moyen de traitement et disponibilité du système.
+Voice calls|Appels téléphoniques
+Wait 2 hours|Attendre 2 heures
+Waiting|En attente
+Waiting for approval|À approuver
+Waiting for first contact|En attente du premier contact
+Waiting for review|À vérifier
+Waiting for staff|En attente du personnel
+Waiting for the API specification|En attente des spécifications de l’API
+Waiting for the API specification.|En attente des spécifications de l’API.
+Waiting time|Temps d’attente
+Web Chat|Chat web
+Web chat|Chat web
+Website|Site web
+Website chat|Chat du site web
+Website code|Code du site web
+Week of {x}|Semaine du {x}
+Weekly|Par semaine
+Weekly complaint summary|Résumé hebdomadaire des réclamations
+What did the AI cost?|Combien l’IA a-t-elle coûté ?
+What each month would cost at different volumes|Le coût mensuel selon le volume
+What is needed|Éléments nécessaires
+What patients ask about|Ce que demandent les patients
+What patients say|Ce que disent les patients
+What the caller says|Ce que dit l’appelant
+What the patient writes|Ce qu’écrit le patient
+What they can see and do changes at once.|Ses accès changent immédiatement.
+What this agent may do|Ce que cet agent peut faire
+What visitors see|Ce que voient les visiteurs
+What was sent|Messages envoyés
+WhatsApp
+WhatsApp Business
+WhatsApp Cloud API
+WhatsApp access|Accès WhatsApp
+WhatsApp is not connected, so they will be simulated.|WhatsApp n’est pas connecté : ils seront simulés.
+WhatsApp is not connected. Broadcasts are simulated and reach nobody.|WhatsApp n’est pas connecté. Les diffusions sont simulées et n’atteignent personne.
+WhatsApp is used most, with {p} of conversations.|WhatsApp est le plus utilisé, avec {p} des conversations.
+WhatsApp messages|Messages WhatsApp
+WhatsApp template|Modèle WhatsApp
+When|Quand
+When an appointment is marked as missed, write to the patient and offer a new time.|Quand un rendez-vous est manqué, écrire au patient et proposer un nouveau créneau.
+When something happens|Lors d’un événement
+Which channels do patients use?|Quels canaux les patients utilisent-ils ?
+Who can take a conversation now|Qui peut prendre une conversation maintenant
+Who handled the conversation|Qui a traité la conversation
+Why conversations reach staff|Pourquoi les conversations arrivent au personnel
+Why do conversations reach staff?|Pourquoi les conversations arrivent-elles au personnel ?
+With staff|Avec le personnel
+With you|Avec vous
+Work done by each member of staff|Travail de chaque membre du personnel
+Workflow created|Processus créé
+Workflow name|Nom du processus
+Workflow updated|Processus mis à jour
+Workflows|Processus
+Workforce|Équipe
+Working|Fonctionne
+Working hours only|Heures de travail seulement
+Workspace|Espace de travail
+World Sight Day|Journée mondiale de la vue
+World sight day|Journée mondiale de la vue
+Write a reply|Écrire une réponse
+Write as a patient, or try one of these.|Écrivez comme un patient ou essayez un de ces messages.
+Write in English or French|Écrivez en anglais ou en français
+Write the first one from a template.|Rédigez la première à partir d’un modèle.
+Write the reply|Rédiger la réponse
+Written by {x}|Rédigé par {x}
+Wrong password, attempt 2|Mot de passe incorrect, tentative 2
+Yearly pressure check for patients aged 40 and over.|Contrôle annuel de la tension oculaire à partir de 40 ans.
+Yes|Oui
+You are now answering this patient|Vous répondez maintenant à ce patient
+You are offline. Changes are not saved until the connection returns.|Vous êtes hors ligne. Les modifications ne sont pas enregistrées avant le retour de la connexion.
+You are offline. Nothing was saved.|Vous êtes hors ligne. Rien n’a été enregistré.
+You are up to date|Vous êtes à jour
+You cannot edit it while it is being checked.|Vous ne pouvez pas la modifier pendant sa vérification.
+You cannot open this page|Vous ne pouvez pas ouvrir cette page
+You enter a 6-digit code each time you sign in.|Vous saisissez un code à 6 chiffres à chaque connexion.
+You need an authenticator app, such as Google Authenticator or Microsoft Authenticator.|Il vous faut une application comme Google Authenticator ou Microsoft Authenticator.
+You took over from the AI assistant.|Vous avez pris le relais de l’assistant IA.
+You were mentioned in a note|Vous êtes mentionné dans une note
+You wrote this document, so another person must approve it.|Vous avez rédigé ce document : une autre personne doit l’approuver.
+Your account|Votre compte
+Your availability|Votre disponibilité
+Your details|Vos informations
+Your question|Votre question
+Your role can read conversations but not reply.|Votre rôle permet de lire les conversations, mais pas de répondre.
+Your role can read this but not change it.|Votre rôle permet de lire ceci, mais pas de le modifier.
+1 reminder simulated|1 rappel simulé
+at {x}|à {x}
+conversations
+delivered|remis
+down on the previous period|en baisse par rapport à la période précédente
+estimate|estimation
+from {x}|à partir du {x}
+in total|au total
+of {n} staff|sur {n} personnes
+read|lu
+sent|envoyé
+unread|non lues
+up on the previous period|en hausse par rapport à la période précédente
+waiting|en attente
+with you|avec vous
+{a} of {b}|{a} sur {b}
+{a} of {b} conversations|{a} conversations sur {b}
+{a} of {b} patients|{a} patients sur {b}
+{a} of {b} points|{a} points sur {b}
+{a} of {b} ratings|{a} notes sur {b}
+{a} to {b}|{a} à {b}
+{n} active now|{n} actives maintenant
+{n} available|{n} disponibles
+{n} booked by AI assistant|{n} réservés par l’assistant IA
+{n} conversations
+{n} conversations in the last 30 days.|{n} conversations au cours des 30 derniers jours.
+{n} conversations reached staff. The first reason is a request for a person.|{n} conversations sont arrivées au personnel. Première raison : la demande de parler à une personne.
+{n} days|{n} jours
+{n} escalated, {p}% of all conversations|{n} escaladées, {p} % des conversations
+{n} of {m} free|{n} sur {m} libres
+{n} out of 5|{n} sur 5
+{n} part needs attention. The rest that is connected is working.|{n} élément est à surveiller. Les autres éléments connectés fonctionnent.
+{n} parts are not connected in this demo.|{n} éléments ne sont pas connectés dans cette démo.
+{n} patients
+{n} places free this week. Times are in Cameroon local time.|{n} places libres cette semaine. Heures locales du Cameroun.
+{n} records|{n} entrées
+{p} negative|{p} négatif
+{p} of all conversations|{p} des conversations
+{p} used|{p} utilisé
+`;
+export const FR = {};
+for (const line of SRC.trim().split('\n')) {
+  const i = line.indexOf('|'), en = i < 0 ? line : line.slice(0, i);
+  FR[en] = (i < 0 ? line : line.slice(i + 1)).replace(/ ([:;?!%»])/g, '\u00a0$1');
+}

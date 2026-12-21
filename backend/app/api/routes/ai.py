@@ -1,0 +1,194 @@
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_or_404, require
+from app.ai.providers import REGISTRY
+from app.ai.tools import TOOL_SCHEMAS
+from app.core.config import get_settings
+from app.core.security import utcnow
+from app.db.models import AIAgent, AIProviderConfig, AIUsageRecord, PromptVersion, User
+from app.db.session import get_db
+from app.services import conversation as svc
+from app.services.common import audit, get_setting, hub, set_setting
+
+router = APIRouter()
+
+
+def agent_out(a: AIAgent) -> dict:
+    return {"id": a.id, "key": a.key, "name": a.name, "description": a.description, "system_instructions": a.system_instructions,
+            "tools": a.tools or [], "channels": a.channels or [], "languages": a.languages or [], "model": a.model,
+            "temperature": a.temperature, "max_tokens": a.max_tokens, "is_active": a.is_active, "prompt_version": a.prompt_version}
+
+
+@router.get("/ai/agents")
+def list_agents(_: User = Depends(require("ai.view")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(AIAgent).order_by(AIAgent.name)).all()
+    return {"items": [agent_out(a) for a in rows], "available_tools": sorted(TOOL_SCHEMAS)}
+
+
+class AgentPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+    system_instructions: str | None = Field(default=None, max_length=8000)
+    tools: list[str] | None = None
+    model: str | None = Field(default=None, max_length=120)
+    temperature: float | None = Field(default=None, ge=0, le=1)
+    max_tokens: int | None = Field(default=None, ge=50, le=2000)
+    is_active: bool | None = None
+
+
+@router.patch("/ai/agents/{agent_id}")
+def update_agent(agent_id: str, body: AgentPatch, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    a = get_or_404(db, AIAgent, agent_id)
+    data = body.model_dump(exclude_none=True)
+    if "tools" in data:
+        unknown = [t for t in data["tools"] if t not in TOOL_SCHEMAS]
+        if unknown:
+            raise HTTPException(422, f"Unknown tools: {', '.join(unknown)}")
+    if "system_instructions" in data and data["system_instructions"] != a.system_instructions:
+        a.prompt_version += 1
+        db.add(PromptVersion(agent_id=a.id, version=a.prompt_version, instructions=data["system_instructions"], created_by=user.id))
+    for k, v in data.items():
+        setattr(a, k, v)
+    audit(db, user, "ai.agent.update", "ai_agent", a.id, {k: (v if k != "system_instructions" else "(changed)") for k, v in data.items()})
+    db.commit()
+    return agent_out(a)
+
+
+@router.get("/ai/agents/{agent_id}/versions")
+def agent_versions(agent_id: str, _: User = Depends(require("ai.view")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(PromptVersion).where(PromptVersion.agent_id == agent_id).order_by(PromptVersion.version.desc())).all()
+    return {"items": [{"version": v.version, "instructions": v.instructions, "created_at": v.created_at.isoformat()} for v in rows]}
+
+
+# ---------------------------------------------------------------- providers
+def provider_out(p: AIProviderConfig) -> dict:
+    import os
+    return {"id": p.id, "name": p.name, "kind": p.kind, "model": p.model, "base_url": p.base_url, "region": p.region,
+            "extra": p.extra or {}, "secret_env": p.secret_env, "is_default": p.is_default,
+            "secret_present": bool(p.secret_env and os.getenv(p.secret_env)),  # presence only — the value is never returned
+            "usd_per_million_input": p.usd_per_million_input, "usd_per_million_output": p.usd_per_million_output,
+            "last_health": p.last_health or {}}
+
+
+@router.get("/ai/providers")
+def list_providers(_: User = Depends(require("ai.view")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(AIProviderConfig).order_by(AIProviderConfig.name)).all()
+    kinds = [{"kind": k, "capabilities": vars(cls.capabilities)} for k, cls in REGISTRY.items()]
+    return {"items": [provider_out(p) for p in rows], "kinds": kinds}
+
+
+class ProviderIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    kind: str
+    model: str = Field(default="", max_length=160)
+    base_url: str = Field(default="", max_length=300)
+    region: str = Field(default="", max_length=60)
+    extra: dict = {}
+    secret_env: str = Field(default="", pattern=r"^[A-Z0-9_]*$", max_length=80)
+    usd_per_million_input: float = Field(default=0, ge=0)
+    usd_per_million_output: float = Field(default=0, ge=0)
+
+
+@router.post("/ai/providers")
+def create_provider(body: ProviderIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    if body.kind not in REGISTRY:
+        raise HTTPException(422, f"Unknown provider kind. Allowed: {', '.join(REGISTRY)}")
+    if db.scalar(select(AIProviderConfig).where(AIProviderConfig.name == body.name)):
+        raise HTTPException(409, "A provider with this name already exists")
+    p = AIProviderConfig(**body.model_dump())
+    db.add(p)
+    db.flush()
+    audit(db, user, "ai.provider.create", "ai_provider", p.id, {"name": p.name, "kind": p.kind})
+    db.commit()
+    return provider_out(p)
+
+
+@router.patch("/ai/providers/{provider_id}")
+def update_provider(provider_id: str, body: ProviderIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    p = get_or_404(db, AIProviderConfig, provider_id)
+    if body.kind not in REGISTRY:
+        raise HTTPException(422, "Unknown provider kind")
+    for k, v in body.model_dump().items():
+        setattr(p, k, v)
+    audit(db, user, "ai.provider.update", "ai_provider", p.id, {"name": p.name})
+    db.commit()
+    return provider_out(p)
+
+
+@router.post("/ai/providers/{provider_id}/test")
+def test_provider(provider_id: str, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    p = get_or_404(db, AIProviderConfig, provider_id)
+    try:
+        health = svc.provider_from_row(p).health()
+    except Exception as exc:  # noqa: BLE001
+        health = {"ok": False, "error": str(exc)[:300]}
+    p.last_health = {**health, "checked_at": utcnow().isoformat()}
+    audit(db, user, "ai.provider.test", "ai_provider", p.id, {"ok": health["ok"]})
+    db.commit()
+    return p.last_health
+
+
+@router.post("/ai/providers/{provider_id}/default")
+def set_default_provider(provider_id: str, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    """Switching provider changes where patient text is processed: it is an explicit, audited admin action —
+    there is deliberately no silent automatic fallback to another provider."""
+    p = get_or_404(db, AIProviderConfig, provider_id)
+    for other in db.scalars(select(AIProviderConfig)).all():
+        other.is_default = other.id == p.id
+    audit(db, user, "ai.provider.set_default", "ai_provider", p.id, {"name": p.name, "kind": p.kind})
+    db.commit()
+    return provider_out(p)
+
+
+# ---------------------------------------------------------------- playground
+class PlaygroundIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    session: str = Field(default="default", pattern=r"^[A-Za-z0-9]{1,12}$")
+
+
+@router.post("/ai/playground")
+def playground(body: PlaygroundIn, user: User = Depends(require("ai.playground")), db: Session = Depends(get_db)):
+    """Run a message through the full production pipeline as TEST traffic (excluded from KPIs, never delivered)."""
+    return svc.handle_inbound(db, channel="playground", sender=f"pg:{user.id[:12]}:{body.session}", text=body.text,
+                              sender_name=f"Playground ({user.full_name})", is_test=True, synthetic=True)
+
+
+# ---------------------------------------------------------------- governance
+@router.get("/ai/governance")
+def governance(_: User = Depends(require("ai.view", "governance.manage")), db: Session = Depends(get_db)):
+    default = svc.default_provider_row(db)
+    return {"ai_enabled": bool(get_setting(db, "ai_enabled")), "reason": get_setting(db, "ai_disabled_reason") or "",
+            "confidence_threshold": get_setting(db, "confidence_threshold"),
+            "default_provider": {"name": default.name, "kind": default.kind} if default else {"name": "Mock", "kind": "mock"},
+            "app_mode": get_settings().app_mode}
+
+
+class KillSwitchIn(BaseModel):
+    enabled: bool
+    reason: str = Field(default="", max_length=300)
+
+
+@router.post("/ai/governance/kill-switch")
+def kill_switch(body: KillSwitchIn, user: User = Depends(require("governance.manage")), db: Session = Depends(get_db)):
+    if not body.enabled and not body.reason.strip():
+        raise HTTPException(422, "A reason is required to disable AI responses")
+    set_setting(db, "ai_enabled", body.enabled, user.id)
+    set_setting(db, "ai_disabled_reason", "" if body.enabled else body.reason, user.id)
+    audit(db, user, "ai.kill_switch", "setting", "ai_enabled", {"enabled": body.enabled, "reason": body.reason})
+    db.commit()
+    hub.publish({"type": "governance.updated"})
+    return {"ai_enabled": body.enabled}
+
+
+@router.get("/ai/usage")
+def usage(_: User = Depends(require("ai.view", "costs.view")), db: Session = Depends(get_db)):
+    rows = db.execute(select(AIUsageRecord.provider, AIUsageRecord.model, func.count(), func.sum(AIUsageRecord.input_tokens),
+                             func.sum(AIUsageRecord.output_tokens), func.sum(AIUsageRecord.est_cost_usd),
+                             func.avg(AIUsageRecord.latency_ms))
+                      .where(AIUsageRecord.is_test.is_(False)).group_by(AIUsageRecord.provider, AIUsageRecord.model)).all()
+    return {"items": [{"provider": r[0], "model": r[1], "requests": r[2], "input_tokens": int(r[3] or 0),
+                       "output_tokens": int(r[4] or 0), "est_cost_usd": round(float(r[5] or 0), 4),
+                       "avg_latency_ms": round(float(r[6] or 0))} for r in rows]}
