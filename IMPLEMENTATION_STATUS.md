@@ -1,5 +1,11 @@
 # Implementation status · 21 December 2026
 
+## Stabilisation, 21 December 2026
+
+Current state, test results and open items: [docs/READINESS_REPORT.md](docs/READINESS_REPORT.md). Backend 208 passed;
+31 of 31 browser flows. Not production ready. Sections further down are the history of each phase; the module tracker
+under "v0.2.0" is out of date.
+
 Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
 
 ## Latest: communication, routing, AI management, deployment files

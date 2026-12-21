@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import logging
 import os
+from urllib.parse import urlsplit
+import re
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -18,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.messages import msg
 from app.ai.orchestrator import DEFAULT_AGENTS, AgentProfile, Orchestrator, OrchestratorConfig, TurnContext
-from app.ai.providers import ChatMessage, ProviderConfig, build_provider
+from app.ai.providers import ChatMessage, ProviderConfig, build_provider, ProviderError
 from app.ai.tools import ToolRegistry
 from app.channels.whatsapp import MockWhatsAppSender, WhatsAppCloudSender, within_service_window
 from app.core.config import get_settings
@@ -41,9 +43,33 @@ NOTIFY_ONLY_REASONS = {"complaint", "clinical_question"}
 OPEN_STATUSES = ("new", "ai_handling", "awaiting_patient", "awaiting_human", "assigned", "in_progress", "escalated")
 
 
+AI_SECRET = re.compile(r"(ANTHROPIC|OPENAI|AZURE_OPENAI|GOOGLE|GEMINI|MISTRAL|OLLAMA|AI)_([A-Z0-9_]*_)?(API_)?KEY")
+AI_HOSTS = {"api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com", "localhost", "127.0.0.1", "ollama"}
+
+
+def provider_problem(secret_env: str, base_url: str) -> str:
+    """Why this provider configuration is not allowed, or "". Without this, whoever edits providers could name any
+    server secret (such as the sign-in key) as the API key and have it sent to a host of their choosing."""
+    allowed_names = {x.strip() for x in os.getenv("AI_SECRET_ENV_ALLOW", "").split(",") if x.strip()}
+    if secret_env and not (AI_SECRET.fullmatch(secret_env) or secret_env in allowed_names):
+        return "The secret name must be an AI provider key, for example OPENAI_API_KEY"
+    if base_url:
+        url = urlsplit(base_url)
+        host = (url.hostname or "").lower()
+        extra = {x.strip().lower() for x in os.getenv("AI_ALLOWED_HOSTS", "").split(",") if x.strip()}
+        if url.scheme not in ("http", "https") or not (host in AI_HOSTS | extra or host.endswith(".openai.azure.com")):
+            return "This address is not an approved AI provider host. IT can add it to AI_ALLOWED_HOSTS."
+        if url.scheme == "http" and host not in ("localhost", "127.0.0.1", "ollama"):
+            return "Use https for a provider outside this server"
+    return ""
+
+
 def provider_from_row(row: AIProviderConfig | None):
     if row is None:
         return build_provider(ProviderConfig(kind="mock"))
+    problem = provider_problem(row.secret_env, row.base_url)
+    if problem:
+        raise ProviderError(problem)
     return build_provider(ProviderConfig(kind=row.kind, model=row.model, base_url=row.base_url, region=row.region,
                                          extra=row.extra or {}, api_key=os.getenv(row.secret_env, "") if row.secret_env else ""))
 
@@ -52,7 +78,7 @@ def default_provider_row(db: Session) -> AIProviderConfig | None:
     return db.scalar(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True)))
 
 
-def build_orchestrator(db: Session, synthetic: bool = False) -> Orchestrator:
+def build_orchestrator(db: Session, synthetic: bool = False, preview: bool = False) -> Orchestrator:
     settings = get_settings()
     agents = dict(DEFAULT_AGENTS)
     for a in db.scalars(select(AIAgent)).all():
@@ -65,7 +91,7 @@ def build_orchestrator(db: Session, synthetic: bool = False) -> Orchestrator:
         confidence_threshold=float(get_setting(db, "confidence_threshold") or 0.5),
         emergency_patterns=get_setting(db, "emergency_patterns") or None,
         emergency_message={k: v for k, v in emergency.items() if v} or None)
-    return Orchestrator(LimitedProvider(db, provider_from_row(default_provider_row(db))), ToolRegistry(hospital_backend(db, synthetic)),
+    return Orchestrator(LimitedProvider(db, provider_from_row(default_provider_row(db))), ToolRegistry(hospital_backend(db, synthetic, preview)),
                         load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
 
 
@@ -208,9 +234,10 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
     verified = bool(contact.identity_verified_until and contact.identity_verified_until > utcnow())
     ctx = TurnContext(conversation_id=conv.id, contact_id=contact.id, text=text, state=dict(conv.state or {}),
                       history=history, preferred_language=conv.language or contact.preferred_language,
-                      identity_verified=verified, first_turn=first_turn)
+                      identity_verified=verified, first_turn=first_turn,
+                      names=(contact.display_name or "", sender_name or ""))
     try:
-        r = build_orchestrator(db, synthetic or is_test).handle(ctx)
+        r = build_orchestrator(db, synthetic or is_test, preview=is_test).handle(ctx)
     except Exception:  # noqa: BLE001 - never lose a patient message because the AI failed
         log.exception("orchestrator failure")
         db.rollback()
@@ -234,7 +261,8 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
     most = (get_setting(db, "ai_limits") or {}).get("max_replies_per_conversation")
     if most and not r.escalate and not is_test and db.scalar(select(func.count()).select_from(Message).where(
             Message.conversation_id == conv.id, Message.sender_type == "ai")) >= most:
-        r.escalate, r.escalation_reason, r.reply = True, "reply_limit", msg("handoff", r.language)
+        r.escalate, r.escalation_reason = True, "reply_limit"
+        r.reply = f"{r.reply}\n\n{msg('handoff', r.language)}" if r.reply else msg("handoff", r.language)
     if not r.reply:
         r.reply = msg("handoff", r.language)
     _add_out(db, conv, r.reply, "ai", meta={

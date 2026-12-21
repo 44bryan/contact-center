@@ -12,6 +12,7 @@ import imaplib
 import os
 import re
 import smtplib
+import ssl
 import uuid
 from datetime import timedelta
 from email import message_from_bytes, policy
@@ -108,7 +109,7 @@ def smtp_send(mime: Mime, recipients: list[str]) -> dict:
         return {"status": "failed", "error": "The mail server is not set up"}
     try:
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=ssl.create_default_context())
             if s.smtp_user:
                 smtp.login(s.smtp_user, s.smtp_password)
             refused = smtp.send_message(mime, to_addrs=recipients)
@@ -195,7 +196,7 @@ def receive(db: Session, mailbox: Mailbox, raw: bytes) -> str:
             thread.unread, thread.status, thread.last_at = True, "open", utcnow()
             return "bounce"
     sender = parseaddr(str(msg.get("From", "")))[1].lower()
-    if not ADDRESS.match(sender) or sender == mailbox.address.lower() or str(msg.get("Auto-Submitted", "no")).lower() != "no":
+    if not ADDRESS.match(sender) or len(sender) > 200 or sender == mailbox.address.lower() or str(msg.get("Auto-Submitted", "no")).lower() != "no":
         return "ignored"  # our own copies and automatic replies must not start loops
     message_id = str(msg.get("Message-ID", "")).strip()[:300]
     key = "in:" + hashlib.sha256((mailbox.id + (message_id or raw.decode("latin-1"))).encode()).hexdigest()[:60]
@@ -223,10 +224,10 @@ def receive(db: Session, mailbox: Mailbox, raw: bytes) -> str:
         db.add(thread)
         db.flush()
     thread.unread, thread.status, thread.last_at = True, "open", utcnow()
-    cc = [a.lower() for _, a in getaddresses([str(msg.get("Cc", ""))]) if ADDRESS.match(a)][:20]
+    cc = [a.lower() for _, a in getaddresses([str(msg.get("Cc", ""))]) if ADDRESS.match(a) and len(a) <= 200][:20]
     m = EmailMessage(thread_id=thread.id, direction="in", contact_id=thread.contact_id, from_address=sender, address=mailbox.address,
                      cc=cc, subject=subject, body=_plain(msg) or "(no text)", status="received", message_id=message_id,
-                     in_reply_to=references[0] if references else "", idempotency_key=key)
+                     in_reply_to=references[0][:300] if references else "", idempotency_key=key)
     db.add(m)
     db.flush()
     kept = skipped = 0
@@ -251,7 +252,8 @@ class ImapSource:
     """Unseen messages from one IMAP inbox over TLS. A message is marked seen only after it has been filed."""
 
     def __init__(self, host: str, port: int, user: str, password: str, factory=imaplib.IMAP4_SSL):
-        self.conn = factory(host, port)
+        secure = {"ssl_context": ssl.create_default_context()} if factory is imaplib.IMAP4_SSL else {}
+        self.conn = factory(host, port, **secure)
         self.conn.login(user, password)
         self.conn.select("INBOX")
 

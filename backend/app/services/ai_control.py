@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from app.ai import guardrails
 from app.ai.providers import ChatMessage, ProviderError
+from app.core.finops import estimate_llm_cost_usd
 from app.core.security import utcnow
-from app.db.models import AIUsageRecord, Conversation, Escalation, Message, Notification
+from app.db.models import AIProviderConfig, AIUsageRecord, Conversation, Escalation, Message, Notification
 from app.services.common import get_setting, notify, staff_with
 
 
@@ -107,8 +108,12 @@ def draft(db: Session, conv: Conversation, kind: str, suggestions: list[dict], p
         result = LimitedProvider(db, provider).chat(system, [ChatMessage("user", body)], temperature=0.2, max_tokens=300)
     except ProviderError as exc:
         raise DraftRefused(str(exc)) from None
+    price = db.scalar(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True)))
     db.add(AIUsageRecord(conversation_id=conv.id, provider=result.provider, model=result.model, input_tokens=result.input_tokens,
-                         output_tokens=result.output_tokens, latency_ms=result.latency_ms, est_cost_usd=0.0, is_test=conv.is_test))
+                         output_tokens=result.output_tokens, latency_ms=result.latency_ms, is_test=conv.is_test,
+                         est_cost_usd=estimate_llm_cost_usd(result.input_tokens, result.output_tokens,
+                                                            price.usd_per_million_input if price else 0.0,
+                                                            price.usd_per_million_output if price else 0.0)))
     if kind == "reply":
         ok, reason = guardrails.validate_response(result.text, sources)
         if not ok:

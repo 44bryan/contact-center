@@ -59,3 +59,9 @@ Last successful restore test: ______  Recovery point: ______  Recovery time: ___
 - [ ] Hospital approval for production, privacy review, clinical sign-off of emergency and out-of-hours messages
 - [ ] Opening hours, mailboxes, staff languages and AI limits configured
 - [ ] Each external connector authorised and tested (see INTEGRATIONS.md)
+
+## First start and AI provider addresses
+
+Outside demo mode the first start stops unless `SEED_ADMIN_EMAIL` is a real address and `SEED_ADMIN_PASSWORD` is strong
+and not the demonstration one. AI provider addresses are limited to the common providers; add others to
+`AI_ALLOWED_HOSTS`, and unusual secret names to `AI_SECRET_ENV_ALLOW`.

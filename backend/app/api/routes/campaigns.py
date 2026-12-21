@@ -277,10 +277,10 @@ class NewsletterIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     subject: str = Field(default="", max_length=300)
     subject_fr: str = Field(default="", max_length=300)
-    preheader: str = Field(default="", max_length=300)
+    preheader: str = Field(default="", max_length=200)
     html_content: str = Field(default="", max_length=200_000)
     text_content: str = Field(default="", max_length=100_000)
-    template_key: str = Field(default="", max_length=80)
+    template_key: str = Field(default="", max_length=60)
     audience_filter: dict = Field(default_factory=dict)
     _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
@@ -289,10 +289,10 @@ class NewsletterUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     subject: str | None = Field(default=None, max_length=300)
     subject_fr: str | None = Field(default=None, max_length=300)
-    preheader: str | None = Field(default=None, max_length=300)
+    preheader: str | None = Field(default=None, max_length=200)
     html_content: str | None = Field(default=None, max_length=200_000)
     text_content: str | None = Field(default=None, max_length=100_000)
-    template_key: str | None = Field(default=None, max_length=80)
+    template_key: str | None = Field(default=None, max_length=60)
     audience_filter: dict | None = None
     _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
@@ -595,13 +595,13 @@ class EventUpdate(BaseModel):
 class ParticipantIn(BaseModel):
     contact_id: str
     registered_via: str = Field(default="staff", pattern="^(staff|self|campaign)$")
-    notes: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=300)
 
 
 class ParticipantUpdate(BaseModel):
     status: str | None = Field(default=None, pattern="^(registered|confirmed|attended|no_show|cancelled)$")
     referred: bool | None = None
-    notes: str | None = Field(default=None, max_length=2000)
+    notes: str | None = Field(default=None, max_length=300)
 
 
 @router.get("/outreach/events")

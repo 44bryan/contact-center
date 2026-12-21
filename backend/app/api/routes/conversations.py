@@ -88,7 +88,7 @@ def _lock_thread(db: Session, conv_id: str) -> Conversation:
     # SQLite lacks SELECT FOR UPDATE. Acquire the write lock before reading ownership.
     if db.get_bind().dialect.name == "sqlite":
         db.execute(update(Conversation).where(Conversation.id == conv_id).values(updated_at=Conversation.updated_at))
-    c = db.get(Conversation, conv_id, with_for_update=True)
+    c = db.get(Conversation, conv_id, with_for_update={"of": Conversation})  # not the joined contact
     if not c:
         raise HTTPException(404, "Conversation not found")
     return c

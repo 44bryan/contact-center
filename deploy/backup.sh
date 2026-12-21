@@ -9,7 +9,7 @@ compose="docker compose -f docker-compose.prod.yml --env-file .env.production"
 mkdir -p "$DEST"
 $compose exec -T db pg_dump -U micei -d micei -Fc > "$DEST/db-$STAMP.dump.partial"
 mv "$DEST/db-$STAMP.dump.partial" "$DEST/db-$STAMP.dump"
-$compose exec -T backend tar -C /app/data -czf - uploads > "$DEST/files-$STAMP.tar.gz.partial"
+$compose exec -T backend sh -c 'mkdir -p /app/data/uploads && tar -C /app/data -czf - uploads' > "$DEST/files-$STAMP.tar.gz.partial"
 mv "$DEST/files-$STAMP.tar.gz.partial" "$DEST/files-$STAMP.tar.gz"
 find "$DEST" -type f \( -name 'db-*.dump' -o -name 'files-*.tar.gz' \) -mtime +"${KEEP_DAYS:-14}" -delete
 echo "Saved $DEST/db-$STAMP.dump and $DEST/files-$STAMP.tar.gz"

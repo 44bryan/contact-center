@@ -45,12 +45,13 @@ class LoginIn(BaseModel):
 @router.post("/auth/login")
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     ip = client_ip(request)
-    if not _login_limiter.allow(ip):
+    if _login_limiter.blocked(ip):
         raise HTTPException(429, "Too many login attempts. Please try again later.")
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     generic = HTTPException(401, "Invalid email or password")
     if user is None:
         verify_password(body.password, "scrypt$00$00")  # keep timing similar for unknown accounts
+        _login_limiter.allow(ip)
         raise generic
     if user.locked_until and user.locked_until > utcnow():
         raise HTTPException(423, "Account temporarily locked after repeated failed sign-ins. Try again later.")
@@ -61,9 +62,11 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
             audit(db, user, "auth.lockout", "user", user.id, ip=client_ip(request))
         audit(db, user, "auth.login_failed", "user", user.id, ip=client_ip(request))
         db.commit()
+        _login_limiter.allow(ip)
         raise generic
     if user.mfa_enabled:
         if not body.otp:
+            _login_limiter.allow(ip)
             raise HTTPException(401, "mfa_required")  # password was correct; the client now asks for the code
         if not verify_totp(_mfa_plaintext(user), body.otp):
             user.failed_logins = (user.failed_logins or 0) + 1
@@ -71,6 +74,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
                 user.locked_until, user.failed_logins = utcnow() + LOCKOUT, 0
             audit(db, user, "auth.mfa_failed", "user", user.id, ip=client_ip(request))
             db.commit()
+            _login_limiter.allow(ip)
             raise HTTPException(401, "Invalid authentication code")
     user.failed_logins, user.locked_until, user.last_login_at = 0, None, utcnow()
     if user.availability == "offline":
@@ -155,6 +159,9 @@ def create_role(body: RoleIn, user: User = Depends(require("users.manage")), db:
     unknown = [p for p in body.permissions if p not in PERMISSIONS]
     if unknown:
         raise HTTPException(422, f"Unknown permissions: {', '.join(unknown)}")
+    held = user.role.permissions or []
+    if "*" not in held and set(body.permissions) - set(held):
+        raise HTTPException(403, "You can only give permissions that you have")
     if db.scalar(select(Role).where(Role.name == body.name)):
         raise HTTPException(409, "A role with this name already exists")
     role = Role(name=body.name, permissions=body.permissions)
@@ -193,7 +200,10 @@ def create_user(body: UserIn, user: User = Depends(require("users.manage")), db:
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "A user with this email already exists")
     role = get_or_404(db, Role, body.role_id)
-    if "*" in (role.permissions or []) and "*" not in (user.role.permissions or []):
+    held = user.role.permissions or []
+    if not role.is_system and "*" not in held and set(role.permissions or []) - set(held):
+        raise HTTPException(403, "You can only give permissions that you have")
+    if "*" in (role.permissions or []) and "*" not in held:
         raise HTTPException(403, "Only a Super Administrator can create another Super Administrator")
     new = User(email=email, full_name=body.full_name, password_hash=hash_password(body.password), role_id=role.id)
     db.add(new)
@@ -224,7 +234,11 @@ def update_user(user_id: str, body: UserPatch, user: User = Depends(require("use
     if body.full_name is not None:
         target.full_name = changes["full_name"] = body.full_name
     if body.role_id is not None and body.role_id != target.role_id:
+        if target.id == user.id and not is_super:
+            raise HTTPException(403, "You cannot change your own role")
         role = get_or_404(db, Role, body.role_id)
+        if not role.is_system and not is_super and set(role.permissions or []) - set(user.role.permissions or []):
+            raise HTTPException(403, "You can only give permissions that you have")
         if "*" in (role.permissions or []) and not is_super:
             raise HTTPException(403, "Only a Super Administrator can grant the Super Administrator role")
         target.role_id, changes["role"] = role.id, role.name

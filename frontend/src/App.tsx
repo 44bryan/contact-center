@@ -64,7 +64,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/email",          label: "Email",               icon: Mail,            perms: ["conversations.reply"],         element: <EmailPage /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
-    { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: ["conversations.view"],          element: <NotificationsPage /> }] },
+    { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: [],          element: <NotificationsPage /> }] },
   { section: "Patient Engagement", items: [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },
     { path: "/appointments",   label: "Appointments",        icon: CalendarDays,    perms: ["appointments.view"],           element: <Appointments /> },
@@ -181,7 +181,7 @@ function Shell() {
   const [online, setOnline] = useState(navigator.onLine); const [saving, setSaving] = useState(false);
 
   const gov = useQuery({ queryKey: ["governance"], queryFn: () => api("/ai/governance"), enabled: can("ai.view", "governance.manage"), refetchInterval: 30000 });
-  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: can("conversations.view"), refetchInterval: 30000 });
+  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: !!user, refetchInterval: 30000 });
   const waiting = useQuery({ queryKey: ["waiting", "count"], queryFn: () => api("/conversations?status=needs_human&limit=1"), enabled: can("conversations.view"), refetchInterval: 30000 });
   const counts: Counts = { "/inbox": waiting.data?.total, "/notifications": notif.data?.unread };
 
@@ -232,7 +232,7 @@ function Shell() {
               <span className="lang hide-m" role="group" aria-label={t("Language")}>{(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === "en" ? "EN, English" : "FR, Français"} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span>
               <span className="hide-m"><IconButton icon={dark ? Sun : Moon} label={dark ? "Use light theme" : "Use dark theme"} onClick={toggleDark} /></span>
               <span className="hide-s"><IconButton icon={Palette} label="Appearance" onClick={() => go("/appearance")} /></span>
-              {can("conversations.view") && <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>}
+              <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>
               <span className="pop hide-m" ref={pop}>
                 <button type="button" className="row" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.full_name)}</span><span className="username b trunc">{user.full_name}</span><span className="sr">{t("Your account")}</span></button>
                 {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={() => go("/appearance")}>{t("Appearance")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}

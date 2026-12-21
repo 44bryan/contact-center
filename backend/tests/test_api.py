@@ -21,7 +21,7 @@ os.environ.update({
     "APP_MODE": "demo", "DATABASE_URL": f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
     "SEED_ADMIN_EMAIL": "admin@test.local", "SEED_ADMIN_PASSWORD": "Test-Admin-2026",
     "WHATSAPP_APP_SECRET": "test-secret", "WHATSAPP_VERIFY_TOKEN": "verify-me",
-    "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups",
+    "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups", "UPLOAD_DIR": f"{_tmp}/uploads",
     "BACKUP_KEY": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMTI=",  # test-only Fernet key
 })
 

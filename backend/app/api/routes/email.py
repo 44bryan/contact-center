@@ -359,7 +359,10 @@ def _fill(db: Session, user: User, m: EmailMessage, body: DraftIn) -> None:
             raise HTTPException(404, "Not found")
         m.contact_id, m.address = (contact.id, contact.email or "") if contact else (None, "")
         if body.mailbox_id:
-            get_or_404(db, Mailbox, body.mailbox_id)
+            box = get_or_404(db, Mailbox, body.mailbox_id)
+            if not box.is_active or not (_sees_all(user) or not box.department_id or not user.department_id
+                                         or box.department_id == user.department_id):
+                raise HTTPException(403, "You cannot write from this mailbox")
         if t is None:
             t = EmailThread(subject=body.subject or "(no subject)", created_by=user.id, assigned_user_id=user.id)
         t.mailbox_id, t.contact_id, t.subject = body.mailbox_id, m.contact_id, body.subject or "(no subject)"
@@ -411,6 +414,7 @@ def delete_draft(message_id: str, user: User = Depends(writer), db: Session = De
     for a in db.scalars(select(EmailAttachment).where(EmailAttachment.message_id == m.id)).all():
         (mail.attachment_dir() / a.id).unlink(missing_ok=True)
         db.delete(a)
+    db.flush()  # the files' rows first: they refer to the message
     db.delete(m)
     db.flush()
     if not db.scalar(select(EmailMessage.id).where(EmailMessage.thread_id == thread_id)):

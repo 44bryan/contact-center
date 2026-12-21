@@ -8,7 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.messages import msg
-from app.api.deps import Page, client_ip, get_or_404, require
+from app.api.deps import Page, client_ip, current_user, get_or_404, require
 from app.channels.voice import dtmf_to_text, to_speech
 from app.core.automation import SlidingWindowLimiter
 from app.core.config import get_settings
@@ -26,7 +26,7 @@ router = APIRouter()
 # ---------------------------------------------------------------- notifications
 @router.get("/notifications")
 def list_notifications(unread_only: bool = False, page: Page = Depends(),
-                       user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
     stmt = select(Notification).where(Notification.user_id == user.id)
     if unread_only:
         stmt = stmt.where(Notification.is_read.is_(False))
@@ -41,7 +41,7 @@ def list_notifications(unread_only: bool = False, page: Page = Depends(),
 
 
 @router.post("/notifications/{notification_id}/read")
-def mark_notification_read(notification_id: str, user: User = Depends(require("conversations.view")),
+def mark_notification_read(notification_id: str, user: User = Depends(current_user),
                            db: Session = Depends(get_db)):
     n = db.get(Notification, notification_id)
     if not n or n.user_id != user.id:
@@ -52,7 +52,7 @@ def mark_notification_read(notification_id: str, user: User = Depends(require("c
 
 
 @router.post("/notifications/read-all")
-def mark_all_read(user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+def mark_all_read(user: User = Depends(current_user), db: Session = Depends(get_db)):
     for n in db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.is_read.is_(False))).all():
         n.is_read = True
     db.commit()
@@ -255,10 +255,10 @@ def saved_reply_out(r: SavedReply) -> dict:
 
 
 class SavedReplyIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=120)
     body_en: str = Field(default="", max_length=4000)
     body_fr: str = Field(default="", max_length=4000)
-    category: str = Field(default="General", max_length=80)
+    category: str = Field(default="General", max_length=60)
     scope: str = Field(default="personal", pattern="^(personal|department|organization)$")
     department_id: str | None = None
 

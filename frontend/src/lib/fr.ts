@@ -1,5 +1,10 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Added an email template|Modèle d’e-mail ajouté
+Changed an email template|Modèle d’e-mail modifié
+Retried a campaign|Campagne relancée
+Retried a newsletter|Lettre d’information relancée
+Retried a broadcast|Diffusion relancée
 Asked for a draft|Brouillon demandé
 Rated an AI reply|Réponse de l’IA évaluée
 Recorded attendance|Présence enregistrée

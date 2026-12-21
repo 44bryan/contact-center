@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -76,7 +77,7 @@ class SmtpEmailSender:
             msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=name)
         try:
             with smtplib.SMTP(self.host, self.port, timeout=20) as smtp:
-                smtp.starttls()
+                smtp.starttls(context=ssl.create_default_context())
                 if self.user:
                     smtp.login(self.user, self.password)
                 smtp.send_message(msg)

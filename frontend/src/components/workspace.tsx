@@ -27,7 +27,7 @@ export function Handover({ c }: { c: any }) {
   const people: [string, string][] = (staff.data?.items ?? []).map((u: any) => [u.id, `${u.full_name} (${t(AVAILABILITY[u.availability] ?? "Offline")})`]);
   return (
     <section className="sect"><h3>{t("Handover")}</h3>
-      {!closed && <div className="stack g8">
+      {!closed && <div className="stack g8" style={{ marginBottom: 12 }}>
         <Field label="Assigned to"><Select raw opts={[["", t("Nobody")], ...people]} value={c.assigned_user_id ?? ""} disabled={locked} onChange={(e) => move.mutate({ user_id: e.target.value || null })} /></Field>
         <Field label="Priority"><Select opts={PRIORITY} value={c.priority} disabled={locked} onChange={(e) => move.mutate({ priority: e.target.value })} /></Field>
         {!!deps.data?.items?.length && <Field label="Department"><Select raw opts={[["", t("Not set")], ...deps.data.items.filter((d: any) => d.is_active).map((d: any): [string, string] => [d.id, deptName(d, lang)])]} value={c.department_id ?? ""} disabled={locked} onChange={(e) => move.mutate({ department_id: e.target.value || null })} /></Field>}

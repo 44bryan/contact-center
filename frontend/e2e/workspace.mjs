@@ -13,7 +13,7 @@ try {
   await p.getByRole('button', { name: 'Take over', exact: true }).click(); await p.waitForTimeout(900);
   ok(await side.getByLabel('Assigned to').inputValue() !== '', 'takeover shows me as assigned');
   await p.getByRole('button', { name: 'Suggested replies' }).click();
-  await p.getByRole('group', { name: 'Suggested replies' }).locator('button').first().click();
+  await p.getByRole('group', { name: 'Suggested replies' }).locator('button').filter({ hasNotText: 'Draft a reply' }).first().click();
   const box = p.locator('main textarea'); ok((await box.inputValue()).length > 10, 'suggestion fills the reply box, nothing sent');
   ok(/Patient messages/.test(await side.innerText()), 'summary shown');
   await p.screenshot({ path: 'e2e/shots/workspace-1440.jpg' });

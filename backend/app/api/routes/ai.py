@@ -100,6 +100,8 @@ class ProviderIn(BaseModel):
 def create_provider(body: ProviderIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
     if body.kind not in REGISTRY:
         raise HTTPException(422, f"Unknown provider kind. Allowed: {', '.join(REGISTRY)}")
+    if svc.provider_problem(body.secret_env, body.base_url):
+        raise HTTPException(422, svc.provider_problem(body.secret_env, body.base_url))
     if db.scalar(select(AIProviderConfig).where(AIProviderConfig.name == body.name)):
         raise HTTPException(409, "A provider with this name already exists")
     p = AIProviderConfig(**body.model_dump())
@@ -115,6 +117,8 @@ def update_provider(provider_id: str, body: ProviderIn, user: User = Depends(req
     p = get_or_404(db, AIProviderConfig, provider_id)
     if body.kind not in REGISTRY:
         raise HTTPException(422, "Unknown provider kind")
+    if svc.provider_problem(body.secret_env, body.base_url):
+        raise HTTPException(422, svc.provider_problem(body.secret_env, body.base_url))
     for k, v in body.model_dump().items():
         setattr(p, k, v)
     audit(db, user, "ai.provider.update", "ai_provider", p.id, {"name": p.name})

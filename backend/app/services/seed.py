@@ -5,6 +5,8 @@ Demo phone numbers use the invalid prefix +2370… so they can never reach a rea
 """
 from __future__ import annotations
 
+import re
+
 import logging
 from datetime import datetime, time, timedelta
 
@@ -13,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.orchestrator import DEFAULT_AGENTS
 from app.core.config import get_settings
-from app.core.security import DEFAULT_ROLES, hash_password
+from app.core.security import DEFAULT_ROLES, hash_password, password_problem
 from app.db.models import (AIAgent, AIProviderConfig, AppointmentSlot, Department, Document, HospitalService, PromptVersion,
                            Role, ServicePrice, User)
 from app.services.common import local_now
@@ -92,6 +94,10 @@ def seed_reference(db: Session) -> None:
             role.permissions = perms
     db.flush()
     if not db.scalar(select(func.count()).select_from(User)):
+        if s.app_mode != "demo" and (not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s.seed_admin_email or "")
+                                     or password_problem(s.seed_admin_password) or "Demo" in s.seed_admin_password):
+            raise RuntimeError("Set SEED_ADMIN_EMAIL and a strong SEED_ADMIN_PASSWORD (not the demonstration one) "
+                               "before the first start outside demo mode")
         admin_role = db.scalar(select(Role).where(Role.name == "Super Administrator"))
         db.add(User(email=s.seed_admin_email.lower(), full_name="System Administrator",
                     password_hash=hash_password(s.seed_admin_password), role_id=admin_role.id))

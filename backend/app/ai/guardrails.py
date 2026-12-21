@@ -128,6 +128,14 @@ _PHONE = re.compile(r"(?<!\w)\+?\d[\d\s().-]{7,}\d")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
 
+def mask_names(text: str, names: tuple[str, ...]) -> str:
+    """Replace a known patient name, and each part of it of three letters or more."""
+    parts = {p for n in names if n for p in (n, *n.split()) if len(p) >= 3}
+    for part in sorted(parts, key=len, reverse=True):
+        text = re.sub(rf"(?<!\w){re.escape(part)}(?!\w)", "[patient]", text, flags=re.I)
+    return text
+
+
 def redact(text: str) -> str:
     """Mask phone numbers and e-mail addresses before text goes to logs or an external model."""
     return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text or ""))

@@ -98,7 +98,25 @@ def connector() -> str:
     return s.ehr_connector
 
 
-def hospital_backend(db: Session, synthetic: bool = False):
+class PreviewBackend(DbHospitalBackend):
+    """For the playground: reads are real, nothing is written."""
+
+    def book_appointment(self, slot_id, contact_id, patient_name, idempotency_key, source="ai"):
+        return {"ok": True, "ref": "TEST-NOT-BOOKED"}
+
+    def cancel_appointment(self, ref, contact_id):
+        return {"ok": True}
+
+    def reschedule_appointment(self, ref, contact_id, new_slot_id):
+        return {"ok": True}
+
+    def create_complaint(self, contact_id, conversation_id, description):
+        return {"ref": "TEST-NO-TICKET"}
+
+
+def hospital_backend(db: Session, synthetic: bool = False, preview: bool = False):
+    if preview:
+        return PreviewBackend(db, synthetic)
     if connector() == "mock_ehr":
         return Guarded(MockEhrBackend(db, synthetic), breaker)
     return DbHospitalBackend(db, synthetic)
