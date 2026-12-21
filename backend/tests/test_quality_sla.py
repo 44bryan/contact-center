@@ -49,7 +49,7 @@ def test_quality_permissions_for_every_role(client, admin, staff, role):
     assert ok(client.post(f"{API}/qa/scorecards", headers=h, json={"agent_id": agent, "scores": FULL})) == bool(create)
     assert ok(client.put(f"{API}/qa/scorecards/none", headers=h, json={"scores": FULL})) == bool(create)
     assert ok(client.post(f"{API}/qa/scorecards/none/submit", headers=h)) == bool(create)
-    assert ok(client.delete(f"{API}/qa/scorecards/none", headers=h)) == bool(create)
+    assert ok(client.delete(f"{API}/qa/scorecards/none", headers=h)) == bool(create and role != "Contact Centre Supervisor")
     assert ok(client.post(f"{API}/qa/scorecards/none/review", headers=h)) == bool(review)
     assert ok(client.post(f"{API}/qa/scorecards/none/return", headers=h, json={"reason": "Check"})) == bool(review)
     assert ok(client.post(f"{API}/qa/scorecards/none/approve", headers=h)) == bool(approve)

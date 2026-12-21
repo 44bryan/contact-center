@@ -35,10 +35,10 @@
 | 23 | `/costs` | Costs | `Analytics.tsx` | Yes | Budget, simulator | [before](screens/before/costs.webp), [after](screens/after/costs.webp) |
 | 24 | `/sentiment` | Sentiment | `Analytics.tsx` | Yes | Analyse, open conversation; no button for read-only roles | [before](screens/before/sentiment.webp), [after](screens/after/sentiment.webp) |
 | 25 | `/workforce` | Workforce | `Engagement.tsx` | Yes | Read only | [before](screens/before/workforce.webp), [after](screens/after/workforce.webp) |
-| 26 | `/qa` | QA | `Engagement.tsx` | Yes | Pickers, score 36 of 45 | [before](screens/before/qa.webp), [after](screens/after/qa.webp) |
+| 26 | `/qa` | QA | `Quality.tsx` | Yes | Draft, submit, review, approve, own evaluations, export | [before](screens/before/qa.webp), [after](screens/after/qa.webp) |
 | 27 | `/bi-assistant` | BI Assistant | `Analytics.tsx` | Yes | All 8 questions compared with the server; typed HTML shown as text | [before](screens/before/bi-assistant.webp), [after](screens/after/bi-assistant.webp) |
 | 28 | `/services` | Services & Pricing | `Operations.tsx` | Yes | Add service, add draft price | [before](screens/before/services.webp), [after](screens/after/services.webp) |
-| 29 | `/sla` | SLA Policies | `Engagement.tsx` | Yes | Create, delete | [before](screens/before/sla.webp), [after](screens/after/sla.webp) |
+| 29 | `/sla` | SLA Policies | `Targets.tsx` | Yes | Create with working hours, delete, results, export | [before](screens/before/sla.webp), [after](screens/after/sla.webp) |
 | 30 | `/users` | Users & Roles | `Admin.tsx` | Yes | Create, deactivate | [before](screens/before/users.webp), [after](screens/after/users.webp) |
 | 31 | `/integrations` | Integrations | `Engagement.tsx` | Yes | Read only | [before](screens/before/integrations.webp), [after](screens/after/integrations.webp) |
 | 32 | `/audit` | Audit Logs | `Admin.tsx` | Yes | Filter by action | [before](screens/before/audit.webp), [after](screens/after/audit.webp) |
@@ -65,9 +65,9 @@
 | 9 | Referral status offered steps that the server refuses | From the code | Fixed. Only the next valid step is offered |
 | 10 | A refused WhatsApp template copy was shown as a success | From the code | Fixed. The reason is shown |
 | 11 | French was incomplete | Yes | Fixed for the interface. Text stored in the database is not translated |
-| 12 | IT Administrator could open SLA Policies, but the server refused the data | Yes | The menu hides it. See RBAC_REVIEW.md |
+| 12 | IT Administrator could open SLA Policies, but the server refused the data | Yes | Fixed. The server gives the data to IT |
 | 13 | Demonstration password shown on the sign-in page in production | Yes | Shown only in development |
-| 14 | Creating referrals, campaigns, newsletters, broadcasts and events fails | Yes | **Blocked.** Needs approval of the backend repair |
+| 14 | Creating referrals, campaigns, newsletters, broadcasts and events fails | Yes | Fixed in the backend |
 
 ## Run the tests again
 

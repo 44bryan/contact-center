@@ -29,7 +29,7 @@ try {
   // 3. Quality officer: draft, then submit. Supervisor reviews. Manager approves. Agent reads.
   const qa = await open(b, { role: 'qa', path: '/qa' }); await btn(qa, 'New evaluation').click(); let d = dlg(qa);
   const conv1 = (await api('agent', `/conversations/${conv}`)).d, phone = conv1.contact.phone;
-  await d.getByRole('combobox').first().fill(phone); await d.getByRole('option').first().click(); await qa.waitForTimeout(700);
+  await d.getByRole('combobox').first().fill(phone); await d.getByRole('option').first().click(); await d.locator('select[name=staff]:enabled').waitFor();
   for (const k of ['professionalism', 'accuracy', 'communication']) await d.locator(`input[name=${k}][value="4"]`).check({ force: true });
   await d.getByRole('switch').click(); await d.locator('[name=note]').fill(`Advice ${uid}`); await d.getByRole('button', { name: 'Save as draft' }).click(); await d.waitFor({ state: 'detached' });
   ok('unfinished draft cannot be submitted', await btn(qa, 'Submit evaluation').isDisabled());

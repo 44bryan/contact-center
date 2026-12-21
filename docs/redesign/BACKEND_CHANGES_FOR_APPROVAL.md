@@ -1,6 +1,6 @@
 # Backend changes that need approval
 
-21 December 2026. **None of these are in the redesign branch.** The redesign changes only the frontend.
+21 December 2026. **Approved and done.** This was the request before the repair. See [PERMISSIONS.md](../PERMISSIONS.md) and [QUALITY_AND_TARGETS.md](../QUALITY_AND_TARGETS.md).
 
 ## 1. Creating referrals, campaigns, newsletters, broadcasts and outreach events fails
 

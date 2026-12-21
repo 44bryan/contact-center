@@ -71,7 +71,7 @@ PERMISSIONS = [
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
 
-_QA_STAFF = ["qa.view", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.delete", "qa.export"]
+_QA_STAFF = ["qa.view", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.export"]
 
 DEFAULT_ROLES: dict[str, list[str]] = {
     "Super Administrator": ["*"],
@@ -80,7 +80,7 @@ DEFAULT_ROLES: dict[str, list[str]] = {
                          "conversations.view", "costs.view", "health.view", "qa.view"],
     "Contact Centre Manager": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
-                               "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.approve",
+                               "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.delete", "qa.approve",
                                "sla.supervise"],
     "Contact Centre Supervisor": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                   "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
@@ -91,7 +91,7 @@ DEFAULT_ROLES: dict[str, list[str]] = {
     "Knowledge Base Approver": ["knowledge.view", "knowledge.approve", "services.view", "pricing.approve"],
     "Appointment Officer": ["appointments.view", "appointments.manage", "contacts.view", "services.view"],
     "Department Manager": ["dashboard.view", "appointments.view", "tickets.view", "tickets.manage", "services.view", "knowledge.view"],
-    "Quality Assurance Officer": ["dashboard.view", "conversations.view", "tickets.view", "ai.view", "ai.playground", "knowledge.view", *_QA_STAFF],
+    "Quality Assurance Officer": ["dashboard.view", "conversations.view", "tickets.view", "ai.view", "ai.playground", "knowledge.view", *_QA_STAFF, "qa.delete"],
     "Finance Manager": ["dashboard.view", "costs.view", "services.view", "services.manage", "pricing.approve"],
     "Auditor": _VIEW_ALL,
     "Read-only Executive": ["dashboard.view", "costs.view"],

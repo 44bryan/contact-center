@@ -1,6 +1,8 @@
 # Review of permissions: quality scores and related actions
 
-21 December 2026. Nothing in the backend has been changed. This is a recommendation that needs approval.
+21 December 2026. **Done.** This was the review before the repair. The result is in [PERMISSIONS.md](../PERMISSIONS.md).
+
+Correction: an earlier version of this work said that existing databases need a manual role update. That was wrong. The backend applies the default permissions of system roles each time it starts.
 
 ## Finding
 

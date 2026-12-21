@@ -46,7 +46,44 @@ while `WHATSAPP_LIVE_ENABLED=false` (inbound messages are processed; replies sta
 Switch to `true` only after the checks in `docs/SECURITY.md`, with approved templates for any
 message sent outside the 24-hour customer-service window and a working opt-out process.
 
-## 3. Not yet usable (adapters not built)
+## 3. SMS gateway
 
-SMS provider, SMTP, Issabel/Asterisk SIP, EHR API. When these are implemented their settings will
-follow the same rule: configuration in the UI, secrets by environment-variable name.
+The adapter exists and sends one HTTP request for each message. Obtain from the provider: the sending address, a token, and an approved sender name.
+
+```
+SMS_API_URL=<address of the provider>
+SMS_API_TOKEN=<token>
+SMS_FIELD_TO=to          # name of the phone number field in the provider's documentation
+SMS_FIELD_TEXT=text      # name of the text field
+SMS_SENDER_ID=<approved name>
+```
+
+**These values switch real sending on as soon as `APP_MODE` is not `demo`.** Test with your own number first.
+
+## 4. Email (SMTP)
+
+```
+SMTP_HOST=
+SMTP_PORT=587            # STARTTLS
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+```
+
+The adapter can send, but nothing in the application uses it yet. Newsletters also need an email address field in the patient record, consent for email, and an unsubscribe link.
+
+## 5. Issabel / Asterisk telephone system
+
+Not built. Needed before work can start: the Issabel and Asterisk version, a test extension, how calls may be connected (ARI, AMI or a SIP trunk), network access from the server, and the rules for recording calls. See [VOICE.md](VOICE.md).
+
+## 6. Website chat
+
+Works now. Add the address of the website to `CORS_ORIGINS`, then copy the code from the Web Chat page.
+
+## 7. Patient records (EHR)
+
+Not built. Needed: the supplier's technical documents, a test system without real patients, and written permission to connect.
+
+## Check the state
+
+Administration → Integrations shows which settings are present. It never shows a value. "Ready" means that the settings are present, not that a real message was delivered.

@@ -26,7 +26,8 @@ provider is a deterministic mock and WhatsApp messages are simulated.
 cd backend
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+alembic upgrade head                                   # after every update; keeps the data
+uvicorn app.main:app --reload --port 8000              # start only one backend for each database
 
 # Terminal 2 — frontend (Node 20+)
 cd frontend
@@ -56,6 +57,8 @@ npm run dev
 cd backend && pytest
 ```
 
+Browser tests are in `frontend/e2e`. Run them on a test copy only, never on the real database. See `docs/redesign/IMPLEMENTATION_TRACKER.md`.
+
 `tests/test_core.py` and `tests/test_core_v2.py` (107 tests: orchestrator, guardrails, RAG, WhatsApp,
 OTP, rescheduling, reminders, TOTP, reports, backups, voice formatting) need no database.
 `tests/test_api.py` (20 integration tests) runs against a temporary SQLite database. See the status file for which of these were executed before delivery.
@@ -73,7 +76,7 @@ OTP, rescheduling, reminders, TOTP, reports, backups, voice formatting) need no 
 | `frontend/src/` | React + TypeScript + Tailwind dashboard |
 | `backend/app/worker.py`, `backend/scripts/` | Standalone automation worker; backup restore script |
 | `frontend/public/widget.js` | Embeddable website chat widget |
-| `docs/` | Architecture (Mermaid), security & threat model, credentials, operations guide, voice notes, ADRs |
+| `docs/` | Permission matrix, quality and reply targets, architecture (Mermaid), security & threat model, credentials, operations guide, voice notes, ADRs |
 | `deploy/` | Nginx reverse-proxy example |
 
 ## Going beyond demo mode
