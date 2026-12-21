@@ -594,13 +594,16 @@ def update_event(event_id: str, body: EventUpdate,
     if e.status == "cancelled":
         raise HTTPException(409, "Cancelled events cannot be modified")
     updates = body.model_dump(exclude_none=True)
+    for key in ("start_date", "end_date"):  # the columns hold a date without a time
+        if key in updates:
+            updates[key] = updates[key].date()
     sd = updates.get("start_date", e.start_date)
     ed = updates.get("end_date", e.end_date)
     if sd and ed and ed < sd:
         raise HTTPException(422, "End date must be after start date")
     for field, val in updates.items():
         setattr(e, field, val)
-    audit(db, user, "outreach.update", "outreach_event", e.id, updates)
+    audit(db, user, "outreach.update", "outreach_event", e.id, body.model_dump(exclude_none=True, mode="json"))
     db.commit()
     db.refresh(e)
     return event_out(e)
