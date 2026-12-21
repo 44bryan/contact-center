@@ -2,6 +2,29 @@
 
 Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
 
+## Phase 2: communication and marketing (partly done)
+
+| Item | Status |
+|---|---|
+| Campaign, newsletter and broadcast sending by the background worker | **Tested**, **Simulated** |
+| Only opted-in people; consent checked again when sending; audience by language | **Tested** |
+| Email address and consent on the patient record; unsubscribe link with confirmation page | **Tested** |
+| Retry with back-off, cancel while sending, one message per person | **Tested** (retry button not exercised in a browser) |
+| Delivery numbers per item (simulated, sent, failed, skipped) | **Tested** |
+| Real email, SMS or WhatsApp delivery | **Blocked** (credentials); off unless `OUTBOUND_BULK_ENABLED=true` |
+| HTML email, open and click tracking, delivery receipts, bounce handling | Not Started |
+| Mailbox, composer, email templates and signatures | Not Started |
+| Segmentation beyond language and tag; second-person approval rule | Not Started (approval rule needs a hospital decision) |
+| Communication analytics page | Not Started |
+
+Database: migration `0004_outbound` (two columns on `contacts`, new `deliveries` table). **Run `alembic upgrade head`
+before restarting an existing installation**; start-up alone does not add columns.
+Access change: marketing items need `campaigns.view`/`campaigns.manage` or `settings.manage` (was also `dashboard.view`);
+recipient names need `contacts.view` or `settings.manage`.
+
+Checks: backend 178 passed; build passed; 228 page views without errors; 30 of 31 flows, the remaining `campaigns` flow
+passed after adding the now-required message; `e2e/outbound.mjs` and role checks passed.
+
 ## Phase 1: security and stabilisation
 
 | Item | Status |
@@ -35,7 +58,7 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 
 ## Next, in order (none needs outside credentials)
 
-1. Send worker for campaigns and newsletters, simulated, with opt-out enforced (§21).
+1. Email composer, templates and signatures.
 2. Routing and escalation settings (§19).
 3. Waiting list and no-show tracking (§13 of the prompt, Module 7).
 4. Mock EHR connector with retries and circuit breaker (§14).

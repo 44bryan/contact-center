@@ -70,7 +70,8 @@ def test_stored_secret_is_not_readable_and_password_reset_ends_sessions(client, 
 
 
 PUBLIC = {"/api/v1/auth/login", "/api/v1/health/live", "/api/v1/health/ready", "/api/v1/public/webchat/session",
-          "/api/v1/public/webchat/message", "/api/v1/public/webchat/messages", "/webhooks/whatsapp", "/"}
+          "/api/v1/public/webchat/message", "/api/v1/public/webchat/messages", "/webhooks/whatsapp", "/",
+          "/api/v1/public/unsubscribe"}
 
 
 def test_no_endpoint_becomes_public_by_accident(client):  # noqa: F811

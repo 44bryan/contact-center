@@ -71,7 +71,7 @@ const flows = {
     const card = p.locator('main section, main article').filter({ hasText: uid }).last(); await card.getByRole('button', { name: 'Register a patient' }).click(); d = dlg(p); await pick(p, d.getByRole('combobox').first(), 'Demo'); await btn(d, 'Register').click(); await T(p, 'Patient registered'); return 'create event, register through the picker';
   },
   async campaigns(p) {
-    await go(p, '/campaigns'); await btn(p, 'New campaign').click(); const d = dlg(p); await lab(d, 'Campaign name').fill(`Campaign ${uid}`); await d.getByRole('button').last().click(); await T(p, 'Campaign created'); await p.waitForTimeout(400);
+    await go(p, '/campaigns'); await btn(p, 'New campaign').click(); const d = dlg(p); await lab(d, 'Campaign name').fill(`Campaign ${uid}`); await lab(d, 'Message (English)').fill('Clinic news.'); await d.getByRole('button').last().click(); await T(p, 'Campaign created'); await p.waitForTimeout(400);
     await btn(p, 'Submit for approval').click(); await yes(p); await btn(p, 'Approve').click(); await p.waitForTimeout(300); if (await p.locator('dialog[open]').count()) await dlg(p).getByRole('button').last().click(); await p.waitForTimeout(700); await btn(p, 'Schedule').click(); await lab(dlg(p), 'Date and time').fill(day(5) + 'T10:00'); await btn(dlg(p), 'Schedule').click(); await p.waitForTimeout(800); ok(/Scheduled/.test(await p.locator('tbody tr').filter({ hasText: uid }).innerText()), 'not scheduled'); return 'create, submit, approve, schedule';
   },
   async newsletters(p) {

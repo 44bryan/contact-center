@@ -89,8 +89,9 @@ _stop = threading.Event()
 
 def run_all(db: Session) -> None:
     """Every periodic job. One failure does not stop the others."""
+    from app.services.outbound import run_outbound
     from app.services.sla import run_sla
-    for name, job in (("automation", run_automation), ("reply targets", run_sla)):
+    for name, job in (("automation", run_automation), ("reply targets", run_sla), ("bulk messages", run_outbound)):
         try:
             result = job(db)
             if any(v for k, v in result.items() if k != "enabled"):

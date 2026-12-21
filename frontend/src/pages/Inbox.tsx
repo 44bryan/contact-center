@@ -2,6 +2,7 @@ import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, use
 import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Subscription } from "../components/outbound";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { ask, Badge, Button, channelLabel, CHANNELS, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
@@ -279,6 +280,7 @@ function Record({ id, back }: { id: string; back: () => void }) {
       <Panel q={q} n={5}>{c && <div className="stack g16">
         <div className="row wrap"><span className="only-m"><Button sm icon={ChevronLeft} onClick={back}>Back</Button></span><span className="avatar lg" aria-hidden="true">{patientName(c).slice(0, 1)}</span><div className="grow"><h2 style={{ fontSize: 20 }}>{patientName(c)}</h2><p className="sec num">{c.phone}</p></div>{c.is_synthetic && <Badge>Demo patient</Badge>}{last && can("conversations.view") && <Button icon={MessageCircle} onClick={() => open(last.id)}>Open conversation</Button>}</div>
         <div className="grid c2"><KV rows={[["Language", t(LANG[c.preferred_language] ?? "Not known")], ["Identity", c.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], ["Consent", <Consent value={c.consent_status} />]]} /><KV rows={[["Added", date(utc(c.created_at))], ["Hospital number", c.patient_ref || "–"], ["Tags", c.tags.length ? <span className="row wrap g4">{c.tags.map((x: string) => <span key={x} className="chip">{x}</span>)}</span> : t("None")]]} /></div>
+        <Subscription id={c.id} />
       </div>}</Panel>
       {c && <><Kpis small items={[{ label: "Conversations", value: most(c.stats.conversations, 20) }, { label: "Appointments", value: most(c.stats.appointments, 10) }, { label: "Tickets", value: most(c.stats.tickets, 10) }]} />
         <Panel title="Everything so far" sub="Conversations, appointments and tickets, newest first." empty={!c.timeline.length && { icon: History, title: "Nothing yet", text: "Activity for this patient appears here." }}><Timeline items={c.timeline} /></Panel></>}

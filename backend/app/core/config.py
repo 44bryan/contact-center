@@ -46,6 +46,8 @@ class Settings(BaseModel):
     smtp_from: str = ""
     sms_api_url: str = ""
     sms_api_token: str = ""
+    outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
+    public_base_url: str = "http://localhost:8000"  # address patients reach, used in unsubscribe links
     sms_field_to: str = "to"
     sms_field_text: str = "text"
     sms_sender_id: str = ""
@@ -81,6 +83,8 @@ def get_settings() -> Settings:
         smtp_host=os.getenv("SMTP_HOST", ""), smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", ""), smtp_password=os.getenv("SMTP_PASSWORD", ""),
         smtp_from=os.getenv("SMTP_FROM", ""),
+        outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
+        public_base_url=os.getenv("PUBLIC_BASE_URL", "http://localhost:8000"),
         sms_api_url=os.getenv("SMS_API_URL", ""), sms_api_token=os.getenv("SMS_API_TOKEN", ""),
         sms_field_to=os.getenv("SMS_FIELD_TO", "to"), sms_field_text=os.getenv("SMS_FIELD_TEXT", "text"),
         sms_sender_id=os.getenv("SMS_SENDER_ID", ""),

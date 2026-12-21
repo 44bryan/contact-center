@@ -1,5 +1,38 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Contact subscription|Abonnement du patient
+Contact unsubscribe|Désabonnement du patient
+No number or address|Ni numéro ni adresse
+Refused messages|A refusé les messages
+Waiting to be sent|En attente d’envoi
+Being sent|Envoi en cours
+Skipped|Ignoré
+Everyone who agreed|Tous ceux qui ont accepté
+English speakers|Patients anglophones
+French speakers|Patients francophones
+Queued to be tried again|Remis en file d’attente
+Sending is simulated. Nothing leaves this computer.|L’envoi est simulé. Rien ne quitte cet ordinateur.
+Would receive it now|Le recevraient maintenant
+Try the failed ones again|Réessayer les échecs
+Saved|Enregistré
+Messages the patient agreed to|Messages acceptés par le patient
+Email address|Adresse e-mail
+News by email|Actualités par e-mail
+WhatsApp and SMS|WhatsApp et SMS
+Change|Modifier
+After changing the address, record the patient's agreement again.|Après avoir changé l’adresse, enregistrez de nouveau l’accord du patient.
+Sending is simulated unless the server has been set up for real delivery.|L’envoi est simulé tant que le serveur n’est pas configuré pour l’envoi réel.
+Only patients who agreed to messages are written to. WhatsApp campaigns reach nobody in live use: use a broadcast with an approved template.|Seuls les patients qui ont accepté les messages sont contactés. En service réel, les campagnes WhatsApp n’atteignent personne : utilisez une diffusion avec un modèle approuvé.
+Write the message before submitting it.|Rédigez le message avant de le soumettre.
+Message (English)|Message (anglais)
+Message (French)|Message (français)
+Sent to patients who prefer French.|Envoyé aux patients qui préfèrent le français.
+Send to|Envoyer à
+Cancel this newsletter?|Annuler cette lettre d’information ?
+A cancelled newsletter cannot be started again.|Une lettre annulée ne peut pas être relancée.
+Cancel newsletter|Annuler la lettre
+Newsletter cancelled|Lettre d’information annulée
+Only patients who agreed to news by email receive it. Only the plain text is sent; opens and clicks are not tracked.|Seuls les patients qui ont accepté les actualités par e-mail la reçoivent. Seul le texte brut est envoyé ; les ouvertures et les clics ne sont pas suivis.
 Handover|Passation
 Nobody|Personne
 Conversation updated|Conversation mise à jour

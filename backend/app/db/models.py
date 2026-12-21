@@ -78,6 +78,8 @@ class Contact(Base):
     preferred_language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     consent_status: Mapped[str] = mapped_column(String(20), default="unknown")  # unknown|opted_in|opted_out
     patient_ref: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    email_consent: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown")  # unknown|opted_in|opted_out
     tags: Mapped[list] = mapped_column(JSON, default=list)
     identity_verified_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -794,3 +796,22 @@ class WorkflowRun(Base):
 
 
 Index("ix_messages_conv_created", Message.conversation_id, Message.created_at)
+
+
+class Delivery(Base):
+    """One bulk message to one person. See services/outbound.py."""
+    __tablename__ = "deliveries"
+    __table_args__ = (UniqueConstraint("kind", "target_id", "contact_id", name="uq_delivery"),)
+    id: Mapped[str] = pk()
+    kind: Mapped[str] = mapped_column(String(12))  # campaign|newsletter|broadcast
+    target_id: Mapped[str] = mapped_column(String(32), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(12))
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)  # pending|sending|simulated|sent|failed|skipped
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    error: Mapped[str] = mapped_column(String(300), default="")
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+    contact: Mapped["Contact"] = relationship()
