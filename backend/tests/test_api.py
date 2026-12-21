@@ -56,6 +56,9 @@ def make_user(client, admin, role_name, email):
     role_id = next(r["id"] for r in roles if r["name"] == role_name)
     r = client.post(f"{API}/users", headers=admin, json={"email": email, "full_name": role_name, "password": "Agent-Pass-2026", "role_id": role_id})
     assert r.status_code == 200, r.text
+    from app.api.routes.auth_users import _login_limiter
+
+    _login_limiter._events.clear()  # the tests sign in far more often than one address may
     token = client.post(f"{API}/auth/login", json={"email": email, "password": "Agent-Pass-2026"}).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 

@@ -26,6 +26,7 @@ SETTING_DEFAULTS: dict = {
     "automation": {"reminders_enabled": True, "reminder_offsets_hours": [24, 2], "survey_enabled": True,
                    "ticket_notifications_enabled": True, "whatsapp_reminder_template": ""},
     "webchat_enabled": True,
+    "routing": {"auto_assign": False, "max_open_per_agent": 8},
     "monthly_budget_usd": 0,            # 0 = no budget set
     "budget_alert_percent": 80,
 }

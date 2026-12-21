@@ -29,6 +29,8 @@ export function CommandCentre() {
   const userQ = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200"), enabled: people, refetchInterval: 30000 });
   const tickQ = useQuery({ queryKey: ["tickets"], queryFn: () => api("/tickets?limit=200"), enabled: tickets, refetchInterval: 30000 });
   const deps = useDepartments(tickets);
+  const lead = can("sla.supervise");
+  const teamQ = useQuery({ queryKey: ["waiting", "workload"], queryFn: () => api("/supervision/workload"), enabled: lead, refetchInterval: LIVE });
 
   const all: any[] = openQ.data?.items ?? [], escalations: any[] = escQ.data?.items ?? [];
   const since: Record<string, string> = {}; for (const e of escalations) since[e.conversation_id] = e.created_at; // newest first, so the oldest stays
@@ -82,6 +84,13 @@ export function CommandCentre() {
         <Panel title="Who is handling open conversations" q={openQ} empty={!!openQ.data && !all.length && { icon: CircleCheck, title: "No open conversations", text: "Open conversations appear here." }}><Donut centre="open#count" label="Who is handling open conversations" rows={[{ label: "AI assistant", v: withAi.length, color: "var(--c-ai)" }, { label: "With staff", v: withStaff.length, color: "var(--c-staff)" }, { label: "Waiting for staff", v: all.length - withAi.length - withStaff.length, color: "var(--c-wait)" }]} /></Panel>
         <Panel title="Open conversations by channel" q={openQ} empty={!!openQ.data && !all.length && { icon: CircleCheck, title: "No open conversations", text: "Open conversations appear here." }}><Bars width={84} label="Open conversations by channel" rows={Object.entries(byChannel).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: channelLabel(k), v, color: `var(--ch-${k}, var(--h5))` }))} /></Panel>
       </div>}
+      {lead && <Panel title="Team workload" sub={teamQ.data ? t(teamQ.data.routing?.auto_assign ? "Automatic assignment is on." : "Automatic assignment is off: staff pick from the queue.") : undefined} flush q={teamQ}>
+        <Table<any> caption="Team workload" size={10} rows={teamQ.data?.items ?? []} rowKey={(u) => u.id} cols={[
+          { h: "Staff member", c: "main", v: (u) => u.full_name, s: (u) => u.full_name },
+          { h: "Availability", v: (u) => t(AVAIL.find((a) => a[0] === u.availability)?.[1] ?? "Offline"), s: (u) => u.availability },
+          { h: "Open conversations", c: "n", v: (u) => num(u.open), s: (u) => u.open },
+        ]} />
+      </Panel>}
       {(people || tickets || links) && <div className="grid c3 eq">
         {people && <Panel title="Staff availability" sub="Active accounts, as each person set it." q={userQ}><Bars width={96} label="Staff availability" rows={AVAIL.map(([k, label, color]) => ({ label, color, v: avail[k] ?? 0 }))} /></Panel>}
         {tickets && <Panel title="Open tickets by department" q={tickQ} empty={!!tickQ.data && !openTickets.length && { icon: CircleCheck, title: "No open tickets", text: "Complaints and enquiries appear here." }}><Bars rows={deptRows} label="Open tickets by department" /></Panel>}

@@ -225,7 +225,7 @@ def cost_summary(days: int = Query(30, ge=1, le=366), _: User = Depends(require(
 
 
 # ---------------------------------------------------------------- settings / audit
-EDITABLE_SETTINGS = {"confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
+EDITABLE_SETTINGS = {"routing", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
                      "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent"}
 
 
@@ -275,6 +275,11 @@ def update_setting(key: str, body: SettingIn, user: User = Depends(require("sett
     elif key in ("monthly_budget_usd", "budget_alert_percent"):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or (key == "budget_alert_percent" and v > 100):
             raise HTTPException(422, f"{key} must be a non-negative number")
+    elif key == "routing":
+        limit = v.get("max_open_per_agent") if isinstance(v, dict) else None
+        if not isinstance(v, dict) or set(v) != {"auto_assign", "max_open_per_agent"} or not isinstance(v["auto_assign"], bool) \
+                or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise HTTPException(422, "routing needs auto_assign (true or false) and max_open_per_agent (1 to 100)")
     elif key == "emergency_patterns":
         import re
         if not isinstance(v, list) or len(v) > 100 or not all(isinstance(x, str) and len(x) <= 200 for x in v):

@@ -15,8 +15,9 @@ from app.api.routes.conversations import _lock_thread, conv_out
 from app.core.security import has_permission
 from app.db.models import Conversation, Department, Escalation, Message, User
 from app.db.session import get_db
-from app.services.common import audit, get_setting, hub, notify
+from app.services.common import audit, get_setting, hub, notify, staff_with
 from app.services.hospital import load_retriever
+from app.services.routing import open_load
 
 router = APIRouter()
 
@@ -114,3 +115,16 @@ def assist(conv_id: str, _: User = Depends(require("conversations.reply")), db: 
                         "ai_replies": counts.get("ai", 0), "staff_replies": counts.get("agent", 0),
                         "reasons": list(dict.fromkeys(reasons)), "recent": [m[:300] for m in reversed(recent)]},
             "suggestions": suggestions[:3]}
+
+
+@router.get("/supervision/workload")
+def workload(_: User = Depends(require("sla.supervise")), db: Session = Depends(get_db)):
+    """Open conversations per staff member, and what is still waiting for an owner. No patient details."""
+    load = open_load(db)
+    able = set(staff_with(db, "conversations.reply")) | set(load)
+    people = [{"id": u.id, "full_name": u.full_name, "availability": u.availability, "open": load.get(u.id, 0)}
+              for u in db.scalars(select(User).where(User.id.in_(able), User.is_active.is_(True)).order_by(User.full_name))]
+    waiting = db.scalar(select(func.count()).select_from(Conversation).where(
+        Conversation.assigned_user_id.is_(None), Conversation.status.in_(("awaiting_human", "escalated")),
+        Conversation.is_test.is_(False)))
+    return {"items": people, "unassigned_waiting": waiting, "routing": get_setting(db, "routing")}

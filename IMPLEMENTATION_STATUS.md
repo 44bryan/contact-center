@@ -2,6 +2,20 @@
 
 Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
 
+## Phase 3: conversation management (partly done)
+
+| Item | Status |
+|---|---|
+| Automatic assignment (available, least busy, department, per-agent limit); queue picked up by the worker | **Tested**; off by default |
+| Routing settings screen; supervisor team workload panel | **Tested** |
+| Fixed: a patient writing "agent" (as the greeting instructs) was not passed to staff | **Tested** (English and French) |
+| Assignment, priority, summaries, suggested replies, internal notes, SLA targets, quality reviews | Implemented earlier |
+| Skill-based routing, reassignment when an agent goes offline, out-of-hours rules | Not Started |
+| Patient follow-up tasks | Not Started |
+
+Checks: backend 191 passed; 31 of 31 browser flows; 228 page views without errors; role checks and
+`e2e/routing.mjs` passed.
+
 ## Phase 2: communication and marketing (partly done)
 
 | Item | Status |
@@ -59,7 +73,7 @@ Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `l
 ## Next, in order (none needs outside credentials)
 
 1. Email composer, templates and signatures.
-2. Routing and escalation settings (§19).
+2. Skill-based routing and out-of-hours rules (§19).
 3. Waiting list and no-show tracking (§13 of the prompt, Module 7).
 4. Mock EHR connector with retries and circuit breaker (§14).
 

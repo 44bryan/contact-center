@@ -27,6 +27,7 @@ from app.core.security import utcnow
 from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
+from app.services.routing import auto_assign
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
 from app.services.hospital import DbHospitalBackend, DbIdentity, load_retriever
 
@@ -112,8 +113,11 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
         db.add(Escalation(conversation_id=conv.id, reason=reason, priority=priority))
         if conv.is_test:
             return
+        chosen = auto_assign(db, conv)
         # The owner, or everyone who can answer. A new conversation has no owner yet, so staff would not be told otherwise.
-        for uid in [conv.assigned_user_id] if conv.assigned_user_id else staff_with(db, "conversations.reply", conv.department_id):
+        # An urgent case that routing just handed to one person is still announced to everyone.
+        everyone = not conv.assigned_user_id or (chosen is not None and priority in ("high", "urgent"))
+        for uid in staff_with(db, "conversations.reply", conv.department_id) if everyone else [conv.assigned_user_id]:
             notify(db, uid, "escalation", "A patient needs urgent help" if priority in ("high", "urgent") else "A patient needs staff",
                    conv.contact.display_name or conv.contact.phone or "",
                    link=f"/inbox?id={conv.id}", entity_type="conversation", entity_id=conv.id)

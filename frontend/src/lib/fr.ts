@@ -1,5 +1,16 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Routing|Acheminement
+Who receives a conversation that needs a person.|Qui reçoit une conversation qui demande une personne.
+Assign automatically|Attribuer automatiquement
+To the available agent with the fewest open conversations. Urgent cases still alert everyone.|À l’agent disponible qui a le moins de conversations ouvertes. Les urgences alertent toujours tout le monde.
+No, staff pick from the queue|Non, le personnel choisit dans la file
+Most open conversations per agent|Maximum de conversations ouvertes par agent
+Team workload|Charge de l’équipe
+Automatic assignment is on.|L’attribution automatique est activée.
+Automatic assignment is off: staff pick from the queue.|L’attribution automatique est désactivée : le personnel choisit dans la file.
+Availability|Disponibilité
+Open conversations|Conversations ouvertes
 Contact subscription|Abonnement du patient
 Contact unsubscribe|Désabonnement du patient
 No number or address|Ni numéro ni adresse

@@ -43,7 +43,10 @@ def detect_language(text: str, default: str = "en") -> str:
 _RULES: list[tuple[str, re.Pattern[str]]] = [
     ("human", re.compile(
         r"(speak|talk|parler|discuter|chat).{0,25}(human|agent|person|someone|operator|humain|conseiller|quelqu'?un|personne|staff)"
-        r"|\b(human agent|real person|operateur|operator|un humain|a human)\b")),
+        r"|\b(human agent|real person|operateur|operator|un humain|a human)\b"
+        # The single word the greeting tells patients to write, alone or with please.
+        r"|^\W*(an? |un )?(agent|human|humain|conseiller)( please| svp| s'?il vous plait)?\W*$"
+        r"|\b(want|need|veux|voudrais|besoin d)\b.{0,15}\b(an agent|un agent|un conseiller)\b")),
     ("complaint", re.compile(
         r"\b(complain\w*|plainte\w*|reclamation\w*|me plaindre|unhappy|dissatisfied|mecontent\w*|insatisfait\w*|rude|impoli\w*)\b")),
     ("appointment_reschedule", re.compile(
