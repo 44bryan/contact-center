@@ -3,7 +3,8 @@
   draft -> submitted -> reviewed -> approved. A reviewer can return an evaluation to draft.
 
 Nobody can score, change, review or approve an evaluation about themselves, and the person who wrote an evaluation
-cannot review or approve it. `qa.manage` (an older permission) allows everything except approval.
+cannot review or approve it. Only the writer changes the scores: a manager who disagrees returns the evaluation, so
+nobody can rewrite an evaluation and then approve it under the name of another person. `qa.manage` (an older permission) allows everything except approval.
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import Page, get_or_404, require
@@ -31,9 +32,9 @@ def _can(user: User, *perms: str) -> bool:
 
 
 def _visible(user: User, stmt):
-    """People with only `qa.view_own` see finished evaluations about themselves."""
+    """Everyone sees an evaluation about themselves only when it is final. `qa.view_own` alone shows nothing else."""
     if _can(user, "qa.view", "qa.manage"):
-        return stmt
+        return stmt.where(or_(QAScorecard.agent_id != user.id, QAScorecard.status == "approved"))
     return stmt.where(QAScorecard.agent_id == user.id, QAScorecard.status == "approved")
 
 
@@ -88,7 +89,7 @@ def _second_person(s: QAScorecard, user: User) -> None:
 def _author_or_manager(s: QAScorecard, user: User) -> None:
     _not_self(s, user)
     if s.reviewer_id != user.id and not _can(user, "qa.approve"):
-        raise HTTPException(403, "Only the person who wrote this evaluation, or a manager, can change it")
+        raise HTTPException(403, "Only the person who wrote this evaluation, or a manager, can delete it")
 
 
 def _status(s: QAScorecard, *allowed: str) -> None:
@@ -182,7 +183,9 @@ class ScorecardEdit(BaseModel):
 def update_scorecard(scorecard_id: str, body: ScorecardEdit, user: User = Depends(require("qa.edit", "qa.manage")),
                      db: Session = Depends(get_db)):
     s = _load(db, user, scorecard_id)
-    _author_or_manager(s, user)
+    _not_self(s, user)
+    if s.reviewer_id != user.id:
+        raise HTTPException(403, "Only the person who wrote this evaluation can change it. Return it to the writer instead")
     _status(s, "draft", "submitted")
     before = s.overall_score
     s.scores = _scores(body.scores, s.status == "submitted")

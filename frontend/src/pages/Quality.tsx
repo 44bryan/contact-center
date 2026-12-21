@@ -42,7 +42,7 @@ function Detail({ x, patient, onGone }: { x: any; patient?: boolean; onGone: () 
   const { t, can, user } = useApp(); const qc = useQueryClient(); const staff = useStaff(); const open = useOpenConversation(); const [form, setForm] = useState<"edit" | "return" | null>(null);
   const me = user!.id, about = x.agent_id === me, mine = x.reviewer_id === me, early = x.status === "draft" || x.status === "submitted", owner = !about && (mine || can("qa.approve")), second = !about && !mine;
   const may = {
-    edit: early && owner && can("qa.edit", "qa.manage"), submit: x.status === "draft" && mine && !about && can("qa.submit", "qa.manage"), review: x.status === "submitted" && second && can("qa.review", "qa.manage"),
+    edit: early && mine && !about && can("qa.edit", "qa.manage"), submit: x.status === "draft" && mine && !about && can("qa.submit", "qa.manage"), review: x.status === "submitted" && second && can("qa.review", "qa.manage"),
     back: /submitted|reviewed/.test(x.status) && second && can("qa.review", "qa.manage"), approve: x.status === "reviewed" && second && can("qa.approve"), del: early && owner && can("qa.delete", "qa.manage"),
   };
   const act = useMutation({

@@ -1,13 +1,13 @@
 # Permission matrix
 
 Written from `backend/app/core/security.py`. The server checks every permission. The screens hide what a role cannot do, but that is only for comfort.
-System roles are updated from the code each time the backend starts, so an existing database needs no manual change. Roles that the hospital created itself are not changed.
+System roles are updated from the code each time the backend starts, so an existing database needs no manual change. Roles that the hospital created itself are not changed: give them `qa.view` if they must read evaluations.
 
 ## New permissions
 
 | Permission | Super | IT | AI admin | Manager | Supervisor | Agent | KB manager | KB approver | Appointments | Department | Quality | Finance | Auditor | Executive |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `qa.view_own` | yes |  |  |  |  | yes |  |  |  |  |  |  |  |  |
+| `qa.view_own` | yes |  |  | yes | yes | yes |  |  |  |  | yes |  |  |  |
 | `qa.create` | yes |  |  | yes | yes |  |  |  |  |  | yes |  |  |  |
 | `qa.edit` | yes |  |  | yes | yes |  |  |  |  |  | yes |  |  |  |
 | `qa.submit` | yes |  |  | yes | yes |  |  |  |  |  | yes |  |  |  |
@@ -24,10 +24,11 @@ Existing permissions that a role gained: AI Administrator: `qa.view`; Contact Ce
 
 | Action | Who | Extra rule on the server |
 |---|---|---|
-| View all | Quality, Supervisor, Manager, Auditor, IT, AI admin, Super | |
-| View own | Agent | Only after approval, only about themselves |
+| View all | Quality, Supervisor, Manager, Auditor, IT, AI admin, Super | An unfinished evaluation about yourself stays hidden |
+| View own | Agent, Supervisor, Manager, Quality | Only after approval, only about themselves |
 | Create, submit | Quality, Supervisor, Manager, Super | Never about yourself. Every area must be scored to submit |
-| Edit, delete | Create roles | Only the writer or a manager, only before review, never about yourself. A supervisor cannot delete |
+| Edit | Create roles | Only the writer, only before review |
+| Delete | Quality, Manager, Super | Only the writer or a manager, only before review, never about yourself |
 | Review, return | Quality, Supervisor, Manager, Super | Never your own work, never about yourself |
 | Approve | Manager, Super | Same, and only after review |
 | Export | Quality, Supervisor, Manager, Super | The download is recorded |

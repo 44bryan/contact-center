@@ -82,6 +82,7 @@ def create_sla_policy(body: SLAPolicyIn, user: User = Depends(require("settings.
 def update_sla_policy(policy_id: str, body: SLAPolicyIn, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
     p = get_or_404(db, SLAPolicy, policy_id)
     audit(db, user, "sla.policy_update", "sla_policy", p.id, _fill(db, p, body))
+    sla.alerts_from(db, p.id)
     db.commit()
     return sla_policy_out(p)
 
@@ -102,10 +103,10 @@ def sla_status(conversation_id: str, _: User = Depends(require("conversations.vi
     if e is None:
         raise HTTPException(404, "No matching SLA policy found for this conversation")
     f, r = e["first_response"], e["resolution"]
-    return {**sla.sla_out(e), "first_response_target_min": f["target_min"], "resolution_target_min": e["policy"].resolution_minutes,
-            "first_response_elapsed_min": f["elapsed_min"], "resolution_elapsed_min": r["elapsed_min"] if r else None,
-            "first_response_status": f["state"], "resolution_status": r["state"] if r else "not_applicable",
-            "first_response_at": f["done_at"].isoformat() if f["done_at"] else None,
+    return {**sla.sla_out(e), "first_response_target_min": e["policy"].first_response_minutes, "resolution_target_min": e["policy"].resolution_minutes,
+            "first_response_elapsed_min": f["elapsed_min"] if f else None, "resolution_elapsed_min": r["elapsed_min"] if r else None,
+            "first_response_status": f["state"] if f else "not_applicable", "resolution_status": r["state"] if r else "not_applicable",
+            "first_response_at": f["done_at"].isoformat() if f and f["done_at"] else None,
             "is_resolved": conv.status in ("resolved", "closed")}
 
 

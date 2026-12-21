@@ -10,10 +10,11 @@ import pytest
 from tests.test_api import API, admin, client, fresh_login_limit, make_user, say  # noqa: F401 - shared fixtures
 
 from app.core.security import DEFAULT_ROLES, utcnow
-from app.db.models import AuditLog, AutomationRun, Conversation, Escalation, Message, Notification, SLAPolicy, User
+from app.db.models import AppSetting, AuditLog, AutomationRun, Conversation, Escalation, Message, Notification, SLAPolicy, User
 from app.db.session import SessionLocal
 from app.main import app
 from app.services import sla
+from app.services.common import set_setting
 
 FULL = {d: 4 for d in ("professionalism", "accuracy", "communication", "empathy", "timeliness", "privacy", "escalation", "resolution", "language")}
 
@@ -93,8 +94,14 @@ def test_quality_values_are_checked(client, admin, staff):
     assert client.post(url, headers=h, json={"agent_id": staff["Contact Centre Manager"]["id"], "scores": FULL}).status_code == 403
     # a manager cannot touch an evaluation about themselves either
     own = client.post(url, headers=staff["Quality Assurance Officer"]["head"], json={"agent_id": staff["Contact Centre Manager"]["id"], "scores": FULL}).json()["id"]
-    assert client.put(f"{url}/{own}", headers=h, json={"scores": FULL}).status_code == 403
-    assert client.post(f"{url}/{own}/review", headers=h).status_code == 403
+    assert client.put(f"{url}/{own}", headers=h, json={"scores": FULL}).status_code == 404
+    assert client.post(f"{url}/{own}/review", headers=h).status_code == 404 and own not in client.get(url, headers=h).text
+
+
+def test_nobody_rewrites_and_approves_the_work_of_another_person(client, staff):
+    url = f"{API}/qa/scorecards"
+    one = client.post(url, headers=staff["Contact Centre Supervisor"]["head"], json={"agent_id": staff["Contact Centre Agent"]["id"], "scores": FULL}).json()["id"]
+    assert client.put(f"{url}/{one}", headers=staff["Contact Centre Manager"]["head"], json={"scores": {k: 1 for k in FULL}}).status_code == 403
 
 
 def test_read_only_roles_cannot_change_shared_state(client, admin, staff):
@@ -204,6 +211,7 @@ def test_staff_clock_alerts_once_and_reaches_supervisors(client, admin, staff, t
         with SessionLocal() as db:
             for p in db.query(SLAPolicy):
                 p.created_at = utcnow() - timedelta(days=9)
+            set_setting(db, sla.ALERTS_FROM, {"all": (utcnow() - timedelta(days=9)).isoformat()})
             db.commit()
             return sla.run_sla(db)
     assert run() == {"warnings": 0, "breaches": 0}
@@ -227,6 +235,50 @@ def test_staff_clock_alerts_once_and_reaches_supervisors(client, admin, staff, t
     assert s["first_response"]["done"] and not s["resolution"]["done"]
     assert client.post(f"{API}/conversations/{conv}/resolve", headers=agent["head"]).status_code == 200
     assert status(client, admin, conv)["resolution"]["done"]
+
+
+def test_no_clock_when_the_patient_waits_for_nothing(client, admin, staff, targets):
+    agent = staff["Contact Centre Agent"]["head"]
+    # staff open a chat that the assistant already answered, and give it back without writing
+    looked = say(client, admin, "+237000009201", "What are your opening hours?")["conversation_id"]
+    for step in ("takeover", "release"):
+        assert client.post(f"{API}/conversations/{looked}/{step}", headers=agent).status_code == 200
+    stop = say(client, admin, "+237000009202", "STOP")["conversation_id"]
+    with SessionLocal() as db:  # a reminder that we sent, with no message from the patient
+        c = Conversation(contact_id=db.get(Conversation, stop).contact_id, channel="whatsapp", status="open", control="ai")
+        db.add(c)
+        db.flush()
+        db.add(Message(conversation_id=c.id, direction="out", sender_type="system", body="Reminder"))
+        db.commit()
+        reminder = c.id
+    for conv in (looked, stop, reminder):
+        back(conv, 900)
+        s = status(client, admin, conv)
+        assert s["first_response_status"] in ("ok", "not_applicable") and s["resolution_status"] == "not_applicable", (conv, s)
+    # a message that arrives while staff hold the chat does start the clock
+    assert client.post(f"{API}/conversations/{looked}/takeover", headers=agent).status_code == 200
+    say(client, admin, "+237000009201", "Hello, are you there?")
+    s = status(client, admin, looked)
+    assert s["by_staff"] and not s["first_response"]["done"] and s["first_response_elapsed_min"] < 1
+
+
+def test_no_burst_of_alerts_after_an_update_or_a_stricter_target(client, admin, targets):
+    quiet()
+    conv = say(client, admin, "+237000009203", "I want to talk to a person")["conversation_id"]
+    back(conv, 3000)
+    with SessionLocal() as db:
+        for p in db.query(SLAPolicy):
+            p.created_at = utcnow() - timedelta(days=9)
+        db.delete(db.get(AppSetting, sla.ALERTS_FROM))
+        db.commit()
+        assert sla.run_sla(db) == {"warnings": 0, "breaches": 0}  # first run after the update
+        set_setting(db, sla.ALERTS_FROM, {"all": (utcnow() - timedelta(days=9)).isoformat()})
+        db.commit()
+    body = {"name": "Stricter", "first_response_minutes": 1, "business_hours_only": False}
+    for i, pr in zip(targets, ("normal", "high", "urgent")):
+        assert client.put(f"{API}/sla/policies/{i}", headers=admin, json={**body, "priority": pr}).status_code == 200
+    with SessionLocal() as db:
+        assert sla.run_sla(db)["breaches"] == 0
 
 
 def test_reopened_conversation_starts_a_new_clock(client, admin, staff, targets):
@@ -257,7 +309,7 @@ def test_old_deadlines_are_not_reported_when_a_policy_is_new(client, admin, targ
 def test_sla_performance_and_validation(client, admin, staff, targets):
     d = client.get(f"{API}/sla/performance?days=30", headers=admin).json()
     f = d["first_response"]
-    assert d["with_target"] <= d["conversations"] and f["met"] + f["missed"] + f["running"] == d["with_target"]
+    assert f["met"] + f["missed"] + f["running"] <= d["with_target"] <= d["conversations"]
     assert sum(x["conversations"] for x in d["by_channel"]) == d["with_target"]
     executive = client.get(f"{API}/sla/performance", headers=staff["Read-only Executive"]["head"]).json()
     assert executive["late"] == [] and executive["late_now"] == d["late_now"]

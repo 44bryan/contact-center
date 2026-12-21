@@ -4,6 +4,8 @@ What is measured
   * First reply. If the assistant keeps the conversation, the time from the patient's first message to its answer.
     If the conversation is passed to staff, the clock starts at that moment and only a staff reply stops it, so an
     automatic "someone will answer you" message never counts as the reply.
+    A conversation in which the patient is waiting for nothing (a reminder that we sent, an opt-out that was
+    confirmed, a chat that staff only opened) has no clock.
   * Resolution. Runs only while staff hold the conversation. Nobody closes chats that the assistant answered alone,
     so a resolution deadline there would report a late case that does not exist.
 A conversation that was resolved and then reopened by the patient starts a new clock.
@@ -24,7 +26,7 @@ from app.core.config import get_settings
 from app.core.finops import rate
 from app.core.security import utcnow
 from app.db.models import AutomationRun, Conversation, Escalation, Message, SLAPolicy, SurveyResponse
-from app.services.common import audit, hub, notify, staff_with
+from app.services.common import audit, get_setting, hub, notify, set_setting, staff_with
 from app.services.conversation import NOTIFY_ONLY_REASONS, OPEN_STATUSES
 
 WARN_AT = 0.8
@@ -143,18 +145,24 @@ def _evaluate(conv: Conversation, h: dict, p: SLAPolicy, now: datetime) -> dict:
     passed = [at for at in h["passed"] if at >= start]
     taken = [at for at in h["taken"] if at >= start]
     handover = max(passed) if passed else max(taken) if taken else None
-    if handover:
-        begin = handover
-        replies = [at for at in h["agent"] if at >= handover] + [at for at in h["ai"] if at > handover + HANDOFF_GRACE]
-    else:
-        begin = start
-        replies = [at for at in h["agent"] + h["ai"] if at >= start]
+    begin, by_staff = min((at for at in h["in"] if at >= start), default=None), False
+    if passed:
+        begin, by_staff = handover, True
+    elif taken:  # staff opened the chat themselves: a clock runs only if a message had no answer yet
+        answered = max((at for at in h["ai"] + h["system"] if start <= at <= handover), default=None)
+        waiting = min((at for at in h["in"] if at >= start and (answered is None or at > answered)), default=None)
+        if waiting:
+            begin, by_staff = max(waiting, handover), True
+    if by_staff:
+        replies = [at for at in h["agent"] if at >= begin] + [at for at in h["ai"] if at > begin + HANDOFF_GRACE]
+    else:  # "system" is the confirmation of STOP and START
+        replies = [at for at in h["agent"] + h["ai"] + h["system"] if begin and at >= begin]
     first = min((at for at in replies if ended is None or at <= ended), default=None)
     resolution = None
     if handover and (ended or conv.control == "human"):
         resolution = _clock(min(passed + taken), ended, p.resolution_minutes, p, now)
-    return {"policy": p, "by_staff": handover is not None,
-            "first_response": _clock(begin, first or ended, p.first_response_minutes, p, now), "resolution": resolution}
+    return {"policy": p, "by_staff": by_staff, "resolution": resolution,
+            "first_response": _clock(begin, first or ended, p.first_response_minutes, p, now) if begin else None}
 
 
 def evaluate_many(db: Session, convs: list[Conversation], now: datetime | None = None,
@@ -179,29 +187,47 @@ def sla_out(e: dict | None) -> dict | None:
 
 
 # ---------------------------------------------------------------- alerts
+ALERTS_FROM = "sla_alerts_from"
 PARTS = ("first_response", "resolution")
 ALERTS = {("first_response", "warning"): "A reply is due soon", ("first_response", "breached"): "A reply is late",
           ("resolution", "warning"): "A conversation must be resolved soon",
           ("resolution", "breached"): "A conversation is past its resolution target"}
 
 
+def alerts_from(db: Session, policy_id: str | None = None, now: datetime | None = None) -> dict[str, datetime]:
+    """When alerts started, for all policies and for each one that was changed since. Older deadlines are not reported,
+    so that an upgrade or a stricter target does not send a message about every old case at once."""
+    since = dict(get_setting(db, ALERTS_FROM) or {})
+    if policy_id or "all" not in since:
+        since[policy_id or "all"] = (now or utcnow()).isoformat()
+        set_setting(db, ALERTS_FROM, since)
+    return {k: datetime.fromisoformat(v) for k, v in since.items()}
+
+
 def run_sla(db: Session, now: datetime | None = None) -> dict:
     """Warn the person in charge before a deadline, and tell supervisors when it has passed.
 
     Each alert is sent once for each clock: the unique key of `automation_runs` is claimed in the same transaction as
-    the alert, so a second worker cannot send it again. Deadlines that passed before the policy existed are ignored.
+    the alert, so a second worker cannot send it again.
     """
     summary = {"warnings": 0, "breaches": 0}
     policies = active_policies(db)
     if not policies:
         return summary
+    try:
+        since = alerts_from(db)
+        db.commit()
+    except IntegrityError:  # another worker has just started them
+        db.rollback()
+        since = alerts_from(db)
     convs = {c.id: c for c in db.scalars(select(Conversation).where(
         Conversation.status.in_(OPEN_STATUSES), Conversation.is_test.is_(False))).all()}
     due = []
     for cid, e in evaluate_many(db, list(convs.values()), now, policies).items():
+        begins = max(e["policy"].created_at, since["all"], since.get(e["policy"].id, since["all"]))
         for part in PARTS:
             c = e[part]
-            if c and not c["done"] and c["state"] != "ok" and c["due_at"] >= e["policy"].created_at:
+            if c and not c["done"] and c["state"] != "ok" and c["due_at"] >= begins:
                 due.append((convs[cid], part, c, f"sla_{part}_{c['state']}", f"{cid}:{int(c['started_at'].timestamp())}"))
     if not due:
         return summary

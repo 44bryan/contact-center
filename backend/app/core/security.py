@@ -71,7 +71,7 @@ PERMISSIONS = [
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
 
-_QA_STAFF = ["qa.view", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.export"]
+_QA_STAFF = ["qa.view", "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.export"]
 
 DEFAULT_ROLES: dict[str, list[str]] = {
     "Super Administrator": ["*"],

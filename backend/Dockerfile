@@ -7,4 +7,5 @@ COPY . .
 RUN useradd --create-home appuser && mkdir -p /app/data && chown -R appuser /app
 USER appuser
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# The update of the tables runs first. It keeps the data and does nothing when they are up to date.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
