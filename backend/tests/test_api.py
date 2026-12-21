@@ -32,6 +32,12 @@ from app.main import app  # noqa: E402
 API = "/api/v1"
 
 
+@pytest.fixture(autouse=True)
+def fresh_login_limit():
+    from app.api.routes.auth_users import _login_limiter
+    _login_limiter._events.clear()
+
+
 @pytest.fixture(scope="module")
 def client():
     with TestClient(app) as c:

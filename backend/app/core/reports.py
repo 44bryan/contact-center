@@ -61,6 +61,17 @@ def _table(rows: list[dict]) -> tuple[list[str], list[list]]:
     return headers, body
 
 
+def rows_to_csv(headers: list[str], body: list[list]) -> bytes:
+    """CSV for tables with text that people typed. A leading formula character is neutralised."""
+    def cell(v):
+        return "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" and v else "" if v is None else v
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(headers)
+    w.writerows([[cell(v) for v in row] for row in body])
+    return buf.getvalue().encode("utf-8-sig")
+
+
 def to_csv(rows: list[dict]) -> bytes:
     headers, body = _table(rows)
     buf = io.StringIO()

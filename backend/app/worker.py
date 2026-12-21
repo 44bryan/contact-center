@@ -8,7 +8,7 @@ import os
 import time
 
 from app.db.session import SessionLocal
-from app.services.automation import run_automation
+from app.services.automation import run_all
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("micei.worker")
@@ -20,11 +20,7 @@ def main() -> None:
     while True:
         db = SessionLocal()
         try:
-            result = run_automation(db)
-            if result["reminders"] or result["skipped"]:
-                log.info("run: %s", result)
-        except Exception:  # noqa: BLE001
-            log.exception("automation run failed")
+            run_all(db)
         finally:
             db.close()
         time.sleep(interval)

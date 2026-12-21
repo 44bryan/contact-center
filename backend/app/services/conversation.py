@@ -27,7 +27,7 @@ from app.core.security import utcnow
 from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
-from app.services.common import audit, get_setting, hub, local_now, notify
+from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
 from app.services.hospital import DbHospitalBackend, DbIdentity, load_retriever
 
 log = logging.getLogger("micei.conversation")
@@ -110,11 +110,12 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
                                                 Escalation.reason == reason))
     if not exists:
         db.add(Escalation(conversation_id=conv.id, reason=reason, priority=priority))
-        # Notify all users who have conversations.view permission (via assigned or all staff)
-        if conv.assigned_user_id:
-            notify(db, conv.assigned_user_id, "escalation",
-                   f"Escalation: {reason}",
-                   f"Conversation with {conv.contact.display_name or conv.contact.phone} needs attention.",
+        if conv.is_test:
+            return
+        # The owner, or everyone who can answer. A new conversation has no owner yet, so staff would not be told otherwise.
+        for uid in [conv.assigned_user_id] if conv.assigned_user_id else staff_with(db, "conversations.reply", conv.department_id):
+            notify(db, uid, "escalation", "A patient needs urgent help" if priority in ("high", "urgent") else "A patient needs staff",
+                   conv.contact.display_name or conv.contact.phone or "",
                    link=f"/inbox?id={conv.id}", entity_type="conversation", entity_id=conv.id)
 
 

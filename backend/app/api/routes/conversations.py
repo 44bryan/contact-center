@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.db.models import Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, Ticket, User
 from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
+from app.services import sla
 from app.services.common import hub
 
 router = APIRouter()
@@ -67,9 +68,9 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
                .order_by(Message.created_at.desc()).limit(1).scalar_subquery())
     rows = db.execute(stmt.options(contains_eager(Conversation.contact)).add_columns(preview)
                       .order_by(Conversation.updated_at.desc(), Conversation.id).limit(page.limit).offset(page.offset))
-    items = []
-    for c, last in rows:
-        items.append({**conv_out(c), "last_message": (last or "")[:140]})
+    rows = rows.all()
+    targets = sla.evaluate_many(db, [c for c, _ in rows])
+    items = [{**conv_out(c), "last_message": (last or "")[:140], "sla": sla.sla_out(targets.get(c.id))} for c, last in rows]
     return {"total": total, "items": items}
 
 
@@ -78,7 +79,7 @@ def get_conversation(conv_id: str, _: User = Depends(require("conversations.view
     c = get_or_404(db, Conversation, conv_id)
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
-    return {**conv_out(c), "messages": [msg_out(m) for m in reversed(msgs[:500])], "has_older": len(msgs) > 500,
+    return {**conv_out(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": [msg_out(m) for m in reversed(msgs[:500])], "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
 
@@ -123,10 +124,12 @@ def resolve(conv_id: str, user: User = Depends(require("conversations.reply")), 
 
 
 @router.post("/conversations/{conv_id}/read")
-def mark_read(conv_id: str, _: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+def mark_read(conv_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     c = get_or_404(db, Conversation, conv_id)
-    c.unread = 0
-    db.commit()
+    # Reading by an auditor or reviewer must not hide a new message from the staff who answer.
+    if has_permission(user.role.permissions or [], "conversations.reply"):
+        c.unread = 0
+        db.commit()
     return {"ok": True}
 
 
@@ -336,6 +339,7 @@ async def websocket_endpoint(ws: WebSocket):
                 return False
             allowed = {
                 "conversation.updated": ("conversations.view",),
+                "notification.created": ("conversations.view",),
                 "governance.updated": ("governance.manage", "ai.view"),
                 "settings.updated": ("settings.manage",),
             }
