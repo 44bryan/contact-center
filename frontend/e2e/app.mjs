@@ -12,7 +12,7 @@ export const launch = () => { const n = process.env.E2E_BROWSER ?? 'chrome'; ret
 export async function open(b, { role = 'admin', w = 1440, h = 900, lang = 'en', dark = false, path = '/' } = {}) {
   const chrome = b.browserType().name() === 'chromium';
   const c = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', acceptDownloads: true, ...(chrome && { permissions: ['clipboard-read', 'clipboard-write', 'microphone'] }) });
-  await c.addInitScript(([t, l, d]) => { if (!sessionStorage.getItem('seeded')) { if (t) sessionStorage.setItem('micei_token', t); sessionStorage.setItem('seeded', '1'); localStorage.setItem('micei_lang', l); localStorage.setItem('micei_dark', d ? '1' : '0'); } }, [role && TOK[role], lang, dark]);
+  await c.addInitScript(([t, l, d]) => { try { if (!sessionStorage.getItem('seeded')) { if (t) sessionStorage.setItem('micei_token', t); sessionStorage.setItem('seeded', '1'); localStorage.setItem('micei_lang', l); localStorage.setItem('micei_dark', d ? '1' : '0'); } } catch { /* a sandboxed frame has no storage */ } }, [role && TOK[role], lang, dark]);
   const p = await c.newPage(); p.errs = [];
   p.on('console', m => m.type() === 'error' && p.errs.push(m.text().slice(0, 220))); p.on('pageerror', e => p.errs.push('PAGEERROR ' + e.message)); p.on('response', r => r.status() >= 400 && p.errs.push(`${r.status()} ${r.request().method()} ${r.url().split('/api/v1')[1] ?? r.url()}`));
   await p.goto(URL_ + path); await settle(p); return p;

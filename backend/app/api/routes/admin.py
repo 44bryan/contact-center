@@ -1,7 +1,7 @@
 import time as _time
 from typing import Any
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import date as _date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ValidationError, Field
@@ -22,21 +22,47 @@ from app.services.accounts import delegation_problem
 
 router = APIRouter()
 STARTED_AT = _time.time()
+METRIC_DEFINITIONS = {
+    "conversations": "conversations that started in the period (playground and test conversations are never counted)",
+    "avg_first_response_ai_seconds": "mean(time of the first AI message after the patient's first message - that first patient message), over conversations the AI answered first",
+    "avg_first_response_staff_seconds": "mean(time of the first staff message after the patient's first message - that first message), over conversations a person answered first",
+    "conversations_answered_by_ai_only": "conversations with an AI reply and no staff reply",
+    "conversations_answered_by_staff": "conversations with at least one staff reply (the AI may also have replied)",
+    "conversations_not_answered_yet": "conversations with no outbound message from anyone",
+    "appointments_booked": "appointments created in the period that are booked, on every channel and department",
+    "estimated_ai_cost_usd": "token use x the unit prices entered for each provider. An estimate, not an invoice",
+}
 
 
 # ---------------------------------------------------------------- analytics
 @router.get("/analytics/dashboard")
-def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None,
+def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None, department_id: str | None = None,
+              date_from: _date | None = None, date_to: _date | None = None,
               _: User = Depends(require("dashboard.view")), db: Session = Depends(get_db)):
-    """Every figure is computed from stored records. Playground (test) traffic is always excluded."""
-    since = utcnow() - timedelta(days=days)
-    stmt = select(Conversation).where(Conversation.is_test.is_(False), Conversation.created_at >= since)
+    """Every figure is computed from stored records. Playground (test) traffic is always excluded.
+
+    `date_from` and `date_to` (inclusive, UTC days) replace `days` when given. `department_id` limits conversations to one department.
+    """
+    until = utcnow()
+    if date_from or date_to:
+        end = date_to or until.date()
+        start = date_from or (end - timedelta(days=days))
+        if end < start or (end - start).days > 366:
+            raise HTTPException(422, "The range must end after it starts and span at most 366 days")
+        since, until, days = datetime.combine(start, datetime.min.time()), datetime.combine(end + timedelta(days=1), datetime.min.time()), (end - start).days
+    else:
+        since = until - timedelta(days=days)
+    stmt = select(Conversation).where(Conversation.is_test.is_(False), Conversation.created_at >= since, Conversation.created_at < until)
     if channel:
         stmt = stmt.where(Conversation.channel == channel)
+    if department_id:
+        stmt = stmt.where(Conversation.department_id == department_id)
     convs = db.scalars(stmt).all()
     ids = [c.id for c in convs]
     first_in: dict[str, object] = {}
     first_out: dict[str, object] = {}
+    first_ai: dict[str, object] = {}
+    first_staff: dict[str, object] = {}
     counts = Counter()
     ai_convs, agent_convs = set(), set()
     if ids:
@@ -49,6 +75,10 @@ def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None,
             else:
                 if cid in first_in:
                     first_out.setdefault(cid, at)
+                    if sender == "ai":
+                        first_ai.setdefault(cid, at)
+                    elif sender == "agent":
+                        first_staff.setdefault(cid, at)
                 if sender == "ai":
                     counts["ai_replies"] += 1
                     ai_convs.add(cid)
@@ -57,15 +87,18 @@ def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None,
     esc_rows = db.execute(select(Escalation.conversation_id, Escalation.reason).where(Escalation.conversation_id.in_(ids))).all() if ids else []
     escalated = {cid for cid, _ in esc_rows}
     response_times = [(first_out[c] - first_in[c]).total_seconds() for c in first_out]
+    ai_times = [(first_ai[c] - first_in[c]).total_seconds() for c in first_ai]
+    staff_times = [(first_staff[c] - first_in[c]).total_seconds() for c in first_staff]
+    mean = lambda xs: round(sum(xs) / len(xs), 1) if xs else None  # noqa: E731
     contained = ai_convs - escalated - agent_convs
     # Rolling windows span two partial UTC days. Preserve quiet days on the time axis.
     daily = defaultdict(int, { (since.date() + timedelta(days=i)).isoformat(): 0 for i in range(days + 1) })
     for c in convs:
         daily[c.created_at.date().isoformat()] += 1
-    appts = db.execute(select(Appointment.status, Appointment.source, func.count()).where(Appointment.created_at >= since)
+    appts = db.execute(select(Appointment.status, Appointment.source, func.count()).where(Appointment.created_at >= since, Appointment.created_at < until)
                        .group_by(Appointment.status, Appointment.source)).all()
-    tickets = dict(db.execute(select(Ticket.status, func.count()).where(Ticket.created_at >= since).group_by(Ticket.status)).all())
-    cost = db.scalar(select(func.sum(AIUsageRecord.est_cost_usd)).where(AIUsageRecord.is_test.is_(False), AIUsageRecord.created_at >= since)) or 0
+    tickets = dict(db.execute(select(Ticket.status, func.count()).where(Ticket.created_at >= since, Ticket.created_at < until).group_by(Ticket.status)).all())
+    cost = db.scalar(select(func.sum(AIUsageRecord.est_cost_usd)).where(AIUsageRecord.is_test.is_(False), AIUsageRecord.created_at >= since, AIUsageRecord.created_at < until)) or 0
     resolved_human = sum(1 for c in convs if c.resolved_by == "human")
     return {
         "period_days": days, "app_mode": get_settings().app_mode,
@@ -79,7 +112,10 @@ def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None,
             "ai_handled_conversations": len(ai_convs), "human_handled_conversations": len(agent_convs),
             "ai_containment_rate": rate(len(contained), len(ai_convs)),
             "escalated_conversations": len(escalated), "escalation_rate": rate(len(escalated), len(convs)),
-            "avg_first_response_seconds": round(sum(response_times) / len(response_times), 1) if response_times else None,
+            "avg_first_response_seconds": mean(response_times),
+            "avg_first_response_ai_seconds": mean(ai_times), "avg_first_response_staff_seconds": mean(staff_times),
+            "conversations_answered_by_ai_only": len(ai_convs - agent_convs), "conversations_answered_by_staff": len(agent_convs),
+            "conversations_not_answered_yet": sum(1 for c in convs if c.id not in first_out),
             "resolved_by_human": resolved_human,
             "appointments_booked": sum(n for s, _, n in appts if s == "booked"),
             "appointments_booked_by_ai": sum(n for s, src, n in appts if s == "booked" and src == "ai"),
@@ -94,7 +130,8 @@ def dashboard(days: int = Query(30, ge=1, le=366), channel: str | None = None,
         "by_intent": dict(Counter(c.last_intent or "unknown" for c in convs)),
         "escalation_reasons": dict(Counter(reason for _, reason in esc_rows)),
         "daily_conversations": [{"date": d, "conversations": n} for d, n in sorted(daily.items())],
-        "kpi_definitions": {**KPI_DEFINITIONS,
+        "range": {"from": since.date().isoformat(), "to": (until - timedelta(days=1)).date().isoformat() if (date_from or date_to) else until.date().isoformat(), "department_id": department_id, "channel": channel},
+        "kpi_definitions": {**KPI_DEFINITIONS, **METRIC_DEFINITIONS,
                             "ai_containment_rate": "conversations answered by AI with no escalation and no agent reply / conversations answered by AI"},
         "not_measured_yet": ["patient satisfaction score", "voice call metrics", "average handling time", "system availability"],
     }

@@ -18,8 +18,16 @@ const LANG: Record<string, string> = { en: "English", fr: "French" };
 const CONSENT: Record<string, [string, "" | "ok" | "bad"]> = { opted_in: ["Given", "ok"], opted_out: ["Refused", "bad"], unknown: ["Not asked yet", ""] };
 export const Consent = ({ value }: { value: string }) => { const [l, tone] = CONSENT[value] ?? [words(value), ""]; return <Badge tone={tone}>{l}</Badge>; };
 const short = (iso: string) => { const d = utc(iso); return isToday(d) ? time(d) : date(d, DM); };
-// Unsent text stays when the user opens another conversation or page. It is never stored outside this tab.
-const drafts = new Map<string, string>();
+// Unsent text stays when the user opens another conversation, another page, or reloads. It lives in this tab only (session storage)
+// and is gone when the tab closes or the person signs out.
+const DRAFTS = "micei.drafts";
+const drafts = {
+  get: (k: string): string | undefined => { try { return JSON.parse(sessionStorage.getItem(DRAFTS) || "{}")[k]; } catch { return undefined; } },
+  set: (k: string, v: string) => { try { const all = JSON.parse(sessionStorage.getItem(DRAFTS) || "{}"); all[k] = v; sessionStorage.setItem(DRAFTS, JSON.stringify(all)); } catch { /* storage full or blocked: the draft stays on screen only */ } },
+  delete: (k: string) => { try { const all = JSON.parse(sessionStorage.getItem(DRAFTS) || "{}"); delete all[k]; sessionStorage.setItem(DRAFTS, JSON.stringify(all)); } catch { /* nothing to do */ } },
+};
+/** Fills the placeholders a saved reply may contain. */
+const fillReply = (s: string, patient: string, agent: string) => s.replace(/\{\{\s*first_name\s*\}\}/g, patient.split(/\s+/)[0] || "").replace(/\{\{\s*name\s*\}\}/g, patient).replace(/\{\{\s*agent\s*\}\}/g, agent).replace(/\{\{\s*hospital\s*\}\}/g, "Magrabi ICO Cameroon Eye Institute");
 
 /* ---------- Simulator (demo and test modes) ---------- */
 /** Text messages the demo adapter "sent", such as one-time codes, so that demo flows can be completed. */
@@ -107,6 +115,11 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const [note, setNote] = useState(false); const key = `${user!.id}:${id}:${note ? "note" : "reply"}`;
   const [body, setBody] = useState(() => drafts.get(key) ?? ""); const log = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null);
   const write = (s: string) => { if (s) drafts.set(key, s); else drafts.delete(key); setBody(s); };
+  const slash = body.startsWith("/") && !body.includes("\n") ? body.slice(1).trim().toLowerCase() : null;
+  const sr = useQuery({ queryKey: ["saved-replies"], queryFn: () => api("/saved-replies?limit=100"), enabled: slash !== null && !note });
+  const cv: any = q.data, fr = (cv?.language || cv?.contact?.preferred_language) === "fr", pickText = (r: any) => (fr && r.body_fr ? r.body_fr : r.body_en || r.body_fr);
+  const found: any[] = slash === null ? [] : ((sr.data?.items ?? []) as any[]).filter((r) => `${r.title} ${r.category}`.toLowerCase().includes(slash)).slice(0, 6);
+  const insert = (r: any) => { write(fillReply(pickText(r), cv?.contact?.display_name || "", user!.full_name)); api(`/saved-replies/${r.id}/use`, { method: "POST" }).catch(() => undefined); box.current?.focus(); };
   const mode = (n: boolean) => { setNote(n); setBody(drafts.get(`${user!.id}:${id}:${n ? "note" : "reply"}`) ?? ""); send.reset(); };
   const done = () => { for (const k of [["conversations"], ["conversation", id], ["waiting"], ["dashboard"]]) qc.invalidateQueries({ queryKey: k }); };
   const act = useMutation({ mutationFn: (name: string) => api(`/conversations/${id}/${name}`, { method: "POST" }), onSuccess: (_, n) => { toast(({ takeover: "You are now answering this patient", release: "Returned to the AI assistant", resolve: "Conversation resolved" } as any)[n]); }, onError: failed, onSettled: done });
@@ -149,11 +162,12 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           {!canSend && <p className="small sec">{t(why)}</p>}
           <Textarea ref={box} rows={2} maxLength={4000} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
-            onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } }} />
+            onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
+          {slash !== null && !note && canSend && <div className="popbox" role="listbox" aria-label={t("Saved replies")} style={{ position: "static", maxHeight: 220, overflow: "auto" }}>{found.length ? found.map((r) => <button key={r.id} type="button" role="option" aria-selected={false} onClick={() => insert(r)}><b className="b">{r.title}</b>{r.category && <span className="cap mut"> {r.category}</span>}<span className="small sec trunc" style={{ display: "block" }}>{fillReply(pickText(r), c?.contact?.display_name || "", user!.full_name)}</span></button>) : <p className="small sec" style={{ padding: 12 }}>{t(sr.isLoading ? "Loading…" : "No saved reply matches. Press Escape to write freely.")}</p>}<p className="cap mut" style={{ padding: "4px 12px" }}>{t("Enter picks the first one.")}</p></div>}
           <ErrorNote error={send.error} />
           <div className="row">
             {canSend && (note || c.can_send_media) && <MediaTools id={id} note={note} disabled={busy} onSent={done} />}
-            {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
+            {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { const f = fillReply(s, c.contact.display_name || "", user!.full_name); write(body.trim() ? `${body}\n${f}` : f); box.current?.focus(); }} />}
             {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
             <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
             <Button type="submit" kind="primary" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}>{note ? "Add note" : SEND[c.channel] ?? "Send reply"}</Button>
@@ -326,7 +340,7 @@ export function Contacts() {
     <div className="grid side-main split" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
-          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${x.label} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
+          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
           {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
         {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />

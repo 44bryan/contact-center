@@ -1,4 +1,47 @@
-# Master directive: implementation matrix · 21 December 2026
+# Master directive: implementation matrix · updated 22 December 2026 (Phase 2)
+
+**Phase 2 status comes first and overrides the older rows below it.** "Verified" means built on the server and in the screen,
+covered by automated tests, and checked in a real browser against a throw-away test database. Nothing here is marked complete
+because only a screen exists. All work is on branch `feature/master-directive`; nothing is merged, pushed or deployed.
+
+| Phase 2 section | State | Evidence | Still open |
+|---|---|---|---|
+| 1 Administrator authority | **Verified** | `test_admin_authority.py` (12), browser `accounts.mjs`; migration 0011 | none |
+| 3 Inbox filters, search, priorities, handover, notes | **Verified** | `test_inbox_filters.py`, `media.mjs` | none |
+| 3 Attachments, voice notes, secure media | **Verified** | `test_media.py`, `media.mjs` (record, play, waveform, image, refused file type) | transcription needs a speech service (not connected) |
+| 3 Quick replies with "/" and variables; drafts survive reload | **Verified** | `quick.mjs` | translation for agents needs a model |
+| 3 AI conversation summary | Partial | existing summary and suggested replies | a stored, dated summary per conversation |
+| 3 Real-time sync | Verified for the admin workspace | WebSocket held 20 clients, 4,000 events, none dropped (load test) | polling remains the fallback |
+| 4 Patients: create, edit, tags, merge | **Verified** | `test_patients_tasks.py` | EHR link blocked on API specification |
+| 5 Follow-up tasks | **Verified** | `test_patients_tasks.py`, `tasks.mjs` | none |
+| 6 Newsletter Studio | **Verified in a test mailbox** | `test_newsletter_studio.py` (10), `studio.mjs`; migration 0014 | **No real sending**: no SMTP or provider credentials. Open and click tracking intentionally not built |
+| 7 Workflow engine and editor | **Verified** | `test_workflows.py` (11), `workflows.mjs`; migration 0015 | live actions on patients stay simulated until channels are connected |
+| 8 Workforce | **Verified** | `test_workforce.py` (7), `workforce.mjs`; migration 0016; routing follows the rota when switched on | none |
+| 9 Data governance | **Verified**, no default retention periods | `test_governance.py` (8), `governance.mjs`; migration 0017 | **The hospital must set retention periods, legal bases and the second approver rule.** Clinical records are never touched |
+| 10 Stitch completion | **Not achieved** | `docs/STITCH_PHASE2.md` | Four requests timed out and produced no screen; the rest were not attempted. Phase 2 screens were built from the existing design system |
+| 11 BI audit | **Verified for the dashboard** | `test_bi_audit.py` (4), `bi.mjs`; department and date-range filters, AI versus staff first reply, KPI definitions in the API | Sentiment and Costs pages were reviewed, not re-engineered; "not measured" list kept honest |
+| 12 Load and concurrency | **Verified** | `docs/LOAD_TEST_REPORT.md`; fault found and fixed | real AI latency, PostgreSQL run, 200-conversation run |
+| 14 Final report | Delivered in the conversation | | |
+
+## Phase 2 test results (22 December 2026)
+
+| Check | Result |
+|---|---|
+| Backend tests | **288 passed** (full run, 51 s) |
+| Type check | Clean |
+| Browser, sequential, test database: flows (31 task flows), live, roles, widths, French, quality, workspace, routing, waiting list, email, AI, themes (264 views), wall display, page sweep (228 views, 0 problems) | Passed |
+| Browser, new this phase: accounts, media, tasks, studio, workflows, workforce, governance, BI filters, quick replies and drafts, with axe accessibility scans | Passed |
+| Browser: outbound | **Not passed in this run**: it needs the background worker, which the test server runs without. Not a code failure; not counted as verified now |
+| Browser: attendance | Not re-run (consumes one past appointment per run) |
+| Load, 50 conversations | See `docs/LOAD_TEST_REPORT.md` |
+| Migrations 0011 to 0017 | Each rehearsed on a copy (upgrade, drift check, downgrade, upgrade), then applied to the development database after a backup |
+
+Still dependent on outside parties: SMTP and mailbox, WhatsApp, SMS, AI provider and speech service, telephone system,
+EHR, clinical wording for emergencies, retention rules, a PostgreSQL machine.
+
+---
+
+## Earlier matrix · 21 December 2026 (before Phase 2; rows marked Missing or Partial here may be done above)
 
 Branch `feature/master-directive` (from `feature/agent-workspace`). Not merged, pushed or deployed. Synthetic data only.
 

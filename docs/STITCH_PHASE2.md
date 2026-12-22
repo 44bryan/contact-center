@@ -21,3 +21,10 @@ Notes
 - After four consecutive timeouts with no screens appearing, generation was stopped, so e to h were not attempted. The Stitch generation service looks slow or failing.
 - A screen may still appear later from the timed-out calls. Check the project and look for titles starting with W01 to W04.
 - No HTML was downloaded because there are no new screens.
+
+## Status at the end of Phase 2 (22 December 2026)
+
+Screens generated: **0 of 8**. The Stitch generation service timed out on all four attempts and the other four were not
+attempted, as one timeout is not a reason to stop building and the work continued without it. Wall display, follow-up workspace, patient
+profile, Newsletter Studio, voice and attachments, workflow builder, workforce planner and data governance were all built from
+the existing MICEI Sightline tokens and the ten-theme system. The 80 existing screens were not changed.

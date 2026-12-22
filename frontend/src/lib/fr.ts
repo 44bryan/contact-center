@@ -1,5 +1,32 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Media received|Média reçu
+No consent recorded|Aucun consentement enregistré
+Prefer French|Préfèrent le français
+Prefer English|Préfèrent l’anglais
+Have an email address|Ont une adresse e-mail
+Only patients who agreed to news by email, and who have not unsubscribed or bounced, receive it. Opens and clicks are not tracked. With no mail provider connected, nothing is delivered to anyone.|Seuls les patients qui ont accepté de recevoir des nouvelles par e-mail, et qui ne se sont pas désabonnés ni n’ont rebondi, la reçoivent. Les ouvertures et les clics ne sont pas suivis. Sans fournisseur de messagerie connecté, rien n’est livré à personne.
+This newsletter was designed in the studio. Open the studio to change its content.|Cette lettre d’information a été conçue dans le studio. Ouvrez le studio pour modifier son contenu.
+Trigger|Déclencheur
+Current password|Mot de passe actuel
+Change it whenever you wish. Other devices are signed out.|Changez-le quand vous le souhaitez. Les autres appareils sont déconnectés.
+Media view|Consultation d’un média
+Media send|Envoi d’un média
+Media transcript edit|Modification d’une transcription
+Auth password changed|Mot de passe modifié
+User password reset|Mot de passe réinitialisé
+Retention policy create|Création d’une règle de conservation
+Shift create|Création d’un service
+Workflow test|Test d’un workflow
+Newsletter test send|Envoi d’essai d’une lettre d’information
+Newsletter design|Conception d’une lettre d’information
+Task complete|Tâche terminée
+Task create|Tâche créée
+Contact update|Patient modifié
+Contact create|Patient créé
+No saved reply matches. Press Escape to write freely.|Aucune réponse enregistrée ne correspond. Appuyez sur Échap pour écrire librement.
+Enter picks the first one.|Entrée choisit la première.
+Clear the dates|Effacer les dates
 Data governance|Gouvernance des données
 Policies|Politiques
 Clean-ups|Nettoyages

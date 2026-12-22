@@ -3,7 +3,7 @@ import { AlertTriangle, BarChart3, CircleCheck, Download, HeartPulse, Info, Refr
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bars, ChartTable, Columns, Donut, Heatmap, Legend, Point, Row, SegBar, share, TrendLine } from "../components/charts";
-import { patientName, useOpenConversation } from "../components/records";
+import { deptName, patientName, useDepartments, useOpenConversation } from "../components/records";
 import { Badge, Button, Change, channelLabel, CHANNELS, Dialog, failed, Field, Form, Input, KV, Kpis, LinkButton, Note, PageHead, Panel, Select, Table, toast, Toggle, Values } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -18,7 +18,7 @@ const ranked = (o: Record<string, number> | undefined, name: (k: string) => stri
 /** Days from the API are UTC dates. */
 const utcDay = (d: string, o: Intl.DateTimeFormatOptions) => date(new Date(d + "T00:00:00Z"), { ...o, timeZone: "UTC" });
 const DM: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }, LONG: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
-const useDash = (days: number, channel = "") => useQuery({ queryKey: ["dashboard", days, channel], queryFn: () => api(`/analytics/dashboard?days=${days}${channel ? `&channel=${channel}` : ""}`), refetchInterval: 60000 });
+const useDash = (days: number, channel = "", extra = "") => useQuery({ queryKey: ["dashboard", days, channel, extra], queryFn: () => api(`/analytics/dashboard?days=${days}${channel ? `&channel=${channel}` : ""}${extra}`), refetchInterval: 60000 });
 
 /** Three groups that never overlap and always add up to all conversations. */
 function handled(T: any): Row[] {
@@ -66,10 +66,12 @@ const HELP: [string, string][] = [
 export function Dashboard() {
   const { can, t, user } = useApp();
   const [days, setDays] = useState(30); const [channel, setChannel] = useState(""); const [table, setTable] = useState(false); const [help, setHelp] = useState(false);
+  const [dept, setDept] = useState(""), [from, setFrom] = useState(""), [to, setTo] = useState(""), depts = useDepartments(), { lang } = useApp();
+  const custom = !!from && !!to && from <= to, extra = `${dept ? `&department_id=${dept}` : ""}${custom ? `&date_from=${from}&date_to=${to}` : ""}`, plain = !dept && !custom;
   const see = can("conversations.view");
-  const q = useDash(days, channel);
-  // The server compares periods of up to 183 days.
-  const cmp = useQuery({ queryKey: ["dashboard", "compare", days, channel], queryFn: () => api(`/analytics/compare?days=${days}${channel ? `&channel=${channel}` : ""}`), enabled: days <= 183, refetchInterval: 60000 });
+  const q = useDash(days, channel, extra);
+  // The server compares periods of up to 183 days, for all departments.
+  const cmp = useQuery({ queryKey: ["dashboard", "compare", days, channel], queryFn: () => api(`/analytics/compare?days=${days}${channel ? `&channel=${channel}` : ""}`), enabled: days <= 183 && plain, refetchInterval: 60000 });
   const wait = useQuery({
     queryKey: ["waiting", "list"], enabled: see, refetchInterval: 30000,
     queryFn: async () => {
@@ -79,15 +81,15 @@ export function Dashboard() {
     },
   });
   const waiting: any[] | undefined = wait.data?.map((c: any) => ({ ...c, wait: minutesSince(utc(c.since)) })).sort((a: any, b: any) => b.wait - a.wait);
-  const d = q.data, T = d?.totals, p = days <= 183 ? cmp.data?.previous : undefined;
+  const d = q.data, T = d?.totals, p = days <= 183 && plain ? cmp.data?.previous : undefined;
   const daily: { date: string; n: number }[] = perDay(d), { step, data } = dayPoints(daily);
   // Twice the period gives the daily figures of the period before, for the dashed line. The server allows 366 days.
   const long = useDash(Math.min(366, days * 2), channel);
-  const prior: { date: string; n: number }[] = days >= 7 && days <= 183 && long.data ? perDay(long.data).slice(0, days + 1) : [];
+  const prior: { date: string; n: number }[] = plain && days >= 7 && days <= 183 && long.data ? perDay(long.data).slice(0, days + 1) : [];
   const before = dayPoints(prior).data;
   const trend = data.map((x, i) => ({ ...x, before: before[i + before.length - data.length]?.v }));
   // One request per channel; the server has no daily figures split by channel.
-  const split = useQueries({ queries: (["whatsapp", "webchat", "voice", "sms"] as const).map((c) => ({ queryKey: ["dashboard", days, c], queryFn: () => api(`/analytics/dashboard?days=${days}&channel=${c}`), refetchInterval: 60000, enabled: !channel })) });
+  const split = useQueries({ queries: (["whatsapp", "webchat", "voice", "sms"] as const).map((c) => ({ queryKey: ["dashboard", days, c, extra], queryFn: () => api(`/analytics/dashboard?days=${days}&channel=${c}${extra}`), refetchInterval: 60000, enabled: !channel })) });
   const used = (["whatsapp", "webchat", "voice", "sms"] as const).map((c, i) => ({ key: c, label: CHANNELS[c].label, color: `var(--ch-${c})`, days: dayPoints(perDay(split[i].data)).data })).filter((x) => x.days.some((p) => p.v));
   const stacked: Point[] = data.map((x, i) => ({ ...x, parts: Object.fromEntries(used.map((u) => [u.key, u.days[i]?.v ?? 0])) }));
   const inView = waiting?.filter((c) => !channel || c.channel === channel) ?? [], first = T?.avg_first_response_seconds;
@@ -102,13 +104,17 @@ export function Dashboard() {
       <PageHead left={<><p style={{ color: "var(--ink)" }} className="b">{daily.length ? t("{a} to {b}", { a: utcDay(daily[0].date, DM), b: utcDay(daily[daily.length - 1].date, { ...DM, year: "numeric" }) }) : "\u00a0"}</p>
         <p className="small">{p && t("Compared with the period before.")} {!!q.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(q.dataUpdatedAt)) })} {(d?.contains_synthetic_data || user?.app_mode === "demo") && t("Includes demonstration data.")}</p></>}>
         <Select fit label="Channel" opts={CHANNEL_OPTS} value={channel} onChange={(e) => setChannel(e.target.value)} />
-        <Select fit label="Period" opts={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+        <Select fit label="Department" opts={[["", "All departments"], ...((depts.data?.items ?? []).map((x: any): [string, string] => [x.id, deptName(x, lang)]))]} value={dept} onChange={(e) => setDept(e.target.value)} />
+        <Select fit label="Period" opts={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} disabled={custom} />
+        <label className="small">{t("From")} <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} /></label>
+        <label className="small">{t("To")} <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} /></label>
+        {(from || to) && <Button kind="quiet" onClick={() => { setFrom(""); setTo(""); }}>Clear the dates</Button>}
         <Button icon={Download} disabled={!T} onClick={exportCsv}>Export CSV</Button>
       </PageHead>
       <Kpis q={q} items={T ? [
         { label: "Conversations", value: num(T.conversations), change: <Change now={T.conversations} before={p?.conversations} />, sub: t("{n} active now", { n: num(T.active_conversations) }), spark: days >= 7 ? daily.slice(-10).map((x) => x.n) : null },
         { label: "Waiting for staff", value: num(T.needs_human), change: <Change now={T.needs_human} before={p?.needs_human} goodUp={false} />, sub: inView.length ? t("Longest wait {x}", { x: span(inView[0].wait) }) : t("From this period") },
-        { label: "First reply", value: first == null ? "–" : first < 1 ? t("Under 1 s") : first < 120 ? `${num(Math.round(first))} s` : span(Math.round(first / 60)), sub: t(channel ? "Average, this channel" : "Average, all channels") },
+        { label: "First reply", value: first == null ? "–" : first < 1 ? t("Under 1 s") : first < 120 ? `${num(Math.round(first))} s` : span(Math.round(first / 60)), sub: T.avg_first_response_ai_seconds != null || T.avg_first_response_staff_seconds != null ? `${t("AI")} ${T.avg_first_response_ai_seconds == null ? "–" : `${num(Math.round(T.avg_first_response_ai_seconds))} s`} · ${t("Staff")} ${T.avg_first_response_staff_seconds == null ? "–" : span(Math.round(T.avg_first_response_staff_seconds / 60))}` : t(channel ? "Average, this channel" : "Average, all channels") },
         { label: "Handled by AI alone", value: T.ai_handled_conversations ? pct(T.ai_containment_rate) : "–", change: T.ai_handled_conversations ? <Change points now={T.ai_containment_rate} before={p?.ai_containment_rate} /> : null, sub: t("{a} of {b} the AI answered", { a: num(handled(T)[0].v), b: num(T.ai_handled_conversations) }) },
         { label: "Appointments booked", value: num(T.appointments_booked), change: <Change now={T.appointments_booked} before={p?.appointments_booked} />, sub: t("{n} booked by AI assistant", { n: num(T.appointments_booked_by_ai) }) },
       ] : ["Conversations", "Waiting for staff", "First reply", "Handled by AI alone", "Appointments booked"].map((l) => ({ label: l, value: "" }))} />
