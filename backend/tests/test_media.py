@@ -5,11 +5,18 @@ import httpx
 import pytest
 
 from tests.test_api import API, admin, client, make_user  # noqa: F401  (also sets the test environment)
-from tests.test_workspace import new_conversation, route, team  # noqa: F401
+from tests.test_workspace import new_conversation, route  # noqa: F401
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 OGG = b"OggS" + b"\x00" * 64
 PDF = b"%PDF-1.4\n" + b"x" * 40
+
+@pytest.fixture(scope="module")
+def team(client, admin):  # noqa: F811
+    h = {name: make_user(client, admin, role, f"{name}@media.test") for name, role in (
+        ("one", "Contact Centre Agent"), ("two", "Contact Centre Agent"), ("viewer", "Auditor"))}
+    return h, {name: client.get(f"{API}/auth/me", headers=head).json()["id"] for name, head in h.items()}
+
 
 
 def sim_file(client, head, phone, data, name="v.ogg", **form):  # noqa: F811

@@ -1,6 +1,15 @@
 """Inbox filters and search."""
+import pytest
+
 from tests.test_api import API, admin, client, make_user  # noqa: F401  (also sets the test environment)
-from tests.test_workspace import new_conversation, route, team  # noqa: F401
+from tests.test_workspace import new_conversation, route  # noqa: F401
+
+@pytest.fixture(scope="module")
+def team(client, admin):  # noqa: F811
+    h = {name: make_user(client, admin, role, f"{name}@filters.test") for name, role in (
+        ("one", "Contact Centre Agent"), ("two", "Contact Centre Agent"), ("viewer", "Auditor"))}
+    return h, {name: client.get(f"{API}/auth/me", headers=head).json()["id"] for name, head in h.items()}
+
 
 
 def ids_of(client, head, **params):  # noqa: F811
