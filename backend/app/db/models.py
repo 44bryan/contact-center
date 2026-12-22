@@ -1150,3 +1150,25 @@ class SandboxEmail(Base):
     newsletter_id: Mapped[str | None] = mapped_column(ForeignKey("newsletters.id"), nullable=True, index=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
+
+
+class ConversationSummary(Base):
+    """A saved summary of one conversation. Every change is a new version; the latest one is current.
+
+    `sections` holds the structured parts. Nothing here is verified clinical information: it is a working note for staff.
+    """
+    __tablename__ = "conversation_summaries"
+    __table_args__ = (UniqueConstraint("conversation_id", "version", name="uq_summary_version"),)
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    trigger: Mapped[str] = mapped_column(String(12), default="manual")  # handover | closing | manual | regenerated | edited
+    generated_by: Mapped[str] = mapped_column(String(10), default="rules")  # rules | ai | staff
+    provider: Mapped[str] = mapped_column(String(40), default="")
+    model: Mapped[str] = mapped_column(String(80), default="")
+    sections: Mapped[dict] = mapped_column(JSON, default=dict)
+    narrative: Mapped[str] = mapped_column(Text, default="")  # a model's short text, when one was used
+    message_count: Mapped[int] = mapped_column(Integer, default=0)  # messages the summary was built from
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

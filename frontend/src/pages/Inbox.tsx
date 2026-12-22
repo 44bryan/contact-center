@@ -3,6 +3,7 @@ import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, 
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
+import { SavedSummary } from "../components/summary";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { MediaTools, MediaView } from "../components/media";
@@ -237,6 +238,7 @@ function Details({ id, back }: { id: string; back: () => void }) {
           {seeContact && <p style={{ marginTop: 12 }}><Link className="link small" to={`/contacts?id=${c.contact.id}`}>{t("Open full record")}</Link></p>}
         </section>
         {can("conversations.reply") && <Handover c={c} />}
+        <SavedSummary id={id} />
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
         {can("tasks.view") && <ConversationTasks id={id} contactId={c.contact.id} />}
         {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}

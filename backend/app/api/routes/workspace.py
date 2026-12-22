@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_or_404, require
 from app.api.routes.conversations import _lock_thread, conv_out
 from app.core.security import has_permission
-from app.db.models import Conversation, Department, Escalation, Message, User
+from app.db.models import Conversation, ConversationSummary, Department, Escalation, Message, User
 from app.db.session import get_db
 from app.services import ai_control
 from app.services.conversation import default_provider_row, provider_from_row
@@ -150,3 +150,47 @@ def workload(_: User = Depends(require("sla.supervise")), db: Session = Depends(
         Conversation.assigned_user_id.is_(None), Conversation.status.in_(("awaiting_human", "escalated")),
         Conversation.is_test.is_(False)))
     return {"items": people, "unassigned_waiting": waiting, "routing": get_setting(db, "routing")}
+
+
+# ---------------------------------------------------------------- saved summaries
+class SummaryIn(BaseModel):
+    sections: dict
+    narrative: str = ""
+
+
+def _names(db: Session, rows) -> dict[str, str]:
+    ids = {r.created_by for r in rows if r.created_by}
+    return {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+
+
+@router.get("/conversations/{conv_id}/summary")
+def get_summary(conv_id: str, include_history: bool = False, _: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    """The current saved summary, or null. The history is every earlier version, newest first."""
+    from app.services import summaries
+    get_or_404(db, Conversation, conv_id)
+    rows = db.scalars(select(ConversationSummary).where(ConversationSummary.conversation_id == conv_id).order_by(ConversationSummary.version.desc())).all()
+    names = _names(db, rows)
+    return {"current": summaries.out(rows[0], names) if rows else None,
+            "history": [summaries.out(r, names) for r in rows[1:]] if include_history else [],
+            "versions": len(rows)}
+
+
+@router.post("/conversations/{conv_id}/summary/regenerate")
+def regenerate_summary(conv_id: str, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    from app.services import summaries
+    c = get_or_404(db, Conversation, conv_id)
+    row = summaries.generate(db, c, "regenerated", user)
+    audit(db, user, "summary.regenerate", "conversation", c.id, {"version": row.version, "generated_by": row.generated_by})
+    db.commit()
+    return summaries.out(row, {user.id: user.full_name})
+
+
+@router.put("/conversations/{conv_id}/summary")
+def edit_summary(conv_id: str, body: SummaryIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """A person's corrected version. It becomes the current one; the earlier text stays in the history."""
+    from app.services import summaries
+    c = get_or_404(db, Conversation, conv_id)
+    row = summaries.edit(db, c, user, body.sections, body.narrative)
+    audit(db, user, "summary.edit", "conversation", c.id, {"version": row.version})
+    db.commit()
+    return summaries.out(row, {user.id: user.full_name})

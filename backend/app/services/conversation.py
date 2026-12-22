@@ -30,7 +30,7 @@ from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
 from app.services import media
-from app.services import workflows
+from app.services import summaries, workflows
 from app.services.routing import URGENT, auto_assign, is_open
 from app.services.ai_control import LimitedProvider
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
@@ -145,6 +145,7 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
             return
         workflows.emit(db, "handover.requested", workflows.ctx_of(conv, reason=reason), f"{conv.id}:{reason}:{utcnow().timestamp():.0f}")
         chosen = auto_assign(db, conv, priority)
+        summaries.auto(db, conv, "handover")
         # The owner, or everyone who can answer. A new conversation has no owner yet, so staff would not be told otherwise.
         # An urgent case that routing just handed to one person is still announced to everyone.
         everyone = not conv.assigned_user_id or (chosen is not None and priority in ("high", "urgent"))
@@ -364,6 +365,8 @@ def resolve(db: Session, conv: Conversation, user: User) -> None:
     for e in db.scalars(select(Escalation).where(Escalation.conversation_id == conv.id, Escalation.status != "closed")).all():
         e.status = "closed"
     db.add(Message(conversation_id=conv.id, direction="note", sender_type="system", body=f"Resolved by {user.full_name}"))
+    db.flush()
+    summaries.auto(db, conv, "closing")
     automation = get_setting(db, "automation") or {}
     if (automation.get("survey_enabled") and conv.channel in ("whatsapp", "webchat", "sms") and not conv.is_test
             and conv.contact.consent_status != "opted_out"

@@ -1,5 +1,33 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Conversation summary|Résumé de la conversation
+Summary|Résumé
+No summary yet. One is made when a patient is passed to staff and when the conversation is resolved.|Pas encore de résumé. Il est créé quand un patient est transmis au personnel et quand la conversation est résolue.
+Written by an AI model|Rédigé par un modèle d’IA
+Edited by staff|Modifié par le personnel
+Made from the record by fixed rules|Établi à partir du dossier par des règles fixes
+At handover|Au transfert
+At closing|À la clôture
+Written on request|Rédigé sur demande
+Made again|Refait
+version {n}|version {n}
+Version {n}|Version {n}
+A working note for staff. It is not verified clinical information. Check it against the conversation.|Note de travail pour le personnel. Ce n’est pas une information clinique vérifiée. Vérifiez-la avec la conversation.
+Reason for contact|Motif du contact
+Main enquiries|Demandes principales
+Information provided|Informations données
+Pending requests|Demandes en attente
+Actions completed|Actions réalisées
+Recommended follow-up|Suivi recommandé
+Escalation reason|Motif de transmission
+one per line|une par ligne
+Save as a new version|Enregistrer comme nouvelle version
+Make it again|Refaire
+Make a summary|Faire un résumé
+Summary made again|Résumé refait
+Summary saved|Résumé enregistré
+Earlier versions ({n})|Versions précédentes ({n})
+Hide earlier versions|Masquer les versions précédentes
 Media received|Média reçu
 No consent recorded|Aucun consentement enregistré
 Prefer French|Préfèrent le français

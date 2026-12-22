@@ -3,6 +3,9 @@ import * as pw from 'playwright-core';
 import fs from 'fs';
 export const URL_ = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const file = new URL('./.tokens.json', import.meta.url);
+// Any line that starts with FAIL makes the whole script exit with a failure, so a caught error can never look like a pass.
+const _log = console.log;
+console.log = (...a) => { if (typeof a[0] === 'string' && /^(FAIL|not ok)/.test(a[0])) process.exitCode = 1; _log(...a); };
 export const TOK = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 export const saveTokens = (t) => fs.writeFileSync(file, JSON.stringify(t));
 export const ROUTES = ['/', '/command', '/inbox', '/calls', '/tickets', '/notifications', '/contacts', '/appointments', '/feedback', '/referrals', '/outreach', '/campaigns', '/newsletters/email', '/newsletters/whatsapp', '/webchat', '/ai/agents', '/knowledge', '/automation', '/workflows', '/ai/playground', '/ai/providers', '/ai/governance', '/reports', '/costs', '/sentiment', '/workforce', '/qa', '/bi-assistant', '/services', '/sla', '/users', '/integrations', '/audit', '/health', '/backups', '/settings', '/appearance', '/account'];
