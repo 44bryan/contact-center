@@ -230,6 +230,8 @@ def send_media(conv_id: str, file: UploadFile = File(...), caption: str = Form("
 @router.get("/media/{media_id}")
 def get_media(media_id: str, request: Request, download: bool = False, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     row = get_or_404(db, MessageMedia, media_id)
+    if row.content_type == "application/x-removed":
+        raise HTTPException(410, "This file was removed under the retention policy")
     if not (media.media_dir() / row.id).exists():
         raise HTTPException(404, "The file is no longer available")
     if not request.headers.get("range"):  # one entry per opening, not one per streamed chunk

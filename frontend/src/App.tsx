@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
-  PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
+  PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
 } from "lucide-react";
 import { ChangePasswordForm } from "./components/password";
@@ -52,6 +52,7 @@ const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ 
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
 const MySchedulePage    = lazy(() => import("./pages/Workforce").then(m => ({ default: m.MySchedule })));
+const GovernancePage     = lazy(() => import("./pages/Governance").then(m => ({ default: m.Governance })));
 const WorkforcePage      = lazy(() => import("./pages/Workforce").then(m => ({ default: m.WorkforceManagement })));
 const WorkflowBuilderPage= lazy(() => import("./pages/Workflows").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
@@ -102,6 +103,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage","sla.supervise","dashboard.view"], element: <SLAPoliciesPage /> },
     { path: "/users",          label: "Users & Roles",       icon: UserCog,         perms: ["users.manage"],                element: <Users /> },
     { path: "/integrations",   label: "Integrations",        icon: Link2,           perms: ["settings.manage"],             element: <IntegrationsPage /> },
+    { path: "/data-governance", label: "Data governance",   icon: FileLock2,       perms: ["governance.manage"],           element: <GovernancePage /> },
     { path: "/audit",          label: "Audit Logs",          icon: ScrollText,      perms: ["audit.view"],                  element: <AuditLogs /> },
     { path: "/health",         label: "System Health",       icon: Activity,        perms: ["health.view"],                 element: <Health /> },
     { path: "/backups",        label: "Backups",             icon: DatabaseBackup,  perms: ["settings.manage"],             element: <Backups /> },

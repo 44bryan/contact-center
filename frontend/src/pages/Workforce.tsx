@@ -99,13 +99,13 @@ function LeaveTab({ manage, me }: { manage: boolean; me: string }) {
   const ask1 = useMutation({ mutationFn: (v: Values) => api("/workforce/leave", { body: { start_date: v.from, end_date: v.to, kind: v.kind, note: v.note.trim() } }), onSuccess: () => { toast("Request sent"); setForm(false); qc.invalidateQueries({ queryKey: ["workforce"] }); } });
   const go = useMutation({ mutationFn: (x: { id: string; to: string; approve?: boolean }) => api(`/workforce/leave/${x.id}/${x.to}`, { body: x.to === "decide" ? { approve: x.approve } : {} }), onSuccess: (r: any) => { toast(r.shifts_affected?.length ? `${t("Decided. Shifts to rearrange:")} ${r.shifts_affected.length}` : "Done"); qc.invalidateQueries({ queryKey: ["workforce"] }); }, onError: failed });
   const list: any[] = q.data?.items ?? [];
-  return <Panel title="Leave" acts={<Button sm kind="primary" icon={Plus} onClick={() => { ask1.reset(); setForm(true); }}>Ask for leave</Button>} q={q} flush empty={!!q.data && !list.length && { icon: CalendarDays, title: "No leave recorded", text: "Requests appear here." }}>
+  return <><Panel title="Leave" acts={<Button sm kind="primary" icon={Plus} onClick={() => { ask1.reset(); setForm(true); }}>Ask for leave</Button>} q={q} flush empty={!!q.data && !list.length && { icon: CalendarDays, title: "No leave recorded", text: "Requests appear here." }}>
     <Table caption="Leave" rows={list} rowKey={(x) => x.id} cols={[{ h: "Name", c: "main", s: (x) => x.user, v: (x) => x.user }, { h: "Kind", s: (x) => x.kind, v: (x) => t(LEAVE.find((k) => k[0] === x.kind)?.[1] ?? x.kind) },
       { h: "From", s: (x) => x.start_date, v: (x) => date(new Date(x.start_date)) }, { h: "To", s: (x) => x.end_date, v: (x) => date(new Date(x.end_date)) }, { h: "Days", c: "n", s: (x) => x.days, v: (x) => num(x.days) },
       { h: "Status", s: (x) => x.status, v: (x) => <Badge tone={x.status === "approved" ? "ok" : x.status === "requested" ? "warn" : ""}>{t(words(x.status))}</Badge> },
       { h: "", s: () => "", v: (x) => <span className="row">{manage && x.status === "requested" && x.user_id !== me && <><Button sm kind="primary" onClick={() => go.mutate({ id: x.id, to: "decide", approve: true })}>Approve</Button><Button sm onClick={() => go.mutate({ id: x.id, to: "decide", approve: false })}>Refuse</Button></>}{["requested", "approved"].includes(x.status) && (x.user_id === me || manage) && <Button sm kind="quiet" onClick={() => go.mutate({ id: x.id, to: "cancel" })}>Cancel</Button>}</span> }]} />
-    {form && <FormDrawer title="Ask for leave" submit="Send request" busy={ask1.isPending} error={ask1.error} onClose={() => setForm(false)} onSubmit={(v) => ask1.mutate(v)}><Field label="Kind"><Select name="kind" opts={LEAVE} /></Field><div className="grid c2"><Field label="From"><Input name="from" type="date" required /></Field><Field label="To"><Input name="to" type="date" required /></Field></div><Field label="Note"><Input name="note" maxLength={300} /></Field></FormDrawer>}
-  </Panel>;
+  </Panel>
+    {form && <FormDrawer title="Ask for leave" submit="Send request" busy={ask1.isPending} error={ask1.error} onClose={() => setForm(false)} onSubmit={(v) => ask1.mutate(v)}><Field label="Kind"><Select name="kind" opts={LEAVE} /></Field><div className="grid c2"><Field label="From"><Input name="from" type="date" required /></Field><Field label="To"><Input name="to" type="date" required /></Field></div><Field label="Note"><Input name="note" maxLength={300} /></Field></FormDrawer>}</>;
 }
 
 function Holidays({ manage }: { manage: boolean }) {
@@ -114,11 +114,11 @@ function Holidays({ manage }: { manage: boolean }) {
   const add = useMutation({ mutationFn: (v: Values) => api("/workforce/holidays", { body: { day: v.day, name: v.name.trim(), closed: v.closed === "yes" } }), onSuccess: () => { toast("Holiday added"); setForm(false); qc.invalidateQueries({ queryKey: ["workforce"] }); } });
   const del = useMutation({ mutationFn: (id: string) => api(`/workforce/holidays/${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["workforce"] }), onError: failed });
   const list: any[] = q.data?.items ?? [];
-  return <Panel title="Hospital holidays" sub="On a closed holiday only urgent cases are handed out" acts={manage ? <Button sm kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Add a holiday</Button> : undefined} q={q} flush empty={!!q.data && !list.length && { icon: CalendarDays, title: "No holidays listed", text: "Add the days the hospital is closed." }}>
+  return <><Panel title="Hospital holidays" sub="On a closed holiday only urgent cases are handed out" acts={manage ? <Button sm kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Add a holiday</Button> : undefined} q={q} flush empty={!!q.data && !list.length && { icon: CalendarDays, title: "No holidays listed", text: "Add the days the hospital is closed." }}>
     <Table caption="Holidays" rows={list} rowKey={(x) => x.id} cols={[{ h: "Day", c: "main", s: (x) => x.day, v: (x) => date(new Date(x.day)) }, { h: "Name", s: (x) => x.name, v: (x) => x.name }, { h: "Hospital", s: (x) => x.closed, v: (x) => <Badge tone={x.closed ? "warn" : ""}>{t(x.closed ? "Closed" : "Open")}</Badge> },
       { h: "", s: () => "", v: (x) => manage ? <Button sm kind="quiet" onClick={() => del.mutate(x.id)}>Remove</Button> : "" }]} />
-    {form && <FormDrawer title="Add a holiday" submit="Add" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Day"><Input name="day" type="date" required /></Field><Field label="Name"><Input name="name" required minLength={2} maxLength={120} /></Field><Field label="Hospital"><Select name="closed" opts={[["yes", "Closed"], ["no", "Open as usual"]]} /></Field></FormDrawer>}
-  </Panel>;
+  </Panel>
+    {form && <FormDrawer title="Add a holiday" submit="Add" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Day"><Input name="day" type="date" required /></Field><Field label="Name"><Input name="name" required minLength={2} maxLength={120} /></Field><Field label="Hospital"><Select name="closed" opts={[["yes", "Closed"], ["no", "Open as usual"]]} /></Field></FormDrawer>}</>;
 }
 
 export function WorkforceManagement() {

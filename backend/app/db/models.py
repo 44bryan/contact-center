@@ -880,6 +880,73 @@ class Holiday(Base):
     created_at: Mapped[datetime] = created()
 
 
+class RetentionPolicy(Base):
+    """How long one kind of administrative record is kept. Nothing is ever disposed of under a policy that is not approved."""
+    __tablename__ = "retention_policies"
+    id: Mapped[str] = pk()
+    category: Mapped[str] = mapped_column(String(30), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    retention_days: Mapped[int] = mapped_column(Integer)
+    basis: Mapped[str] = mapped_column(Text)  # the hospital rule or legal obligation this period comes from
+    status: Mapped[str] = mapped_column(String(10), default="draft", index=True)  # draft | approved | retired
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class RetentionHold(Base):
+    """While a hold is active nothing about its subject is disposed of or anonymised."""
+    __tablename__ = "retention_holds"
+    id: Mapped[str] = pk()
+    scope: Mapped[str] = mapped_column(String(12))  # contact | conversation
+    subject_id: Mapped[str] = mapped_column(String(32), index=True)
+    reason: Mapped[str] = mapped_column(String(300))
+    active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    placed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    released_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class DataRequest(Base):
+    """A patient's request to see, correct or remove what this system holds about them."""
+    __tablename__ = "data_requests"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # access | correction | deletion
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    status: Mapped[str] = mapped_column(String(12), default="received", index=True)  # received | verified | approved | rejected | completed | blocked
+    requester_note: Mapped[str] = mapped_column(Text, default="")
+    correction: Mapped[dict] = mapped_column(JSON, default=dict)  # the fields to change, for a correction
+    identity_method: Mapped[str] = mapped_column(String(60), default="")
+    identity_checked_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    identity_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decision_note: Mapped[str] = mapped_column(Text, default="")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)  # counts only, never the personal data itself
+    created_at: Mapped[datetime] = created()
+
+
+class DisposalRun(Base):
+    """One controlled clean-up under an approved policy: previewed, approved by a second person, then carried out."""
+    __tablename__ = "disposal_runs"
+    id: Mapped[str] = pk()
+    policy_id: Mapped[str] = mapped_column(ForeignKey("retention_policies.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="previewed", index=True)  # previewed | approved | executed | cancelled
+    preview: Mapped[dict] = mapped_column(JSON, default=dict)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 Index("ix_messages_conv_created", Message.conversation_id, Message.created_at)
 
 

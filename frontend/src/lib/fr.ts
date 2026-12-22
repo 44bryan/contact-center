@@ -1,5 +1,97 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Data governance|Gouvernance des données
+Policies|Politiques
+Clean-ups|Nettoyages
+Patient requests|Demandes des patients
+Holds|Blocages
+Approved policies|Politiques approuvées
+Requests open|Demandes ouvertes
+Active holds|Blocages actifs
+Draft policies|Politiques en brouillon
+{n} overdue|{n} en retard
+Retention policies|Politiques de conservation
+Each needs the rule it comes from, and approval by a second person|Chacune exige la règle dont elle découle et l'approbation d'une seconde personne
+New retention policy|Nouvelle politique de conservation
+Save as a draft|Enregistrer comme brouillon
+Policy saved as a draft|Politique enregistrée comme brouillon
+No policies yet|Aucune politique
+Nothing is removed until a policy is written, approved and run.|Rien n'est supprimé tant qu'une politique n'est pas rédigée, approuvée et exécutée.
+No retention period is set by this system. The hospital decides each period and the rule it comes from. Nothing is removed automatically.|Ce système ne fixe aucune durée de conservation. L'hôpital décide de chaque durée et de la règle dont elle découle. Rien n'est supprimé automatiquement.
+What it covers|Ce qu'elle couvre
+Keep for (days)|Conserver pendant (jours)
+Keep for|Conserver
+At least 30. The hospital decides this period.|Au moins 30. L'hôpital décide de cette durée.
+The rule it comes from|La règle dont elle découle
+The hospital policy or legal obligation. It is kept with the approval.|La politique de l'hôpital ou l'obligation légale. Elle est conservée avec l'approbation.
+days|jours
+Then|Ensuite
+Anonymise|Anonymiser
+See what it would affect|Voir ce qu'elle toucherait
+Prepare a clean-up|Préparer un nettoyage
+Clean-up prepared. Another person must approve it.|Nettoyage préparé. Une autre personne doit l'approuver.
+Retire this policy?|Retirer cette politique ?
+It can no longer be run.|Elle ne pourra plus être exécutée.
+records are old enough right now.|enregistrements sont assez anciens en ce moment.
+Only the first batch is counted.|Seul le premier lot est compté.
+Records under a hold, and people with an open complaint, follow-up or appointment, are left out.|Les enregistrements sous blocage et les personnes ayant une plainte, un suivi ou un rendez-vous ouvert sont exclus.
+Audit logs are never removed here.|Les journaux d'audit ne sont jamais supprimés ici.
+Medical records are not held by this system and are never touched by it.|Les dossiers médicaux ne sont pas conservés par ce système et ne sont jamais touchés par lui.
+Conversation text|Texte des conversations
+Attachments and voice notes|Pièces jointes et notes vocales
+Call records|Journal des appels
+Inactive patient contacts|Contacts patients inactifs
+Newsletter test mailbox|Boîte de test des newsletters
+The words of closed conversations and their voice-note transcripts are removed. The dates, channel, outcome and counts stay for reports.|Le texte des conversations closes et les transcriptions des notes vocales sont supprimés. Les dates, canal, issue et totaux restent pour les rapports.
+Pictures, documents and voice recordings of closed conversations are deleted. The message stays, marked as removed.|Les images, documents et enregistrements vocaux des conversations closes sont supprimés. Le message reste, marqué comme supprimé.
+The caller's number is masked. The date, length and outcome stay for reports.|Le numéro de l'appelant est masqué. La date, la durée et l'issue restent pour les rapports.
+Name, number, email, notes and tags are removed from contacts with no activity. Their counts stay in reports.|Le nom, le numéro, l'e-mail, les notes et les étiquettes sont supprimés des contacts sans activité. Leurs totaux restent dans les rapports.
+Test emails kept inside the application are deleted. Nobody ever received them.|Les e-mails de test conservés dans l'application sont supprimés. Personne ne les a jamais reçus.
+Prepared by one person, approved by another, then carried out once|Préparé par une personne, approuvé par une autre, puis exécuté une seule fois
+No clean-ups yet|Aucun nettoyage
+Prepare one from an approved policy.|Préparez-en un à partir d'une politique approuvée.
+Records|Enregistrements
+Approved by|Approuvé par
+Carry out|Exécuter
+Carry out this clean-up?|Exécuter ce nettoyage ?
+The words or files are removed for good. It cannot be undone.|Les textes ou fichiers sont supprimés définitivement. Impossible de revenir en arrière.
+Carry it out|L'exécuter
+Retention holds|Blocages de conservation
+While a hold is active nothing about that person is removed|Tant qu'un blocage est actif, rien concernant cette personne n'est supprimé
+Place a hold|Placer un blocage
+Place the hold|Placer le blocage
+Hold placed|Blocage placé
+Hold released|Blocage levé
+No holds|Aucun blocage
+Place one when records must be kept, for example during a dispute.|Placez-en un quand des dossiers doivent être conservés, par exemple pendant un litige.
+Placed by|Placé par
+Released|Levé
+Release|Lever
+Why|Pourquoi
+At least 5 characters.|Au moins 5 caractères.
+Choose a patient|Choisissez un patient
+Patients' requests about their data|Demandes des patients sur leurs données
+See, correct or remove. Medical records are held elsewhere|Consulter, corriger ou supprimer. Les dossiers médicaux sont conservés ailleurs
+Record a request|Enregistrer une demande
+Request recorded|Demande enregistrée
+No requests|Aucune demande
+Record a request when a patient asks.|Enregistrez une demande quand un patient la fait.
+How was the person's identity checked?|Comment l'identité de la personne a-t-elle été vérifiée ?
+Why is it refused?|Pourquoi est-elle refusée ?
+Prepare the copy|Préparer la copie
+Apply the correction|Appliquer la correction
+Remove this person's details?|Supprimer les données de cette personne ?
+Their name, number, email and the words they wrote are removed for good. Dates and counts stay.|Son nom, son numéro, son e-mail et ses textes sont supprimés définitivement. Les dates et totaux restent.
+A copy of their data|Une copie de ses données
+Correct a detail|Corriger une information
+Remove their details|Supprimer ses données
+Detail|Information
+New value|Nouvelle valeur
+What they asked|Ce qu'ils ont demandé
+copy of their data|copie de ses données
+This copy is shown once and is not kept. Give it to the patient only after the identity check, in person or by a secure way.|Cette copie est affichée une seule fois et n'est pas conservée. Remettez-la au patient seulement après la vérification d'identité, en personne ou de façon sécurisée.
+Download|Télécharger
+Blocked: see the reasons|Bloqué : voir les raisons
 On leave|En congé
 On a break|En pause
 On shift|En service
