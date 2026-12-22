@@ -17,7 +17,7 @@ for port in "$API_PORT" "$WEB_PORT"; do [ -n "$(listeners "$port")" ] && { echo 
 ALL=(e2e/login.mjs e2e/seed.mjs e2e/flows.mjs e2e/live.mjs e2e/roles.mjs e2e/widths.mjs e2e/french.mjs e2e/quality.mjs e2e/workspace.mjs
      e2e/routing.mjs e2e/waiting.mjs e2e/attendance.mjs e2e/outbound.mjs e2e/email.mjs e2e/ai.mjs e2e/themes.mjs e2e/wall.mjs
      e2e/tasks.mjs e2e/studio.mjs e2e/workflows.mjs e2e/workforce.mjs e2e/governance.mjs e2e/accounts.mjs e2e/media.mjs e2e/bi.mjs
-     e2e/quick.mjs e2e/summary.mjs e2e/sweep.mjs)
+     e2e/quick.mjs e2e/summary.mjs e2e/setup.mjs e2e/sweep.mjs)
 if [ "$#" -gt 0 ]; then CHECKS=(e2e/login.mjs e2e/seed.mjs "$@"); else CHECKS=("${ALL[@]}"); fi
 
 rm -rf "$WORK"; mkdir -p "$WORK/uploads" "$WORK/backups" "$WORK/logs"

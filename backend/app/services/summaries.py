@@ -63,12 +63,11 @@ def build_sections(db: Session, conv: Conversation) -> tuple[dict, int]:
 
 def _model_text(db: Session, conv: Conversation) -> tuple[str, str, str]:
     """A short text from the configured model, only when one is connected and the hospital allowed outside use. Otherwise empty."""
-    from app.services import ai_control
-    from app.services.conversation import default_provider_row, provider_from_row
+    from app.services import ai_control, ai_tasks
 
     if not get_setting(db, "ai_enabled"):
         return "", "", ""
-    provider = provider_from_row(default_provider_row(db))
+    provider = ai_tasks.provider_for(db, "summarization")
     if provider.kind == "mock":
         return "", "", ""
     try:

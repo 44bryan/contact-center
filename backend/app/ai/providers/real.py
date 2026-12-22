@@ -33,7 +33,7 @@ class AnthropicProvider(LLMProvider):
 
     def chat(self, system, messages, *, model=None, temperature=0.2, max_tokens=500) -> LLMResult:
         anthropic = _sdk("anthropic")
-        client = anthropic.Anthropic(api_key=_need(self.config.api_key, "Anthropic API key"))
+        client = anthropic.Anthropic(api_key=_need(self.config.api_key, "Anthropic API key"), timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)
         mdl = _need(model or self.config.model, "Anthropic model id")
         t0 = time.monotonic()
         try:
@@ -58,6 +58,7 @@ class OpenAICompatibleProvider(LLMProvider):
         kwargs = {"api_key": self.config.api_key or "not-needed-for-local"}
         if self.config.base_url:
             kwargs["base_url"] = self.config.base_url
+        kwargs.update(timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)  # the task layer owns retries and fallback
         return openai.OpenAI(**kwargs)
 
     def chat(self, system, messages, *, model=None, temperature=0.2, max_tokens=500) -> LLMResult:
@@ -84,7 +85,8 @@ class AzureOpenAIProvider(OpenAICompatibleProvider):
         return openai.AzureOpenAI(
             api_key=_need(self.config.api_key, "Azure OpenAI key"),
             azure_endpoint=_need(self.config.base_url, "Azure endpoint"),
-            api_version=_need(self.config.extra.get("api_version", ""), "Azure api_version"))
+            api_version=_need(self.config.extra.get("api_version", ""), "Azure api_version"),
+            timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)
 
 
 class BedrockProvider(LLMProvider):

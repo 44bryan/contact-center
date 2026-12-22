@@ -1,5 +1,96 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+AI tasks|Tâches d’IA
+Each job can use its own provider, time limit and fallback|Chaque tâche peut avoir son propre fournisseur, sa limite de temps et son secours
+If an AI provider is slow or down, the conversation goes to staff. The contact centre keeps working without any AI.|Si un fournisseur d’IA est lent ou en panne, la conversation passe au personnel. Le centre de contact continue de fonctionner sans IA.
+Task|Tâche
+Fallbacks|Secours
+Limit|Limite
+Last check|Dernier contrôle
+On this network|Sur ce réseau
+Outside provider|Fournisseur externe
+Built-in test provider|Fournisseur de test intégré
+No feature calls a model for this yet|Aucune fonction n’appelle encore un modèle pour cette tâche
+Answered|A répondu
+This AI task is on|Cette tâche d’IA est activée
+Off means staff do this job themselves.|Désactivée : le personnel fait ce travail lui-même.
+The default provider|Le fournisseur par défaut
+Model (blank uses the provider's)|Modèle (vide : celui du fournisseur)
+Time limit (seconds)|Limite de temps (secondes)
+Retries before the fallback|Nouvelles tentatives avant le secours
+First fallback|Premier secours
+Second fallback|Deuxième secours
+A fallback outside this network may be used|Un secours hors de ce réseau peut être utilisé
+Patient text would leave this network. Leave off unless the hospital has authorised it.|Le texte des patients quitterait ce réseau. Laissez désactivé sans autorisation de l’hôpital.
+Smallest confidence to answer (0 to 1, blank uses the global setting)|Confiance minimale pour répondre (0 à 1, vide : réglage général)
+AI task saved|Tâche d’IA enregistrée
+Patient chatbot|Assistant pour les patients
+Answers from approved documents|Réponses issues des documents approuvés
+Embeddings|Représentations vectorielles
+Conversation summaries|Résumés de conversation
+Sentiment analysis|Analyse du sentiment
+Intent detection|Détection de l’intention
+Speech to text|Reconnaissance vocale
+Text to speech|Synthèse vocale
+Translation|Traduction
+Agent assistance|Aide à l’agent
+Document answers|Réponses documentaires
+Summaries|Résumés
+Intent|Intention
+Requests each day|Requêtes par jour
+Calls to an AI model, by date in UTC|Appels à un modèle d’IA, par date UTC
+Time to the answer, all providers|Délai de réponse, tous fournisseurs
+Median|Médiane
+Slowest 5%|5 % les plus lents
+No AI calls in this period|Aucun appel d’IA sur cette période
+Calls appear here once an AI provider answers patients or staff. The built-in test provider records none.|Les appels apparaissent ici quand un fournisseur d’IA répond aux patients ou au personnel. Le fournisseur de test intégré n’en enregistre aucun.
+By provider and model|Par fournisseur et modèle
+Cost is an estimate from the unit prices set for each provider|Le coût est une estimation d’après les prix unitaires de chaque fournisseur
+By AI job|Par tâche d’IA
+Which task the calls were made for|Pour quelle tâche les appels ont été faits
+Requests by AI job|Requêtes par tâche d’IA
+Requests|Requêtes
+Tokens in|Jetons en entrée
+Tokens out|Jetons en sortie
+Estimated cost|Coût estimé
+Month by month|Mois par mois
+Calculated AI cost, and what suppliers billed|Coût d’IA calculé, et ce que les fournisseurs ont facturé
+The AI figure is calculated from token use and unit prices. Billed figures are only what someone typed in from an invoice. A month with nothing typed in shows a dash, not zero.|Le chiffre d’IA est calculé d’après les jetons et les prix unitaires. Les montants facturés sont seulement ceux saisis d’après une facture. Un mois sans saisie affiche un tiret, pas zéro.
+Month|Mois
+AI, calculated|IA, calculé
+Billed, typed in|Facturé, saisi
+Estimates, typed in|Estimations saisies
+Messages sent|Messages envoyés
+Cost type|Type de coût
+Kind|Nature
+Billed (from an invoice)|Facturé (d’après une facture)
+My estimate|Mon estimation
+Amount|Montant
+Invoice or receipt number|Numéro de facture ou de reçu
+What is it based on?|Sur quoi est-ce basé ?
+Add cost|Ajouter un coût
+Cost saved|Coût enregistré
+Cost removed|Coût supprimé
+Typed-in costs|Coûts saisis
+Billed|Facturé
+No costs have been typed in. Add an invoice amount above when one arrives.|Aucun coût saisi. Ajoutez un montant de facture ci-dessus à sa réception.
+Email provider|Fournisseur de messagerie
+Telephony|Téléphonie
+Infrastructure|Infrastructure
+Test the connection|Tester la connexion
+Test passed|Test réussi
+Test failed|Test échoué
+Tested {x}|Testé {x}
+Last worked {x}|Dernier succès {x}
+Test result|Résultat du test
+How to set this up|Comment le configurer
+Background worker|Tâches de fond
+Incoming webhooks|Webhooks entrants
+Speech to text and text to speech|Reconnaissance et synthèse vocales
+Reminders, campaigns, workflows|Rappels, campagnes, workflows
+Where everything is stored|Où tout est stocké
+Messages arriving from outside|Messages arrivant de l’extérieur
+Transcripts and spoken replies|Transcriptions et réponses vocales
 Conversation summary|Résumé de la conversation
 Summary|Résumé
 No summary yet. One is made when a patient is passed to staff and when the conversation is resolved.|Pas encore de résumé. Il est créé quand un patient est transmis au personnel et quand la conversation est résolue.

@@ -1,6 +1,6 @@
 /** Referrals, workforce, workflows and integrations. */
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightLeft, Bot, Briefcase, Check, DatabaseBackup, FileText, GitBranch, Globe, History, Link2, ListChecks, LucideIcon, Mail, MessageCircle, Minus, Pause, Phone, Play, Plus, Smartphone, Zap } from "lucide-react";
+import { ArrowRightLeft, Bot, Briefcase, Check, DatabaseBackup, FileText, GitBranch, Globe, History, Link2, ListChecks, LucideIcon, Mail, MessageCircle, Minus, Pause, Phone, Play, Plus, Smartphone, Timer, X, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ContactPicker, deptName, patientName, useDepartments } from "../components/records";
@@ -64,17 +64,26 @@ export function Referrals() {
 const LINKS: Record<string, [LucideIcon, string]> = {
   ai: [Bot, "Automatic replies"], whatsapp: [MessageCircle, "Messages with patients"], email: [Mail, "Newsletters and messages"], sms: [Smartphone, "Codes and reminders"],
   voice: [Phone, "Voice calls"], webchat: [Globe, "Messages from the website"], ehr: [FileText, "Medical records"], backup: [DatabaseBackup, "Encrypted copies of the data"],
+  worker: [Timer, "Reminders, campaigns, workflows"], database: [DatabaseBackup, "Where everything is stored"], webhooks: [Link2, "Messages arriving from outside"], speech: [Phone, "Transcripts and spoken replies"],
 };
+const HEALTH: Record<string, [string, "" | "ok" | "warn" | "bad"]> = { healthy: ["Test passed", "ok"], failing: ["Test failed", "bad"], untested: ["Not tested", ""] };
 const STATE: Record<string, [string, "" | "ok" | "warn", string]> = {
   live: ["In use", "ok", ""], ready: ["Ready", "warn", "Everything is set, but it is not in use yet."], simulated: ["Simulated", "warn", "Simulated for now. Nothing leaves this system."],
   not_configured: ["Not connected", "", ""], not_built: ["Not built yet", "", "The connection is not built yet."],
 };
 export function Integrations() {
-  const { t, can } = useApp(); const go = useNavigate();
+  const { t, can } = useApp(); const go = useNavigate(); const qc = useQueryClient(); const [testing, setTesting] = useState("");
+  const run = useMutation({ mutationFn: (k: string) => { setTesting(k); return api(`/integrations/${k}/test`, { method: "POST" }); }, onSettled: () => { setTesting(""); qc.invalidateQueries({ queryKey: ["integrations"] }); }, onError: failed });
   const q = useQuery({ queryKey: ["integrations"], queryFn: () => api("/integrations/status") }), all: any[] = q.data?.items ?? [], on = all.filter((x) => x.status === "live"), off = all.filter((x) => x.status !== "live");
   const row = (x: any) => {
     const [Icon, what] = LINKS[x.key] ?? [Link2, ""], [label, tone, note] = STATE[x.status] ?? [words(x.status), "", ""], other = x.missing.filter((m: string) => !x.needs.some((n: any) => n.name === m));
     return <li key={x.key} className="row top" style={{ padding: "16px 20px", gap: 14 }}><span className="chan"><Icon size={16} aria-hidden="true" /></span><div className="grow stack g4"><b className="b">{t(x.name)}</b><p className="small sec">{t(what)}. {t(note)}</p>
+      <div className="row wrap g8">{x.can_test && can("settings.manage") && <Button sm busy={testing === x.key} onClick={() => run.mutate(x.key)}>Test the connection</Button>}
+        <Badge tone={(HEALTH[x.health] ?? HEALTH.untested)[1]}>{t((HEALTH[x.health] ?? HEALTH.untested)[0])}</Badge>
+        {x.last_test?.at && <span className="cap mut">{t("Tested {x}", { x: when(utc(x.last_test.at)) })}</span>}
+        {x.last_ok_at && <span className="cap mut">{t("Last worked {x}", { x: when(utc(x.last_ok_at)) })}</span>}</div>
+      {x.last_test?.steps?.length > 0 && <ul className="small stack g4" aria-label={t("Test result")}>{x.last_test.steps.map((st: any, i: number) => <li key={i} className="row top">{st.ok === true ? <Check size={14} aria-hidden="true" /> : st.ok === false ? <X size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}<span><b className="b">{t(st.name)}</b>{st.detail ? <span className="sec"> · {st.detail}</span> : null}</span></li>)}</ul>}
+      {!!x.setup_steps?.length && <details className="small"><summary className="link" style={{ cursor: "pointer" }}>{t("How to set this up")}</summary><ol className="stack g4" style={{ margin: "6px 0 0 18px" }}>{x.setup_steps.map((st: string, i: number) => <li key={i}>{t(st)}</li>)}</ol></details>}
       {(!!x.needs.length || !!other.length || !!x.remaining.length) && <details className="small"><summary className="link" style={{ cursor: "pointer" }}>{t("What is needed")}</summary><ul className="stack g4" style={{ marginTop: 6, overflowWrap: "anywhere" }}>
         {x.needs.map((n: any) => <li key={n.name} className="row">{n.set ? <Check size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}<span className="mono">{n.name}</span><span className="mut">{t(n.set ? "Set" : "Not set")}</span></li>)}
         {other.map((m: string) => <li key={m} className="row"><Minus size={14} aria-hidden="true" />{t(m)}</li>)}{x.remaining.map((m: string) => <li key={m} className="sec">{t(m)}</li>)}

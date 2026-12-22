@@ -103,13 +103,27 @@ def build_mime(db: Session, m: EmailMessage) -> Mime:
     return mime
 
 
+def open_smtp(s, timeout: int):
+    """A connected, encrypted SMTP session. "none" is allowed only for a server on this machine, so a password never crosses a network in clear."""
+    mode = (s.smtp_security or "starttls").lower()
+    if mode == "ssl":
+        return smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=timeout, context=ssl.create_default_context())
+    smtp = smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=timeout)
+    if mode == "none":
+        if s.smtp_host not in ("localhost", "127.0.0.1", "::1"):
+            smtp.close()
+            raise smtplib.SMTPException("SMTP_SECURITY=none is only allowed for a mail server on this machine")
+    else:
+        smtp.starttls(context=ssl.create_default_context())
+    return smtp
+
+
 def smtp_send(mime: Mime, recipients: list[str]) -> dict:
     s = get_settings()
     if not (s.smtp_host and s.smtp_from):
         return {"status": "failed", "error": "The mail server is not set up"}
     try:
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
+        with open_smtp(s, 20) as smtp:
             if s.smtp_user:
                 smtp.login(s.smtp_user, s.smtp_password)
             refused = smtp.send_message(mime, to_addrs=recipients)

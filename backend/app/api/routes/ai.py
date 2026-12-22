@@ -242,3 +242,78 @@ def evaluation(days: int = Query(30, ge=1, le=366), _: User = Depends(require("a
             "flagged": [{"message_id": f.message_id, "conversation_id": m.conversation_id, "verdict": f.verdict, "note": f.note,
                          "reply": m.body[:300], "created_at": f.created_at.isoformat()}
                         for f, m in rows if f.verdict != "good"][:20]}
+
+
+# ---------------------------------------------------------------- one provider per AI task
+@router.get("/ai/tasks")
+def list_tasks(_: User = Depends(require("ai.view", "ai.manage")), db: Session = Depends(get_db)):
+    """Every AI job, which provider does it, its limits, its fallbacks and how that provider has been doing."""
+    from app.services import ai_tasks
+    return {"items": [ai_tasks.describe(db, t) for t in ai_tasks.TASKS],
+            "note": "A task with no provider chosen uses the default provider. If every provider fails the conversation simply goes to staff."}
+
+
+class TaskIn(BaseModel):
+    enabled: bool | None = None
+    provider_id: str | None = None
+    model: str | None = None
+    timeout_s: int | None = None
+    retries: int | None = None
+    fallback_ids: list[str] | None = None
+    allow_external_fallback: bool | None = None
+    min_confidence: float | None = None
+
+
+@router.put("/ai/tasks/{task}")
+def update_task(task: str, body: TaskIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    from app.services import ai_tasks
+    if task not in ai_tasks.TASKS:
+        raise HTTPException(404, "Unknown AI task")
+    sent = body.model_dump(exclude_unset=True)
+    try:
+        cfg = ai_tasks.validate(db, task, sent)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    before = ai_tasks.config(db, task)
+    ai_tasks.save(db, task, cfg)
+    audit(db, user, "ai.task.update", "ai_task", task, {"changed": sorted(k for k in sent if before.get(k) != cfg.get(k))})
+    db.commit()
+    return ai_tasks.describe(db, task)
+
+
+@router.post("/ai/tasks/{task}/test")
+def test_task(task: str, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    """Checks every provider in the task's chain, one by one. Sends the word ping and nothing else."""
+    from app.services import ai_tasks
+    if task not in ai_tasks.TASKS:
+        raise HTTPException(404, "Unknown AI task")
+    results = []
+    for row in ai_tasks.chain(db, task):
+        try:
+            h = svc.provider_from_row(row).health()
+        except Exception as exc:  # noqa: BLE001
+            h = {"ok": False, "error": str(exc)[:300]}
+        ai_tasks.record_health(row, bool(h.get("ok")), int(h.get("latency_ms") or 0), h.get("error", ""))
+        results.append({"id": row.id, "name": row.name, "local": ai_tasks.is_local(row), **{k: h.get(k) for k in ("ok", "model", "latency_ms", "error")}})
+    audit(db, user, "ai.task.test", "ai_task", task, {"providers": len(results), "ok": sum(1 for r in results if r["ok"])})
+    db.commit()
+    return {"task": task, "results": results or [{"name": "Built-in mock", "ok": True, "local": True, "model": "mock"}]}
+
+
+@router.get("/ai/health")
+def ai_health(_: User = Depends(require("ai.view", "ai.manage")), db: Session = Depends(get_db)):
+    """Each provider's last check, and how its calls went in the last 24 hours (from the calls themselves)."""
+    from datetime import timedelta
+    from app.core.security import utcnow
+    from app.services.ai_tasks import is_local as ai_tasks_is_local
+    since = utcnow() - timedelta(hours=24)
+    calls = {r[0]: (r[1], r[2]) for r in db.execute(select(AIUsageRecord.provider, func.count(), func.avg(AIUsageRecord.latency_ms))
+                                                    .where(AIUsageRecord.created_at >= since, AIUsageRecord.is_test.is_(False)).group_by(AIUsageRecord.provider)).all()}
+    out = []
+    for p in db.scalars(select(AIProviderConfig).order_by(AIProviderConfig.name)).all():
+        n, avg = calls.get(p.kind, (0, 0))
+        h = p.last_health or {}
+        out.append({"id": p.id, "name": p.name, "kind": p.kind, "model": p.model, "is_default": p.is_default, "local": ai_tasks_is_local(p),
+                    "last_check": h, "calls_24h": n, "avg_latency_ms_24h": round(float(avg or 0)),
+                    "state": "unchecked" if not h else ("healthy" if h.get("ok") else "failing")})
+    return {"items": out}

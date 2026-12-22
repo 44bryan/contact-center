@@ -89,7 +89,7 @@ _stop = threading.Event()
 
 def run_all(db: Session) -> None:
     """Every periodic job. One failure does not stop the others."""
-    from app.services.ai_control import run_limit_alert
+    from app.services.ai_control import run_budget_alert, run_limit_alert
     from app.services.briefing import run_briefing
     from app.services.mail import run_incoming, run_scheduled
     from app.services.outbound import run_outbound
@@ -98,10 +98,11 @@ def run_all(db: Session) -> None:
     from app.services.tasks import run_tasks
     from app.services.workflows import run_workflows
     from app.services.governance import run_governance
+    failed_jobs: list[str] = []
     for name, job in (("automation", run_automation), ("reply targets", run_sla), ("bulk messages", run_outbound),
                       ("routing", run_routing),
                       ("scheduled email", run_scheduled), ("incoming email", run_incoming),
-                      ("AI limits", run_limit_alert), ("morning briefing", run_briefing), ("follow-up tasks", run_tasks), ("workflows", run_workflows), ("data governance notices", run_governance)):
+                      ("AI limits", run_limit_alert), ("AI budget", run_budget_alert), ("morning briefing", run_briefing), ("follow-up tasks", run_tasks), ("workflows", run_workflows), ("data governance notices", run_governance)):
         try:
             result = job(db)
             if any(v for k, v in result.items() if k != "enabled"):
@@ -109,6 +110,13 @@ def run_all(db: Session) -> None:
         except Exception:  # noqa: BLE001 - the loop must survive any single failure
             db.rollback()
             log.exception("%s failed", name)
+            failed_jobs.append(name)
+    try:  # a heartbeat so the setup screen can say whether the background worker is really running
+        from app.services.common import set_setting
+        set_setting(db, "worker_heartbeat", {"at": utcnow().isoformat(), "failed_jobs": failed_jobs})
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
 
 
 def _loop(interval: int) -> None:

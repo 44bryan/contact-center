@@ -2,6 +2,7 @@
 import { AlertTriangle, BarChart3, CircleCheck, Download, HeartPulse, Info, RefreshCw, Table2 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Ledger, UsagePanels } from "../components/costs";
 import { Bars, ChartTable, Columns, Donut, Heatmap, Legend, Point, Row, SegBar, share, TrendLine } from "../components/charts";
 import { deptName, patientName, useDepartments, useOpenConversation } from "../components/records";
 import { Badge, Button, Change, channelLabel, CHANNELS, Dialog, failed, Field, Form, Input, KV, Kpis, LinkButton, Note, PageHead, Panel, Select, Table, toast, Toggle, Values } from "../components/ui";
@@ -200,6 +201,8 @@ export function Costs() {
         <Panel title="AI cost each day" sub="In FCFA, by date in UTC" q={summary.data ? base : summary} empty={!!s && !s.total_usd && { icon: BarChart3, title: "No cost in this period", text: s.requests ? "The model in use has no price, so its cost is zero." : "Costs appear after the first AI reply." }}><Columns data={points} height={190} unit="FCFA" label="AI cost each day" fmt={(n) => num(n, { maximumFractionDigits: n < 10 ? 2 : 0 })} /></Panel>
         <Panel title="Budget this month" q={summary}>{s && <Budget b={s.budget} />}</Panel>
       </div>
+      <UsagePanels />
+      <Ledger />
       <Panel title="Cost simulator" sub="What each month would cost at different volumes" acts={a && <Badge tone={ok ? "ok" : "warn"}>{ok ? "Prices checked" : "Example prices"}</Badge>} q={base}>
         {a && <div className="stack g20">
           <Form error={sim.error} onSubmit={(v, by) => sim.mutate({ a: { ...Object.fromEntries(FIELDS.map(([k]) => [k, Number(v[k])])), verified: ok }, save: by === "save" })}>

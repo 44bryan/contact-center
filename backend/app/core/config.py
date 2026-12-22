@@ -48,6 +48,7 @@ class Settings(BaseModel):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    smtp_security: str = "starttls"      # starttls | ssl | none (none only for a mail server on this machine)
     imap_host: str = ""                  # incoming mail; the address must match one shared mailbox
     imap_port: int = 993
     imap_user: str = ""
@@ -93,7 +94,7 @@ def get_settings() -> Settings:
         backup_key=os.getenv("BACKUP_KEY", ""),
         smtp_host=os.getenv("SMTP_HOST", ""), smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", ""), smtp_password=os.getenv("SMTP_PASSWORD", ""),
-        smtp_from=os.getenv("SMTP_FROM", ""),
+        smtp_from=os.getenv("SMTP_FROM", ""), smtp_security=os.getenv("SMTP_SECURITY", "starttls").lower(),
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         public_base_url=os.getenv("PUBLIC_BASE_URL", "http://localhost:8000"),
         imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),

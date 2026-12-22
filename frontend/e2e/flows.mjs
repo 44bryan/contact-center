@@ -1,5 +1,5 @@
 // Does the work a person does, on a TEST copy of the database. Usage: node e2e/flows.mjs [name,name|all]
-import { launch, open, go, settle } from './app.mjs';
+import { launch, open, go, settle, URL_, TOK } from './app.mjs';
 import fs from 'fs';
 const want = (process.argv[2] || 'all').split(','), b = await launch(), log = [];
 const uid = Date.now().toString(36).slice(-5);
@@ -43,6 +43,11 @@ const flows = {
     const card = p.locator('.lane article').filter({ hasText: uid }); await card.getByRole('button', { name: 'Mark as contacted' }).click(); await T(p, 'Referral updated'); await p.waitForTimeout(400); ok(await p.locator('.lane').nth(1).locator('article').filter({ hasText: uid }).count(), 'did not move'); return 'picker, required fields, create, move stage';
   },
   async qa(p) {
+    // This flow makes its own conversation with a staff reply, so it does not rely on any other test having run first.
+    const H = { Authorization: `Bearer ${TOK.admin}`, 'Content-Type': 'application/json' }, api = async (u, body) => (await fetch(URL_ + '/api/v1' + u, { method: 'POST', headers: H, body: JSON.stringify(body ?? {}) })).json();
+    const made = await api('/simulator/inbound', { phone: `+23769${uid.replace(/\D/g, '1').padEnd(7, '2').slice(0, 7)}`, name: `QA Subject ${uid}`, text: 'I want to speak to a person please', channel: 'whatsapp' });
+    const asAgent = async (u, body) => (await fetch(URL_ + '/api/v1' + u, { method: 'POST', headers: { ...H, Authorization: `Bearer ${TOK.agent}` }, body: JSON.stringify(body ?? {}) })).json(); // a different person answers, so the administrator may evaluate it
+    await asAgent(`/conversations/${made.conversation_id}/takeover`); await asAgent(`/conversations/${made.conversation_id}/messages`, { body: 'Synthetic reply from a test agent' });
     await go(p, '/qa'); await btn(p, 'New evaluation').click(); const d = dlg(p); ok(!/ID/.test(await d.innerText()), 'still asks for an ID');
     const cs = await p.evaluate(async () => { const h = { Authorization: `Bearer ${sessionStorage.micei_token}` }, g = async u => (await fetch('/api/v1' + u, { headers: h })).json(); for (const c of (await g('/conversations?limit=100')).items) { const x = await g('/conversations/' + c.id); if (x.messages.some(m => m.body.startsWith('Synthetic reply from a test agent'))) return x.contact.display_name || x.contact.phone; } });
     ok(cs, 'no conversation with staff replies'); await pick(p, d.getByRole('combobox').first(), cs); await p.waitForTimeout(500);

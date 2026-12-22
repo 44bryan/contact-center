@@ -67,6 +67,26 @@ def run_limit_alert(db: Session) -> dict:
     return {"ai_limit_alerts": len(told)}
 
 
+def run_budget_alert(db: Session) -> dict:
+    """Tell the people who see costs when this month's estimated spend passes the alert level (once a month for each level)."""
+    budget = float(get_setting(db, "monthly_budget_usd") or 0)
+    if not budget:
+        return {"budget_alerts": 0}
+    alert_at = float(get_setting(db, "budget_alert_percent") or 80)
+    month = utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    spent = float(db.scalar(select(func.coalesce(func.sum(AIUsageRecord.est_cost_usd), 0.0)).where(AIUsageRecord.created_at >= month, AIUsageRecord.is_test.is_(False))) or 0)
+    used = spent / budget * 100
+    level = "budget_exceeded" if used >= 100 else "budget_warning" if used >= alert_at else None
+    if not level or db.scalar(select(Notification.id).where(Notification.kind == level, Notification.created_at >= month).limit(1)):
+        return {"budget_alerts": 0}
+    told = staff_with(db, "costs.view")
+    title = "The monthly AI budget is used up" if level == "budget_exceeded" else f"The monthly AI budget is {used:.0f}% used"
+    for uid in told:
+        notify(db, uid, level, title, f"Estimated {spent:.2f} of {budget:.2f} USD this month. This is a calculation, not an invoice.", link="/costs")
+    db.commit()
+    return {"budget_alerts": len(told)}
+
+
 class DraftRefused(Exception):
     pass
 
@@ -113,7 +133,8 @@ def draft(db: Session, conv: Conversation, kind: str, suggestions: list[dict], p
                          output_tokens=result.output_tokens, latency_ms=result.latency_ms, is_test=conv.is_test,
                          est_cost_usd=estimate_llm_cost_usd(result.input_tokens, result.output_tokens,
                                                             price.usd_per_million_input if price else 0.0,
-                                                            price.usd_per_million_output if price else 0.0)))
+                                                            price.usd_per_million_output if price else 0.0),
+                         task="summarization" if kind == "summary" else "agent_assist"))
     if kind == "reply":
         ok, reason = guardrails.validate_response(result.text, sources)
         if not ok:

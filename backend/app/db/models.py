@@ -322,6 +322,7 @@ class AIUsageRecord(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     est_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)  # ESTIMATE from configured unit prices, not a bill
     is_test: Mapped[bool] = mapped_column(Boolean, default=False)
+    task: Mapped[str] = mapped_column(String(20), default="chatbot", index=True)  # which AI job made the call
     created_at: Mapped[datetime] = created()
 
 
@@ -1172,3 +1173,18 @@ class ConversationSummary(Base):
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class CostEntry(Base):
+    """A cost someone typed in: either what a supplier billed (an invoice) or an estimate. Never mixed up: `kind` says which."""
+    __tablename__ = "cost_entries"
+    id: Mapped[str] = pk()
+    category: Mapped[str] = mapped_column(String(16), index=True)  # ai | whatsapp | email | sms | telephony | infrastructure | other
+    period: Mapped[str] = mapped_column(String(7), index=True)  # YYYY-MM
+    kind: Mapped[str] = mapped_column(String(8))  # billed | estimate
+    amount: Mapped[float] = mapped_column(Float)
+    currency: Mapped[str] = mapped_column(String(3), default="USD")  # USD | XAF
+    reference: Mapped[str] = mapped_column(String(80), default="")  # an invoice number, or what the estimate is based on
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()

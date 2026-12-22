@@ -30,7 +30,7 @@ from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
 from app.services import media
-from app.services import summaries, workflows
+from app.services import ai_tasks, summaries, workflows
 from app.services.routing import URGENT, auto_assign, is_open
 from app.services.ai_control import LimitedProvider
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
@@ -87,14 +87,17 @@ def build_orchestrator(db: Session, synthetic: bool = False, preview: bool = Fal
         agents[a.key] = AgentProfile(a.key, a.name, a.system_instructions or "", set(a.tools or []), a.model or "",
                                      a.temperature, a.max_tokens, a.is_active)
     emergency = get_setting(db, "emergency_message") or {}
+    chat_provider = ai_tasks.provider_for(db, "chatbot")
     cfg = OrchestratorConfig(
         hospital_name=settings.hospital_name,
         default_language=get_setting(db, "default_language") or "en",
-        confidence_threshold=float(get_setting(db, "confidence_threshold") or 0.5),
+        confidence_threshold=float(ai_tasks.config(db, "rag")["min_confidence"] or get_setting(db, "confidence_threshold") or 0.5),
         emergency_patterns=get_setting(db, "emergency_patterns") or None,
         emergency_message={k: v for k, v in emergency.items() if v} or None)
-    return Orchestrator(LimitedProvider(db, provider_from_row(default_provider_row(db))), ToolRegistry(hospital_backend(db, synthetic, preview)),
+    orch = Orchestrator(LimitedProvider(db, chat_provider), ToolRegistry(hospital_backend(db, synthetic, preview)),
                         load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
+    orch.task_provider = chat_provider  # the provider that answered, for pricing the call
+    return orch
 
 
 def _sender(channel: str):
@@ -257,7 +260,8 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
                       identity_verified=verified, first_turn=first_turn,
                       names=(contact.display_name or "", sender_name or ""))
     try:
-        r = build_orchestrator(db, synthetic or is_test, preview=is_test).handle(ctx)
+        orchestrator = build_orchestrator(db, synthetic or is_test, preview=is_test)
+        r = orchestrator.handle(ctx)
     except Exception:  # noqa: BLE001 - never lose a patient message because the AI failed
         log.exception("orchestrator failure")
         db.rollback()
@@ -312,12 +316,12 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
         if previous_resolution:  # a rating does not reopen a resolved conversation
             conv.status, conv.resolved_by, conv.resolved_at = "resolved", previous_resolution[0], previous_resolution[1]
     if r.usage:
-        row = default_provider_row(db)
+        row = getattr(orchestrator, "task_provider", None) and orchestrator.task_provider.used or default_provider_row(db)
         cost = estimate_llm_cost_usd(usage["input_tokens"], usage["output_tokens"],
                                      row.usd_per_million_input if row else 0.0, row.usd_per_million_output if row else 0.0)
         db.add(AIUsageRecord(conversation_id=conv.id, provider=usage["provider"], model=usage["model"],
                              input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
-                             latency_ms=usage["latency_ms"], est_cost_usd=cost, is_test=is_test))
+                             latency_ms=usage["latency_ms"], est_cost_usd=cost, is_test=is_test, task="chatbot"))
     for t in r.tool_calls:
         db.add(AIToolExecution(conversation_id=conv.id, tool=t["tool"], args=t.get("args") or {}, ok=bool(t.get("ok")),
                                error=t.get("error"), duration_ms=t.get("duration_ms") or 0))
