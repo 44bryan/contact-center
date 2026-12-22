@@ -124,3 +124,31 @@ class WhatsAppCloudSender:
         if components:
             template["components"] = components
         return self._post({"messaging_product": "whatsapp", "to": to, "type": "template", "template": template})
+
+
+def download_media(media_id: str, access_token: str, graph_version: str, max_bytes: int, client=None) -> bytes:
+    """Fetch a patient's file from the Cloud API: first the temporary URL for the id, then the bytes (documented flow).
+
+    Written to the published API and tested against a stand-in; it has not run against Meta's service because no
+    credentials are available. Raises ValueError for anything unexpected, so the caller can hand over to a person.
+    """
+    import httpx
+    headers = {"Authorization": f"Bearer {access_token}"}
+    own = client is None
+    client = client or httpx.Client(timeout=30)
+    try:
+        meta = client.get(f"https://graph.facebook.com/{graph_version}/{media_id}", headers=headers)
+        meta.raise_for_status()
+        url = meta.json().get("url", "")
+        if not url.startswith("https://"):
+            raise ValueError("no download address")
+        r = client.get(url, headers=headers)
+        r.raise_for_status()
+        if len(r.content) > max_bytes:
+            raise ValueError("file too large")
+        return r.content
+    except httpx.HTTPError as exc:
+        raise ValueError(f"download failed: {exc}") from exc
+    finally:
+        if own:
+            client.close()

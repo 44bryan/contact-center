@@ -5,7 +5,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
-import { ask, Badge, Button, channelLabel, CHANNELS, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
+import { MediaTools, MediaView } from "../components/media";
+import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -80,7 +81,7 @@ function Rate({ id }: { id: string }) {
 }
 
 function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void }) {
-  const { t } = useApp();
+  const { t, can } = useApp();
   const kind = m.direction === "note" ? "note-m" : m.direction === "in" ? "" : m.sender_type === "ai" ? "ai" : "staff";
   const facts = [m.meta?.intent && t("Subject: {x}", { x: t(words(m.meta.intent)) }), m.meta?.sources?.length && t("Source: {x}", { x: m.meta.sources.map((s: any) => s.title).join(", ") }), m.meta?.provider === "mock" && t("Example AI model"), ...(m.meta?.flags ?? []).map((f: string) => t(words(f)))].filter(Boolean);
   return (
@@ -89,7 +90,8 @@ function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?
         {kind === "ai" ? <><Bot size={13} aria-hidden="true" /><b>{t("AI assistant")}</b></> : kind === "staff" ? <><User size={13} aria-hidden="true" /><b>{m.sender_user_id ? staff(m.sender_user_id) : t("Automatic message")}</b></> : kind === "note-m" ? <><Lock size={13} aria-hidden="true" /><b>{t("Internal note")}{m.sender_user_id && `, ${staff(m.sender_user_id)}`}</b></> : <b>{name}</b>}
         <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${t(words(m.delivery_status)).toLowerCase()}`}</span>
       </header>
-      <div className="bub">{m.body}</div>
+      {(!m.media?.length || m.body !== m.meta?.media_label) && <div className="bub">{m.body}</div>}
+      {!!m.media?.length && <MediaView items={m.media} edit={can("conversations.reply")} />}
       {kind === "ai" && <Rate id={m.id} />}
       {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
@@ -148,6 +150,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
             onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } }} />
           <ErrorNote error={send.error} />
           <div className="row">
+            {canSend && (note || c.can_send_media) && <MediaTools id={id} note={note} disabled={busy} onSent={done} />}
             {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
             {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
             <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
@@ -227,12 +230,13 @@ export function Inbox() {
   const { user, can, t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
   const [view, setView] = useState<View>(() => (params.get("view") === "waiting" ? "waiting" : "open")); const [channel, setChannel] = useState(""); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim());
   const [page, setPage] = useState(0); const [details, setDetails] = useState(false); const [simulate, setSimulate] = useState(false);
+  const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
-  const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}`;
+  const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
   const counts = useQueries({ queries: (["open", "waiting", "mine"] as View[]).map((v) => ({ queryKey: ["conversations", "count", v], queryFn: () => api(`/conversations?limit=1&${FILTER[v]}`), refetchInterval: 30000 })) }).map((x) => (x.data as any)?.total ?? null);
-  const items: any[] = q.data?.items ?? [], total = q.data?.total ?? 0, filtered = !!(channel || find);
+  const items: any[] = q.data?.items ?? [], total = q.data?.total ?? 0, filtered = !!(channel || find || Object.keys(more).length);
   const row = (c: any) => {
     const I = CHANNELS[c.channel]?.icon ?? MessageCircle, urgent = c.priority === "urgent" && !/resolved|closed/.test(c.status);
     return (
@@ -252,10 +256,18 @@ export function Inbox() {
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
           <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} /></div>
+          <div className="row wrap" style={{ gap: 6 }}>
+            <Select fit label="Assigned to" value={more.assigned ?? ""} opts={[["", "Anyone"], ["me", "Me"], ["none", "Unassigned"]]} onChange={(e) => setOne("assigned", e.target.value)} />
+            <Select fit label="Handled by" value={more.control ?? ""} opts={[["", "AI or staff"], ["ai", "AI"], ["human", "Staff"]]} onChange={(e) => setOne("control", e.target.value)} />
+            <Select fit label="Priority" value={more.priority ?? ""} opts={[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]]} onChange={(e) => setOne("priority", e.target.value)} />
+            <CheckBox label="Unread" checked={more.unread === "true"} onChange={(e) => setOne("unread", e.target.checked ? "true" : "")} />
+            <CheckBox label="Waiting for a person" checked={more.handover === "true"} onChange={(e) => setOne("handover", e.target.checked ? "true" : "")} />
+            <CheckBox label="Search message text" checked={more.in_messages === "true"} onChange={(e) => setOne("in_messages", e.target.checked ? "true" : "")} />
+        </div>
         </div>
         <div className="scroll" style={{ padding: 6 }}>
           {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? <ul>{items.map(row)}</ul>
-            : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); })}>Clear filters</Button>} />
+            : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); setMore({}); })}>Clear filters</Button>} />
             : <State icon={InboxIcon} title={view === "waiting" ? "No one is waiting" : "No conversations"} text={view === "mine" ? "Conversations you take over appear here." : "New messages from patients will appear here."} />}
         </div>
         {total > 30 && <Pager page={page} pages={Math.ceil(total / 30)} onPage={setPage} busy={q.isFetching} />}

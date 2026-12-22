@@ -24,6 +24,13 @@ export class ApiError extends Error {
   constructor(message: string, public status = 0) { super(message); }
 }
 
+/** A protected file (a patient's photo, a voice note) fetched with the sign-in and returned as a blob. */
+export async function apiBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(`/api/v1${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store", signal });
+  if (!res.ok) throw new ApiError(res.status === 404 ? "The file is no longer available." : "The file could not be opened.", res.status);
+  return res.blob();
+}
+
 type Options = { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal };
 
 export async function api<T = any>(path: string, opts: Options = {}): Promise<T> {

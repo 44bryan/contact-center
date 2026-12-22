@@ -25,6 +25,9 @@ class Settings(BaseModel):
     mfa_encryption_key: str = ""         # Fernet key(s), comma-separated, newest first
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = "./data/uploads"
+    stt_api_url: str = ""    # speech-to-text endpoint; empty keeps voice notes inside the hospital
+    stt_api_key: str = ""
+    stt_model: str = "whisper-1"
     seed_demo_data: bool = True
     seed_admin_email: str = "admin@micei.local"
     seed_admin_password: str = "ChangeMe-Demo-2026"
@@ -75,6 +78,7 @@ def get_settings() -> Settings:
         ehr_connector=os.getenv("EHR_CONNECTOR", "local"),
         mfa_encryption_key=os.getenv("MFA_ENCRYPTION_KEY", ""),
         upload_dir=os.getenv("UPLOAD_DIR", "./data/uploads"),
+        stt_api_url=os.getenv("STT_API_URL", ""), stt_api_key=os.getenv("STT_API_KEY", ""), stt_model=os.getenv("STT_MODEL", "whisper-1"),
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
         seed_admin_email=os.getenv("SEED_ADMIN_EMAIL", "admin@micei.local"),
         seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD", "ChangeMe-Demo-2026"),

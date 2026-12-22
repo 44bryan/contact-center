@@ -29,6 +29,7 @@ from app.core.security import utcnow
 from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
+from app.services import media
 from app.services.routing import URGENT, auto_assign, is_open
 from app.services.ai_control import LimitedProvider
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
@@ -165,7 +166,8 @@ def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) 
 
 
 def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_name: str = "",
-                   external_id: str | None = None, is_test: bool = False, synthetic: bool = False) -> dict:
+                   external_id: str | None = None, is_test: bool = False, synthetic: bool = False,
+                   files: list[dict] | None = None) -> dict:
     # 1-3. validate source upstream (webhook signature); de-duplicate here
     if external_id:
         db.add(WebhookEvent(source=channel, external_id=external_id))
@@ -193,10 +195,22 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
     history_rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.direction.in_(("in", "out")))
                               .order_by(Message.created_at.desc()).limit(12)).all()
     history = [ChatMessage("user" if m.direction == "in" else "assistant", m.body) for m in reversed(history_rows)]
-    db.add(Message(conversation_id=conv.id, direction="in", sender_type="contact", body=text, external_id=external_id))
+    inbound = Message(conversation_id=conv.id, direction="in", sender_type="contact", body=text, external_id=external_id)
+    db.add(inbound)
+    if files:
+        db.flush()
+        media.attach_inbound(db, inbound, files)
+        text = inbound.body  # the caption or the transcript is what the assistant reads
     conv.last_inbound_at, conv.updated_at, conv.unread = utcnow(), utcnow(), (conv.unread or 0) + 1
     db.commit()
     base = {"conversation_id": conv.id, "duplicate": False}
+    if files and not media.readable(inbound):
+        # A file or a voice note the assistant cannot read: a person answers. It is never guessed at.
+        conv.control, conv.status = "human", "awaiting_human"
+        _open_escalation(db, conv, "media_received", "normal")
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "none", "reply": None, "escalated": True, "escalation_reason": "media_received"}
 
     # Opt-out / opt-in keywords (STOP / START) are honoured immediately, whoever is in control.
     command = consent_command(text) if channel in ("whatsapp", "sms") else None

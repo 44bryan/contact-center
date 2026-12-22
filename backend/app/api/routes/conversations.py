@@ -1,8 +1,10 @@
 import asyncio
 import json
+from typing import Literal
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import contains_eager
@@ -12,11 +14,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import Page, current_user, get_or_404, require, user_from_token
 from app.channels import whatsapp
 from app.core.config import get_settings
-from app.db.models import Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, Ticket, User
+from app.db.models import Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, MessageMedia, Ticket, User
 from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
+from app.services import media
 from app.services import sla
-from app.services.common import hub
+from app.services.common import audit, hub
 from app.services.outbound import apply_receipt
 
 router = APIRouter()
@@ -41,12 +44,23 @@ def conv_out(c: Conversation) -> dict:
 
 def msg_out(m: Message) -> dict:
     return {"id": m.id, "direction": m.direction, "sender_type": m.sender_type, "sender_user_id": m.sender_user_id,
-            "body": m.body, "delivery_status": m.delivery_status, "meta": m.meta or {}, "created_at": m.created_at.isoformat()}
+            "body": m.body, "delivery_status": m.delivery_status, "meta": m.meta or {}, "created_at": m.created_at.isoformat(), "media": []}
+
+
+def with_media(db: Session, items: list[dict]) -> list[dict]:
+    found = media.for_messages(db, [m["id"] for m in items])
+    for m in items:
+        m["media"] = found.get(m["id"], [])
+    return items
 
 
 @router.get("/conversations")
 def list_conversations(status: str | None = None, channel: str | None = None, q: str | None = Query(None, max_length=100),
-                       mine: bool = False, include_test: bool = False, page: Page = Depends(),
+                       mine: bool = False, include_test: bool = False,
+                       assigned: str | None = Query(None, max_length=40, description="me | none | a user id"),
+                       control: Literal["ai", "human"] | None = None, unread: bool = False, handover: bool = False,
+                       priority: Literal["low", "normal", "high", "urgent"] | None = None, tag: str | None = Query(None, max_length=40),
+                       in_messages: bool = False, page: Page = Depends(),
                        user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     stmt = select(Conversation).join(Contact)
     if not include_test:
@@ -61,9 +75,28 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
         stmt = stmt.where(Conversation.channel == channel)
     if mine:
         stmt = stmt.where(Conversation.assigned_user_id == user.id)
+    if assigned == "me":
+        stmt = stmt.where(Conversation.assigned_user_id == user.id)
+    elif assigned == "none":
+        stmt = stmt.where(Conversation.assigned_user_id.is_(None))
+    elif assigned:
+        stmt = stmt.where(Conversation.assigned_user_id == assigned)
+    if control:
+        stmt = stmt.where(Conversation.control == control)
+    if unread:
+        stmt = stmt.where(Conversation.unread > 0)
+    if handover:  # the AI has asked for a person and nobody has answered yet
+        stmt = stmt.where(Conversation.status.in_(("awaiting_human", "escalated")))
+    if priority:
+        stmt = stmt.where(Conversation.priority == priority)
+    if tag:
+        stmt = stmt.where(Conversation.id.in_(select(ConversationTag.conversation_id).where(func.lower(ConversationTag.tag) == tag.strip().lower())))
     if q:
         like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like)))
+        match = [func.lower(Contact.display_name).like(like), Contact.phone.like(like)]
+        if in_messages:  # searching the text of messages is opt-in: it is slower and shows more
+            match.append(Conversation.id.in_(select(Message.conversation_id).where(Message.direction != "note", func.lower(Message.body).like(like))))
+        stmt = stmt.where(or_(*match))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     preview = (select(Message.body).where(Message.conversation_id == Conversation.id, Message.direction != "note")
                .order_by(Message.created_at.desc()).limit(1).scalar_subquery())
@@ -80,7 +113,7 @@ def get_conversation(conv_id: str, _: User = Depends(require("conversations.view
     c = get_or_404(db, Conversation, conv_id)
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
-    return {**conv_out(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": [msg_out(m) for m in reversed(msgs[:500])], "has_older": len(msgs) > 500,
+    return {**conv_out(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
 
@@ -154,6 +187,75 @@ def send_message(conv_id: str, body: MessageIn, user: User = Depends(require("co
     db.commit()
     hub.publish({"type": "conversation.updated", "id": c.id})
     return msg_out(m)
+
+
+def _media_ok(c: Conversation) -> bool:
+    """Files go only where they are really delivered. A channel that is not connected for files gets no send control."""
+    if c.is_synthetic or c.is_test or c.channel == "playground":
+        return True
+    return c.channel == "whatsapp" and not get_settings().whatsapp_live_enabled  # recorded as simulated, never shown as delivered
+
+
+def _media_allowed(c: Conversation) -> None:
+    if not _media_ok(c):
+        raise HTTPException(409, "Sending files on this channel is not connected yet. You can add the file as an internal note.")
+
+
+@router.post("/conversations/{conv_id}/media")
+def send_media(conv_id: str, file: UploadFile = File(...), caption: str = Form("", max_length=1000), note: bool = Form(False),
+               duration_ms: int = Form(0, ge=0, le=media.MAX_VOICE_MS), waveform: str = Form("", max_length=600),
+               user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    c = _lock_thread(db, conv_id)
+    if not note and c.status in ("resolved", "closed"):
+        raise HTTPException(409, "Conversation is already resolved")
+    data = file.file.read(max(media.MAX_BYTES.values()) + 1)
+    if note:
+        m = Message(conversation_id=c.id, direction="note", sender_type="agent", sender_user_id=user.id, body=caption.strip() or "File")
+        db.add(m)
+    else:
+        _media_allowed(c)
+        m = svc.agent_reply(db, c, user, caption.strip() or "File")
+    db.flush()
+    row = media.store(db, m.id, file.filename or "", data, duration_ms=duration_ms, waveform=waveform or None)
+    m.meta = {**(m.meta or {}), "media_label": media.LABEL[row.kind]}
+    if not caption.strip():
+        m.body = media.LABEL[row.kind]
+    row.transcript_status = "none" if row.kind != "audio" else "manual"  # what staff send is not transcribed
+    audit(db, user, "media.send", "conversation", c.id, {"kind": row.kind, "size": row.size, "note": note})
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return with_media(db, [msg_out(m)])[0]
+
+
+@router.get("/media/{media_id}")
+def get_media(media_id: str, request: Request, download: bool = False, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    row = get_or_404(db, MessageMedia, media_id)
+    if not (media.media_dir() / row.id).exists():
+        raise HTTPException(404, "The file is no longer available")
+    if not request.headers.get("range"):  # one entry per opening, not one per streamed chunk
+        audit(db, user, "media.view", "message_media", row.id, {"kind": row.kind, "download": download})
+        db.commit()
+    inline = row.kind in ("image", "audio") and not download
+    return FileResponse(media.media_dir() / row.id, media_type=row.content_type, filename=row.filename,
+                        content_disposition_type="inline" if inline else "attachment",
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+                                 "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
+class TranscriptIn(BaseModel):
+    text: str = Field(max_length=4000)
+
+
+@router.put("/media/{media_id}/transcript")
+def correct_transcript(media_id: str, body: TranscriptIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """A person types or corrects what a voice note says. The original recording is kept."""
+    row = get_or_404(db, MessageMedia, media_id)
+    if row.kind != "audio":
+        raise HTTPException(422, "Only voice notes have a transcript")
+    row.transcript, row.transcript_status = body.text.strip(), "manual"
+    audit(db, user, "media.transcript_edit", "message_media", row.id)
+    db.commit()
+    return media.media_out(row)
 
 
 @router.get("/escalations")
@@ -271,6 +373,20 @@ def simulate_inbound(body: SimIn, _: User = Depends(require("conversations.reply
     return svc.handle_inbound(db, channel=body.channel, sender=body.phone, text=body.text, sender_name=body.name, synthetic=True)
 
 
+@router.post("/simulator/inbound-file")
+def simulate_inbound_file(file: UploadFile = File(...), phone: str = Form(max_length=40), text: str = Form("", max_length=1000), name: str = Form("", max_length=120),
+                          duration_ms: int = Form(0, ge=0, le=media.MAX_VOICE_MS), waveform: str = Form("", max_length=600),
+                          _: User = Depends(require("conversations.reply", "ai.playground")), db: Session = Depends(get_db)):
+    """A SIMULATED patient sends a file or a voice note, through the real pipeline. Disabled in production."""
+    if get_settings().is_production:
+        raise HTTPException(403, "The simulator is disabled in production mode")
+    data = file.file.read(max(media.MAX_BYTES.values()) + 1)
+    if not data or (media.sniff(data) or ("",))[0] == "":
+        raise HTTPException(415, "Only images, documents and voice notes are accepted")
+    return svc.handle_inbound(db, channel="whatsapp", sender=phone, text=text, sender_name=name, synthetic=True,
+                              files=[{"filename": file.filename or "", "data": data, "duration_ms": duration_ms, "waveform": waveform}])
+
+
 @router.get("/simulator/outbox")
 def demo_outbox(_: User = Depends(require("conversations.reply", "ai.playground")), db: Session = Depends(get_db)):
     if get_settings().app_mode != "demo":
@@ -300,9 +416,17 @@ def _process_whatsapp(payload: dict) -> None:
                 apply_receipt(db, s.external_id, s.status)
         db.commit()
         for m in messages:
-            text = m.text or f"[{m.type} message received — media handling is not enabled yet]"
+            files = []
+            if m.media_id and m.type in ("image", "document", "audio"):
+                s = get_settings()
+                try:
+                    data = whatsapp.download_media(m.media_id, s.whatsapp_access_token, s.whatsapp_graph_version, max(media.MAX_BYTES.values()))
+                    files = [{"filename": m.type, "data": data, "external_media_id": m.media_id}]
+                except ValueError:
+                    log.warning("could not download %s for message %s", m.type, m.external_id)
+            text = m.text or ("" if files else f"[{m.type} received, but the file could not be fetched]")
             try:
-                svc.handle_inbound(db, channel="whatsapp", sender=m.sender, text=text, sender_name=m.sender_name, external_id=m.external_id)
+                svc.handle_inbound(db, channel="whatsapp", sender=m.sender, text=text, sender_name=m.sender_name, external_id=m.external_id, files=files or None)
             except Exception:  # noqa: BLE001
                 db.rollback()
                 log.exception("failed to process WhatsApp message %s", m.external_id)

@@ -921,6 +921,24 @@ class EmailThread(Base):
     contact: Mapped["Contact | None"] = relationship(lazy="joined")
 
 
+class MessageMedia(Base):
+    """An image, document or voice note on a conversation message. The file lives under UPLOAD_DIR/media."""
+    __tablename__ = "message_media"
+    id: Mapped[str] = pk()
+    message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # image | document | audio
+    filename: Mapped[str] = mapped_column(String(160))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    waveform: Mapped[list] = mapped_column(JSON, default=list)
+    transcript: Mapped[str] = mapped_column(Text, default="")
+    transcript_status: Mapped[str] = mapped_column(String(12), default="none")  # none | pending | done | unavailable | failed | manual
+    external_media_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 class EmailAttachment(Base):
     """The file itself is kept under UPLOAD_DIR/email, outside the database backup."""
     __tablename__ = "email_attachments"

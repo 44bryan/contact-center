@@ -1,5 +1,39 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Record a voice note|Enregistrer une note vocale
+Send voice note|Envoyer la note vocale
+Add voice note|Ajouter la note vocale
+Discard the recording|Supprimer l'enregistrement
+Play voice note|Écouter la note vocale
+Pause voice note|Mettre en pause
+Stop|Arrêter
+Recording|Enregistrement
+Your recording|Votre enregistrement
+Voice note position|Position de la note vocale
+Automatic transcript|Transcription automatique
+Typed by staff|Saisi par le personnel
+Correct the transcript|Corriger la transcription
+Type the transcript|Saisir la transcription
+Transcript|Transcription
+Transcript saved|Transcription enregistrée
+Transcribing…|Transcription en cours…
+No speech-to-text service is connected. Listen to the voice note, or type what it says.|Aucun service de transcription n'est connecté. Écoutez la note vocale ou saisissez son contenu.
+The voice note could not be transcribed. Listen to it, or type what it says.|La note vocale n'a pas pu être transcrite. Écoutez-la ou saisissez son contenu.
+The image could not be opened.|L'image n'a pas pu être ouverte.
+The voice note could not be opened.|La note vocale n'a pas pu être ouverte.
+Image sent in the conversation: {x}|Image envoyée dans la conversation : {x}
+Download {x}|Télécharger {x}
+Added to the conversation|Ajouté à la conversation
+This browser cannot record sound.|Ce navigateur ne peut pas enregistrer le son.
+The microphone is blocked. Allow it in the browser to record.|Le microphone est bloqué. Autorisez-le dans le navigateur pour enregistrer.
+Me|Moi
+Urgent|Urgent
+Anyone|Tout le monde
+Handled by|Traité par
+AI or staff|IA ou personnel
+Any priority|Toute priorité
+Waiting for a person|En attente d'une personne
+Search message text|Chercher dans les messages
 Wall display|Écran mural
 Contact centre now|Le centre de contact en ce moment
 Full screen|Plein écran
