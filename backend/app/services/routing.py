@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import utcnow
 from app.db.models import Conversation, User
+from app.services import workforce
 from app.services.common import get_setting, local_now, notify, staff_with
 
 CLOSED = ("resolved", "closed")
@@ -27,10 +28,13 @@ RANK = {"urgent": 0, "high": 1, "normal": 2, "low": 3}
 
 def is_open(db: Session, at: datetime | None = None) -> bool:
     """Is it within opening hours (hospital local time)? Always true when opening hours are not switched on."""
+    from app.services.workforce import is_closed_day
+    at = at or local_now()
+    if is_closed_day(db, at.date()):  # a closed holiday is closed, whatever the weekly hours say
+        return False
     cfg = get_setting(db, "opening_hours") or {}
     if not cfg.get("enabled"):
         return True
-    at = at or local_now()
     return at.weekday() in cfg.get("days", []) and cfg.get("start", "00:00") <= at.strftime("%H:%M") < cfg.get("end", "24:00")
 
 
@@ -46,6 +50,12 @@ def best_agent(db: Session, conv: Conversation, exclude: str | None = None) -> U
     load, limit = open_load(db), int(cfg.get("max_open_per_agent") or 8)
     free = [u for u in db.scalars(select(User).where(User.id.in_(able), User.availability == "available")
                                   .order_by(User.created_at, User.id)) if load.get(u.id, 0) < limit]
+    if free and workforce.settings(db)["enforce"]:
+        # Only people who are meant to be working now (on a shift, not on a break, not on leave) get a conversation.
+        # An urgent case still goes to whoever is free, because a patient in danger must not wait for the rota.
+        planned = workforce.on_shift_ids(db, department_id=conv.department_id)
+        scheduled = [u for u in free if u.id in planned]
+        free = scheduled or (free if (conv.priority in URGENT) else [])
     if not free:
         return None
     return min(free, key=lambda u: (

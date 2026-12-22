@@ -51,7 +51,8 @@ const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ 
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
-const WorkforcePage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkforceManagement })));
+const MySchedulePage    = lazy(() => import("./pages/Workforce").then(m => ({ default: m.MySchedule })));
+const WorkforcePage      = lazy(() => import("./pages/Workforce").then(m => ({ default: m.WorkforceManagement })));
 const WorkflowBuilderPage= lazy(() => import("./pages/Workflows").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
 const SLAPoliciesPage    = lazy(() => import("./pages/Targets").then(m => ({ default: m.SLAPolicies })));
@@ -92,7 +93,8 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/reports",        label: "Reports",             icon: BarChart3,       perms: ["dashboard.view"],              element: <Reports /> },
     { path: "/costs",          label: "Costs",               icon: Wallet,          perms: ["costs.view"],                  element: <Costs /> },
     { path: "/sentiment",      label: "Sentiment",           icon: HeartPulse,      perms: ["dashboard.view"],              element: <SentimentPage /> },
-    { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["users.manage"],                element: <WorkforcePage /> },
+    { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["workforce.view"],              element: <WorkforcePage /> },
+    { path: "/my-schedule",   label: "My schedule",         icon: CalendarDays,    perms: ["conversations.reply"],         element: <MySchedulePage /> },
     { path: "/qa",             label: "QA",                  icon: Award,           perms: ["qa.view","qa.view_own","qa.manage"], element: <QAScorecardsPage /> },
     { path: "/bi-assistant",   label: "BI Assistant",        icon: Sparkles,        perms: ["dashboard.view"],              element: <BIAssistantPage /> }] },
   { section: "Administration", items: [

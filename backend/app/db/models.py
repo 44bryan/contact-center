@@ -843,6 +843,43 @@ class WorkflowRun(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class Shift(Base):
+    """A planned period of work. Times are hospital local time, like appointment slots."""
+    __tablename__ = "shifts"
+    id: Mapped[str] = pk()
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    start_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    end_at: Mapped[datetime] = mapped_column(DateTime)
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)  # the queue they cover; empty = any
+    breaks: Mapped[list] = mapped_column(JSON, default=list)  # [{"start_at": iso, "end_at": iso}]
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class Leave(Base):
+    __tablename__ = "leaves"
+    id: Mapped[str] = pk()
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    start_date: Mapped[date] = mapped_column(Date, index=True)
+    end_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(12), default="annual")  # annual|sick|training|other
+    status: Mapped[str] = mapped_column(String(12), default="requested", index=True)  # requested|approved|rejected|cancelled
+    note: Mapped[str] = mapped_column(String(300), default="")
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class Holiday(Base):
+    __tablename__ = "holidays"
+    id: Mapped[str] = pk()
+    day: Mapped[date] = mapped_column(Date, unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    closed: Mapped[bool] = mapped_column(Boolean, default=True)  # closed: the hospital is not open and only urgent cases are handed out
+    created_at: Mapped[datetime] = created()
+
+
 Index("ix_messages_conv_created", Message.conversation_id, Message.created_at)
 
 

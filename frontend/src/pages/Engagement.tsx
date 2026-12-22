@@ -60,27 +60,6 @@ export function Referrals() {
   );
 }
 
-/* ---------- Workforce ---------- */
-const AVAIL: Record<string, [string, "" | "ok" | "warn"]> = { available: ["Available", "ok"], busy: ["Busy", "warn"], in_call: ["On a call", "warn"], away: ["Away", ""], offline: ["Offline", ""] };
-export function WorkforceManagement() {
-  const { t, lang } = useApp(); const deps = useDepartments(); const q = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200"), refetchInterval: 30000 });
-  const order = Object.keys(AVAIL), list: any[] = (q.data?.items ?? []).filter((u: any) => u.is_active).sort((a: any, b: any) => order.indexOf(a.availability) - order.indexOf(b.availability)), n = (...k: string[]) => num(list.filter((u) => k.includes(u.availability)).length);
-  const dep = (id?: string) => { const d = deps.data?.items.find((x: any) => x.id === id); return d ? deptName(d, lang) : ""; }, cover = (deps.data?.items ?? []).map((d: any) => ({ d, own: list.filter((u) => u.department_id === d.id) })).filter((x: any) => x.own.length);
-  return (
-    <>
-      <Kpis q={q} items={[{ label: "Available now", value: n("available"), sub: t("of {n} staff", { n: num(list.length) }) }, { label: "Busy or on a call", value: n("busy", "in_call") }, { label: "Away", value: n("away") }, { label: "Offline", value: n("offline") }]} />
-      <div className="grid wide-side">
-        <Panel title="Staff" sub="Available staff first" flush q={q} empty={!!q.data && !list.length && { icon: Briefcase, title: "No staff accounts", text: "Create accounts in Users & Roles." }}>
-          <Table caption="Staff" rows={list} rowKey={(u) => u.id} cols={[{ h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => t(u.role) }, { h: "Department", s: (u) => dep(u.department_id), v: (u) => dep(u.department_id) || "–" }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) },
-            { h: "Status", c: "st", s: (u) => order.indexOf(u.availability), v: (u) => { const [l, tone] = AVAIL[u.availability] ?? [words(u.availability), ""]; return <Badge tone={tone}>{l}</Badge>; } }]} />
-        </Panel>
-        <Panel title="Cover by department" sub="Who can take a conversation now" q={q} empty={!!q.data && !cover.length && { icon: Briefcase, title: "Nothing to show yet", text: "No staff account is linked to a department." }}><ul className="stack">{cover.map(({ d, own }: any) => { const a = own.filter((u: any) => u.availability === "available").length; return <li key={d.id} className="row"><span className="grow">{deptName(d, lang)}</span>{a ? <Badge tone="ok">{t("{n} available", { n: a })}</Badge> : <Badge tone="warn">No one available</Badge>}</li>; })}</ul></Panel>
-      </div>
-      <p className="small mut">{t("Each person sets their own status in the top bar. Shifts and working hours are not recorded yet.")}</p>
-    </>
-  );
-}
-
 /* ---------- Integrations. The server says what each one still needs. It gives the names of settings, never their values. ---------- */
 const LINKS: Record<string, [LucideIcon, string]> = {
   ai: [Bot, "Automatic replies"], whatsapp: [MessageCircle, "Messages with patients"], email: [Mail, "Newsletters and messages"], sms: [Smartphone, "Codes and reminders"],

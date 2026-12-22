@@ -74,6 +74,7 @@ PERMISSIONS = [
     "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.approve", "qa.delete", "qa.export",
     "sla.supervise",  # receives alerts about late replies and reads the results
     "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage",
+    "workforce.view", "workforce.manage",
 ]
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
@@ -88,10 +89,10 @@ DEFAULT_ROLES: dict[str, list[str]] = {
     "Contact Centre Manager": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
                                "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.delete", "qa.approve",
-                               "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage"],
+                               "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage"],
     "Contact Centre Supervisor": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                   "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
-                                  *_QA_STAFF, "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage"],
+                                  *_QA_STAFF, "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage"],
     "Contact Centre Agent": ["conversations.view", "conversations.reply", "contacts.view", "tickets.view", "tickets.manage",
                              "appointments.view", "appointments.manage", "services.view", "knowledge.view", "qa.view_own",
                              "contacts.manage", "tasks.view", "tasks.manage"],

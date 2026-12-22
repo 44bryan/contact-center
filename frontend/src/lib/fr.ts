@@ -1,5 +1,87 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+On leave|En congé
+On a break|En pause
+On shift|En service
+Not scheduled|Non planifié
+Not online|Pas en ligne
+No shift|Sans service
+On shift now|En service maintenant
+Scheduled but not online|Planifiés mais pas en ligne
+Online without a shift|En ligne sans service
+Check on them|À vérifier
+Today is a closed holiday: {name}. Only urgent cases are handed out.|Aujourd'hui est un jour férié fermé : {name}. Seuls les cas urgents sont distribués.
+Staff now|Personnel en ce moment
+No staff to show|Aucun personnel à afficher
+Staff who answer patients appear here.|Le personnel qui répond aux patients apparaît ici.
+Rota|Planning
+Open follow-ups|Suivis ouverts
+Hours this week|Heures cette semaine
+Edit shift|Modifier le service
+Plan a shift|Planifier un service
+Save shift|Enregistrer le service
+Shift saved|Service enregistré
+Shift removed|Service supprimé
+Earlier than 'From' means the next morning.|Plus tôt que « De » signifie le lendemain matin.
+Break from|Pause de
+Break to|Pause à
+The department they answer for. Empty means any.|Le service pour lequel ils répondent. Vide : tous.
+I accept the warnings, if any|J'accepte les avertissements éventuels
+Remove the shift|Supprimer le service
+Remove this shift?|Supprimer ce service ?
+The person is told.|La personne est prévenue.
+Week|Semaine
+Repeat for 4 weeks|Répéter pendant 4 semaines
+Copy this week to the next 4 weeks?|Copier cette semaine sur les 4 suivantes ?
+Shifts that clash with leave or other shifts are skipped.|Les services qui chevauchent un congé ou un autre service sont ignorés.
+Copy|Copier
+shifts copied|services copiés
+skipped because of a clash|ignorés à cause d'un chevauchement
+Shifts this week|Services de la semaine
+Routing and the schedule|Distribution et planning
+When this is on, a waiting conversation goes only to someone who is on a shift right now, not on a break and not on leave. Urgent cases still go to anyone who is free. It is off until a rota has been entered.|Quand ceci est activé, une conversation en attente va seulement à une personne en service, ni en pause ni en congé. Les cas urgents vont toujours à toute personne libre. Désactivé tant qu'un planning n'est pas saisi.
+Follow the schedule when handing out conversations|Suivre le planning pour distribuer les conversations
+People needed while the hospital is open|Personnes nécessaires pendant l'ouverture
+Cover for the next 7 days|Couverture des 7 prochains jours
+{n} hours are below the number needed|{n} heures sont sous le nombre requis
+Every open hour has enough people|Chaque heure d'ouverture a assez de personnes
+People on duty each hour|Personnes de service chaque heure
+below the number needed|sous le nombre requis
+Shaded: open hours with fewer people than needed. Faded: the hospital is closed.|Ombré : heures d'ouverture avec moins de personnes que nécessaire. Estompé : l'hôpital est fermé.
+Ask for leave|Demander un congé
+No leave recorded|Aucun congé enregistré
+Requests appear here.|Les demandes apparaissent ici.
+Annual leave|Congé annuel
+Sick leave|Congé maladie
+Training|Formation
+Days|Jours
+Refuse|Refuser
+Request sent|Demande envoyée
+Decided. Shifts to rearrange:|Décidé. Services à réorganiser :
+Hospital holidays|Jours fériés de l'hôpital
+On a closed holiday only urgent cases are handed out|Un jour férié fermé, seuls les cas urgents sont distribués
+Add a holiday|Ajouter un jour férié
+No holidays listed|Aucun jour férié
+Add the days the hospital is closed.|Ajoutez les jours de fermeture de l'hôpital.
+Holiday added|Jour férié ajouté
+Open as usual|Ouvert comme d'habitude
+Cover|Couverture
+Holidays|Jours fériés
+Each person still sets their own status in the top bar. The schedule says who is meant to be working; the status says who is.|Chaque personne règle toujours son statut dans la barre du haut. Le planning dit qui doit travailler ; le statut dit qui travaille.
+You are on leave today.|Vous êtes en congé aujourd'hui.
+You are on a break.|Vous êtes en pause.
+You are on shift until {time}.|Vous êtes en service jusqu'à {time}.
+You have no shift right now.|Vous n'avez pas de service en ce moment.
+My shifts|Mes services
+My leave|Mes congés
+No shifts planned|Aucun service planifié
+Your supervisor plans shifts. You are told when one is added.|Votre superviseur planifie les services. Vous êtes prévenu à chaque ajout.
+No leave planned|Aucun congé prévu
+Ask for leave and a supervisor decides.|Demandez un congé et un superviseur décide.
+Coming holidays|Prochains jours fériés
+closed|fermé
+Break|Pause
+My schedule|Mon planning
 Condition (yes or no)|Condition (oui ou non)
 Decision (several ways)|Décision (plusieurs voies)
 Action|Action
