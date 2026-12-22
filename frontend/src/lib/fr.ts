@@ -1,5 +1,95 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Condition (yes or no)|Condition (oui ou non)
+Decision (several ways)|Décision (plusieurs voies)
+Action|Action
+Tell staff|Prévenir le personnel
+Wait|Attendre
+Ask for approval|Demander une approbation
+Hand over to a person|Passer à une personne
+Supervisors|Superviseurs
+The person handling the conversation|La personne qui gère la conversation
+Everyone who answers patients|Tous ceux qui répondent aux patients
+Appointment staff|Personnel des rendez-vous
+Administrators|Administrateurs
+Anyone who manages follow-ups|Tous ceux qui gèrent les suivis
+Try again if it fails|Réessayer en cas d'échec
+Once|Une fois
+Twice|Deux fois
+Three times|Trois fois
+If it still fails|Si cela échoue encore
+Stop and show the problem|Arrêter et montrer le problème
+Carry on with the next step|Passer à l'étape suivante
+How|Comment
+Value|Valeur
+For 'is one of', separate with commas.|Pour « est l'un de », séparez par des virgules.
+Look at|Regarder
+Wait (minutes)|Attendre (minutes)
+Who can approve|Qui peut approuver
+What they are asked|Ce qu'on leur demande
+Who is told|Qui est prévenu
+Do this|Faire ceci
+Follow-up title|Titre du suivi
+Due in (minutes)|Échéance dans (minutes)
+Given to|Confié à
+Step name|Nom de l'étape
+Delete step|Supprimer l'étape
+Add a step|Ajouter une étape
+Add step|Ajouter l'étape
+Then go to|Puis aller à
+If yes, go to|Si oui, aller à
+If no, go to|Si non, aller à
+Any other value, go to|Pour toute autre valeur, aller à
+Add a value to look for|Ajouter une valeur à chercher
+End here|Terminer ici
+Which event|Quel événement
+After how many minutes|Après combien de minutes
+How many hours before|Combien d'heures avant
+Run every (minutes)|Exécuter toutes les (minutes)
+Design|Conception
+Start|Début
+Test this workflow|Tester ce workflow
+Run the test|Lancer le test
+Waiting for your approval|En attente de votre approbation
+Reject|Refuser
+Cancel run|Annuler l'exécution
+Edit the design|Modifier la conception
+Publish again|Publier à nouveau
+Publish the changes|Publier les modifications
+Start now|Lancer maintenant
+Start it now?|Le lancer maintenant ?
+The steps are carried out for real.|Les étapes sont réellement exécutées.
+Published versions|Versions publiées
+Copy into the draft|Copier dans le brouillon
+Copied into the draft. Publish it to use it.|Copié dans le brouillon. Publiez-le pour l'utiliser.
+Live: version {n}|En service : version {n}
+Not published|Non publié
+changes not published|modifications non publiées
+steps|étapes
+Start from|Partir de
+A blank workflow|Un workflow vide
+No steps yet. Open the design to add them.|Aucune étape. Ouvrez la conception pour en ajouter.
+Nothing was recorded.|Rien n'a été enregistré.
+A test changes nothing. Nobody is told, nothing is created and no message is sent. Each step says what it would do.|Un test ne change rien. Personne n'est prévenu, rien n'est créé et aucun message n'est envoyé. Chaque étape dit ce qu'elle ferait.
+Steps are carried out for real once a workflow is published: staff are told and follow-ups are created. Messages to patients are only delivered through connected channels. Use Test first.|Les étapes sont réellement exécutées une fois un workflow publié : le personnel est prévenu et des suivis sont créés. Les messages aux patients ne partent que par des canaux connectés. Utilisez d'abord Test.
+The message is only delivered when the patient's channel is connected. Until then it is recorded as simulated.|Le message n'est remis que si le canal du patient est connecté. D'ici là, il est enregistré comme simulé.
+AI hands over to a person|L'IA passe à une personne
+After-hours message|Message hors des heures d'ouverture
+Missed call|Appel manqué
+Unanswered message|Message sans réponse
+Complaint escalation|Escalade d'une plainte
+Target missed|Objectif manqué
+Answer to a campaign|Réponse à une campagne
+The AI asks for a person|L'IA demande une personne
+A patient writes when the hospital is closed|Un patient écrit alors que l'hôpital est fermé
+A patient's message has no answer after some minutes|Le message d'un patient reste sans réponse après quelques minutes
+A call ended without anyone speaking|Un appel s'est terminé sans que personne ne parle
+A complaint is opened|Une plainte est ouverte
+A patient did not come to an appointment|Un patient n'est pas venu à son rendez-vous
+An appointment is coming up|Un rendez-vous approche
+A reply or resolution target is missed|Un objectif de réponse ou de résolution est manqué
+A follow-up is overdue|Un suivi est en retard
+A patient answers a campaign or broadcast|Un patient répond à une campagne ou à une diffusion
 Newsletter studio|Studio de newsletter
 Add a block|Ajouter un bloc
 Blocks|Blocs

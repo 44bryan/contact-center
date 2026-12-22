@@ -34,6 +34,9 @@ def attendance(ref: str, body: AttendanceIn, user: User = Depends(require("appoi
         raise HTTPException(409, "This appointment has not started yet")
     a.status = body.status
     audit(db, user, "appointment.attendance", "appointment", ref, {"status": body.status})
+    if body.status == "no_show" and not a.is_synthetic:
+        from app.services import workflows
+        workflows.emit(db, "appointment.no_show", {"appointment_ref": ref, "contact_id": a.contact_id or "", "kind": "appointment"}, a.id)
     db.commit()
     return DbHospitalBackend(db).get_appointment(ref)
 

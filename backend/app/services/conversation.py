@@ -30,6 +30,7 @@ from app.core.automation import consent_command
 from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
 from app.services import media
+from app.services import workflows
 from app.services.routing import URGENT, auto_assign, is_open
 from app.services.ai_control import LimitedProvider
 from app.services.common import audit, get_setting, hub, local_now, notify, staff_with
@@ -142,6 +143,7 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
         db.add(Escalation(conversation_id=conv.id, reason=reason, priority=priority))
         if conv.is_test:
             return
+        workflows.emit(db, "handover.requested", workflows.ctx_of(conv, reason=reason), f"{conv.id}:{reason}:{utcnow().timestamp():.0f}")
         chosen = auto_assign(db, conv, priority)
         # The owner, or everyone who can answer. A new conversation has no owner yet, so staff would not be told otherwise.
         # An urgent case that routing just handed to one person is still announced to everyone.
@@ -287,6 +289,7 @@ def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_
         "provider": usage.get("provider"), "model": usage.get("model"), "steps": r.steps})
     conv.state, conv.language, conv.agent_key, conv.last_intent = r.state, r.language, r.agent, r.intent
     contact.preferred_language = r.language
+    workflows.after_inbound(db, conv)
     if r.escalate:
         _open_escalation(db, conv, r.escalation_reason or "unspecified", r.priority)
         if r.priority in ("high", "urgent"):

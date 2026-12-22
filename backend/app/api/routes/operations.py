@@ -254,6 +254,9 @@ def create_ticket(body: TicketIn, user: User = Depends(require("tickets.manage")
         db.rollback()
         raise HTTPException(422, "Unknown department or conversation") from None
     audit(db, user, "ticket.create", "ticket", t.id, {"ref": t.ref})
+    if t.kind == "complaint":
+        from app.services import workflows
+        workflows.emit(db, "complaint.opened", {"contact_id": t.contact_id or "", "conversation_id": t.conversation_id or "", "kind": "complaint", "priority": t.priority}, t.id)
     db.commit()
     return ticket_out(t)
 

@@ -52,7 +52,7 @@ const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ 
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
 const WorkforcePage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkforceManagement })));
-const WorkflowBuilderPage= lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkflowBuilder })));
+const WorkflowBuilderPage= lazy(() => import("./pages/Workflows").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
 const SLAPoliciesPage    = lazy(() => import("./pages/Targets").then(m => ({ default: m.SLAPolicies })));
 

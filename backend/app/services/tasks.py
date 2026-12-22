@@ -52,6 +52,8 @@ def run_tasks(db: Session) -> dict:
         for uid in staff_with(db, "sla.supervise", t.department_id):
             notify(db, uid, "task", "A follow-up is overdue", t.title, link=f"/tasks?id={t.id}", entity_type="task", entity_id=t.id)
         out["escalated"] += 1
+        from app.services import workflows
+        workflows.emit(db, "task.overdue", {"contact_id": t.contact_id or "", "conversation_id": t.conversation_id or "", "kind": t.kind, "priority": t.priority}, t.id)
     # One follow-up per missed appointment, created once however often this runs.
     missed = db.execute(select(Appointment).where(Appointment.status == "no_show", ~Appointment.id.in_(
         select(FollowUpTask.appointment_id).where(FollowUpTask.appointment_id.is_not(None)))).limit(50)).scalars().all()

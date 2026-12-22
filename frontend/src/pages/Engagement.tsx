@@ -81,40 +81,6 @@ export function WorkforceManagement() {
   );
 }
 
-/* ---------- Workflows ---------- */
-const TRIGGER: [string, string][] = [["event", "When something happens"], ["schedule", "On a schedule"], ["webhook", "From another system"], ["manual", "Started by staff"]];
-const stepName = (s: any) => String(typeof s === "string" ? s : s?.label ?? s?.name ?? s?.data?.label ?? s?.type ?? "");
-function Runs({ w, onClose }: { w: any; onClose: () => void }) {
-  const { t } = useApp(); const q = useQuery({ queryKey: ["workflows", "runs", w.id], queryFn: () => api(`/workflows/${w.id}/runs?limit=50`) }); const list: any[] = q.data?.items ?? [];
-  return <Dialog drawer title="Run history" onClose={onClose}><div className="db"><QueryState q={q} empty={!!q.data && !list.length && { icon: History, title: "No runs yet", text: "Each run appears here." }}><ol className="timeline">{list.map((r) => <li key={r.id}><History size={17} aria-hidden="true" /><div className="row"><span className="grow num">{when(utc(r.started_at))}</span><Status value={r.status} /></div>{(r.execution_log ?? []).some((x: any) => /simulat/i.test(x.note ?? "")) && <p className="cap mut">{t("Simulated. No step was carried out.")}</p>}{r.error && <p className="cap" style={{ color: "var(--urgent-ink)" }}>{r.error}</p>}</li>)}</ol></QueryState></div></Dialog>;
-}
-export function WorkflowBuilder() {
-  const { t } = useApp(); const qc = useQueryClient(); const [sel, setSel] = useState<string | null>(null); const [form, setForm] = useState(false); const [runs, setRuns] = useState(false);
-  const q = useQuery({ queryKey: ["workflows"], queryFn: () => api("/workflows") }); const list: any[] = q.data?.items ?? [], w = list.find((x) => x.id === sel) ?? list[0], done = () => qc.invalidateQueries({ queryKey: ["workflows"] });
-  const act = useMutation({ mutationFn: (to: string) => api(`/workflows/${w.id}/${to}`, { method: "POST" }), onSuccess: (_, to) => toast(to === "run" ? "Run recorded. No step was carried out." : "Workflow updated"), onError: failed, onSettled: done });
-  const add = useMutation({ mutationFn: (v: Values) => api("/workflows", { body: { name: v.name.trim(), trigger_type: v.trigger, description: v.text.trim() } }), onSuccess: (r) => { toast("Workflow created"); setForm(false); setSel(r.id); }, onSettled: done });
-  const addButton = <Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>New workflow</Button>, start = (x: any) => t(TRIGGER.find((k) => k[0] === x.trigger_type)?.[1] ?? words(x.trigger_type));
-  return (
-    <>
-      <Note tone="warn">Workflows can be recorded and published, but the steps are not carried out yet. Every run is simulated.</Note>
-      <PageHead>{addButton}</PageHead>
-      <div className="grid wide-side">
-        <Panel title="Workflows" flush q={q} empty={!!q.data && !list.length && { icon: GitBranch, title: "No workflows yet", text: "Create one to describe a repeated task." }}><Table caption="Workflows" rows={list} rowKey={(x) => x.id} onRow={(x) => setSel(x.id)} isOn={(x) => x.id === w?.id} cols={[{ h: "Name", c: "main", s: (x) => x.name, v: (x) => <div><LinkButton onClick={() => setSel(x.id)}>{x.name}</LinkButton><div className="cap mut" style={{ fontWeight: 400 }}>{t("Version {n}", { n: x.version })}</div></div> }, { h: "Starts", s: start, v: start }, { h: "Runs", c: "n", s: (x) => x.total_runs, v: (x) => num(x.total_runs) }, { h: "Last run", s: (x) => x.last_run_at, v: (x) => (x.last_run_at ? when(utc(x.last_run_at)) : t("Never")) }, { h: "Status", c: "st", s: (x) => x.status, v: (x) => <Status value={x.status} /> }]} /></Panel>
-        {w && <Panel title={<>{w.name}</>} sub={w.description && <>{w.description}</>}><div className="stack g16">
-          {w.nodes?.length ? <ol className="flow">{w.nodes.map((s: any, i: number) => { const I = i === 0 ? Zap : ListChecks; return <li key={i}><I size={18} aria-hidden="true" /><div><span className="cap mut">{i === 0 ? t("Starts") : t("Step {n}", { n: i })}</span><p>{words(stepName(s))}</p></div></li>; })}</ol> : <p className="sec">{t("No steps are recorded for this workflow.")}</p>}
-          <div className="row wrap">
-            {w.status === "draft" && <Button kind="primary" busy={act.isPending} onClick={() => act.mutate("publish")}>Publish</Button>}{w.status === "paused" && <Button kind="primary" icon={Play} busy={act.isPending} onClick={() => act.mutate("publish")}>Resume</Button>}
-            {w.status === "published" && <><Button icon={Pause} disabled={act.isPending} onClick={() => act.mutate("pause")}>Pause</Button><Button icon={Play} disabled={act.isPending} onClick={() => act.mutate("run")}>Simulate a run</Button></>}
-            <Button kind="quiet" icon={History} onClick={() => setRuns(true)}>Run history</Button>
-            {w.status !== "archived" && <Button kind="quiet" disabled={act.isPending} onClick={async () => { if (await ask({ title: "Archive this workflow?", text: "An archived workflow cannot be published again.", yes: "Archive", danger: true })) act.mutate("archive"); }}>Archive</Button>}
-          </div></div></Panel>}
-      </div>
-      {runs && w && <Runs w={w} onClose={() => setRuns(false)} />}
-      {form && <FormDrawer title="New workflow" submit="Create workflow" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Workflow name"><Input name="name" required maxLength={200} /></Field><Field label="Starts"><Select name="trigger" opts={TRIGGER} /></Field><Field label="Description"><Textarea name="text" maxLength={1000} /></Field></FormDrawer>}
-    </>
-  );
-}
-
 /* ---------- Integrations. The server says what each one still needs. It gives the names of settings, never their values. ---------- */
 const LINKS: Record<string, [LucideIcon, string]> = {
   ai: [Bot, "Automatic replies"], whatsapp: [MessageCircle, "Messages with patients"], email: [Mail, "Newsletters and messages"], sms: [Smartphone, "Codes and reminders"],

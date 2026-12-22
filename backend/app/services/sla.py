@@ -247,6 +247,8 @@ def run_sla(db: Session, now: datetime | None = None) -> dict:
                    link=f"/inbox?id={conv.id}", entity_type="conversation", entity_id=conv.id)
         if late:
             audit(db, None, "sla.breach", "conversation", conv.id, {"target": part, "minutes": c["target_min"], "alerted": len(people)})
+            from app.services import workflows
+            workflows.emit(db, "sla.breach", workflows.ctx_of(conv, reason=part), ref)
         try:
             db.commit()
         except IntegrityError:  # another worker sent it first

@@ -800,7 +800,8 @@ class WorkflowDefinition(Base):
     nodes: Mapped[list] = mapped_column(JSON, default=list)  # visual node graph
     edges: Mapped[list] = mapped_column(JSON, default=list)  # connections between nodes
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft|published|paused|archived
-    version: Mapped[int] = mapped_column(Integer, default=1)
+    version: Mapped[int] = mapped_column(Integer, default=1)          # the draft's revision number
+    published_version: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the snapshot that runs
     total_runs: Mapped[int] = mapped_column(Integer, default=0)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
@@ -808,14 +809,36 @@ class WorkflowDefinition(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
-class WorkflowRun(Base):
-    __tablename__ = "workflow_runs"
+class WorkflowVersion(Base):
+    """What was published, kept as it was. Runs use a published version, never the draft being edited."""
+    __tablename__ = "workflow_versions"
+    __table_args__ = (UniqueConstraint("workflow_id", "number", name="uq_workflow_version"),)
     id: Mapped[str] = pk()
     workflow_id: Mapped[str] = mapped_column(ForeignKey("workflow_definitions.id"), index=True)
-    status: Mapped[str] = mapped_column(String(20), default="running", index=True)  # running|completed|failed|cancelled
+    number: Mapped[int] = mapped_column(Integer)
+    trigger_type: Mapped[str] = mapped_column(String(40))
+    trigger_config: Mapped[dict] = mapped_column(JSON, default=dict)
+    nodes: Mapped[list] = mapped_column(JSON, default=list)
+    edges: Mapped[list] = mapped_column(JSON, default=list)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    published_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class WorkflowRun(Base):
+    __tablename__ = "workflow_runs"
+    __table_args__ = (UniqueConstraint("workflow_id", "dedupe_key", name="uq_workflow_run_once"),)
+    id: Mapped[str] = pk()
+    workflow_id: Mapped[str] = mapped_column(ForeignKey("workflow_definitions.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="running", index=True)  # running|waiting|awaiting_approval|completed|failed|cancelled|rejected
     trigger_data: Mapped[dict] = mapped_column(JSON, default=dict)
     execution_log: Mapped[list] = mapped_column(JSON, default=list)  # step-by-step log
     error: Mapped[str] = mapped_column(String(500), default="")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    dedupe_key: Mapped[str | None] = mapped_column(String(200), nullable=True)  # the same event never starts the same workflow twice
+    state: Mapped[dict] = mapped_column(JSON, default=dict)  # where it is: next node, context, who must approve
+    resume_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False)
     started_at: Mapped[datetime] = created()
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
