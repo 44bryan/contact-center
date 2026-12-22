@@ -544,6 +544,8 @@ class Newsletter(Base):
     unsubscribed_count: Mapped[int] = mapped_column(Integer, default=0)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    blocks: Mapped[list] = mapped_column(JSON, default=list)   # the studio's design: header, text, image, button ...
+    design: Mapped[dict] = mapped_column(JSON, default=dict)   # brand colours, hospital name, address
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
     open_count = synonym("opened_count")
@@ -985,3 +987,39 @@ class FollowUpTask(Base):
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class NewsletterTemplate(Base):
+    """A newsletter layout the hospital saved for reuse. The built-in ones live in code."""
+    __tablename__ = "newsletter_templates"
+    id: Mapped[str] = pk()
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    blocks: Mapped[list] = mapped_column(JSON, default=list)
+    design: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class EmailSuppression(Base):
+    """An address that must not receive bulk email: unsubscribed, bounced, complained or blocked by staff."""
+    __tablename__ = "email_suppressions"
+    id: Mapped[str] = pk()
+    email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    reason: Mapped[str] = mapped_column(String(20))  # unsubscribed | bounced | complaint | manual
+    source: Mapped[str] = mapped_column(String(120), default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class SandboxEmail(Base):
+    """A test email kept inside the application. Nothing here was delivered to anyone."""
+    __tablename__ = "sandbox_emails"
+    id: Mapped[str] = pk()
+    recipient: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[str] = mapped_column(String(300))
+    html: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    newsletter_id: Mapped[str | None] = mapped_column(ForeignKey("newsletters.id"), nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()

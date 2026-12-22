@@ -67,10 +67,12 @@ class SmtpEmailSender:
             raise ValueError("SMTP host and sender address are required")
         self.host, self.port, self.user, self.password, self.sender = host, port, user, password, sender
 
-    def send(self, to: str, subject: str, body: str, attachment: tuple[str, bytes, str] | None = None) -> dict:
+    def send(self, to: str, subject: str, body: str, attachment: tuple[str, bytes, str] | None = None, html: str | None = None) -> dict:
         msg = EmailMessage()
         msg["From"], msg["To"], msg["Subject"] = self.sender, to, subject
         msg.set_content(body)
+        if html:
+            msg.add_alternative(html, subtype="html")
         if attachment:
             name, data, mime = attachment
             maintype, _, subtype = mime.partition("/")

@@ -1,0 +1,190 @@
+"""Newsletter blocks: validation and rendering to safe, email-friendly HTML and plain text.
+
+Everything a person types is escaped. Links may only be https, mailto or tel. Images must be https and carry a text
+alternative. The unsubscribe link is always added, and cannot be removed from a template.
+"""
+from __future__ import annotations
+
+import re
+from html import escape
+from urllib.parse import urlparse
+
+BLOCK_TYPES = ("header", "text", "image", "button", "columns", "divider", "spacer", "footer")
+TOKENS = {"first_name": "First name", "name": "Full name", "hospital": "Hospital name"}
+DEFAULT_DESIGN = {"brand": "#0F766E", "accent": "#CCFBF1", "ink": "#0F172A", "background": "#F1F5F9", "width": 600, "font": "Arial, Helvetica, sans-serif",
+                  "hospital": "Magrabi ICO Cameroon Eye Institute", "address": "Douala, Cameroon", "reason": "You receive this email because you agreed to hear from the hospital."}
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+MAX_BLOCKS = 60
+
+
+def safe_url(url: str, *, allow=("https", "mailto", "tel")) -> bool:
+    p = urlparse((url or "").strip())
+    return p.scheme in allow and bool(p.netloc or p.path) and len(url) <= 1000 and not re.search(r"[\s<>\"']", url.strip())
+
+
+def contrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        r, g, bl = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4  # noqa: E731
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl)
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def design_of(raw: dict | None) -> dict:
+    d = {**DEFAULT_DESIGN, **(raw or {})}
+    for k in ("brand", "accent", "ink", "background"):
+        if not HEX.match(str(d[k])):
+            d[k] = DEFAULT_DESIGN[k]
+    d["width"] = max(480, min(700, int(d["width"] or 600)))
+    d["font"] = DEFAULT_DESIGN["font"] if not re.fullmatch(r"[\w ,'\-]{3,120}", str(d["font"])) else d["font"]
+    for k in ("hospital", "address", "reason"):
+        d[k] = str(d[k])[:300]
+    return d
+
+
+def validate(blocks: list, design: dict | None = None, subject: str = "") -> dict:
+    """Problems that block sending (errors) and things worth a second look (warnings)."""
+    errors, warnings = [], []
+    if not isinstance(blocks, list) or not blocks:
+        return {"errors": ["Add at least one block."], "warnings": []}
+    if len(blocks) > MAX_BLOCKS:
+        errors.append(f"A newsletter can have at most {MAX_BLOCKS} blocks.")
+    if not subject.strip():
+        errors.append("Write a subject.")
+    d = design_of(design)
+    if contrast("#FFFFFF", d["brand"]) < 4.5:
+        warnings.append("White text on the brand colour is hard to read. Choose a darker colour.")
+    for i, b in enumerate(blocks[:MAX_BLOCKS], 1):
+        t = b.get("type") if isinstance(b, dict) else None
+        if t not in BLOCK_TYPES:
+            errors.append(f"Block {i}: unknown kind of block.")
+            continue
+        if t == "image":
+            if not safe_url(b.get("url", ""), allow=("https",)):
+                errors.append(f"Block {i} (image): the address must start with https://")
+            if not str(b.get("alt", "")).strip():
+                errors.append(f"Block {i} (image): describe the picture for people who cannot see it.")
+        if t == "button":
+            if not str(b.get("label", "")).strip():
+                errors.append(f"Block {i} (button): write the button text.")
+            if not safe_url(b.get("url", "")):
+                errors.append(f"Block {i} (button): the link must start with https://, mailto: or tel:")
+        if t in ("text", "header") and not str(b.get("text", "")).strip():
+            warnings.append(f"Block {i} is empty.")
+        if t == "columns" and len([c for c in b.get("columns", []) if str(c).strip()]) < 2:
+            warnings.append(f"Block {i} (columns) needs text in both columns.")
+        for token in re.findall(r"\{\{\s*(\w+)\s*\}\}", " ".join(str(v) for v in b.values() if isinstance(v, str))):
+            if token not in TOKENS:
+                errors.append(f"Block {i}: {{{{{token}}}}} is not a known placeholder. Use {', '.join('{{' + k + '}}' for k in TOKENS)}.")
+    if not any(isinstance(b, dict) and b.get("type") == "footer" for b in blocks):
+        warnings.append("Add a footer block with the hospital address.")
+    return {"errors": errors, "warnings": warnings}
+
+
+def _fill(text: str, ctx: dict) -> str:
+    return re.sub(r"\{\{\s*(\w+)\s*\}\}", lambda m: ctx.get(m[1], ""), text)
+
+
+def _inline(text: str, ctx: dict, color: str) -> str:
+    """Bold, italic and [links](https://...) over escaped text."""
+    t = escape(_fill(text, {k: v for k, v in ctx.items()}))
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", t)
+    def link(m):
+        url = m[2].replace("&amp;", "&")
+        return f'<a href="{escape(url, quote=True)}" style="color:{color};text-decoration:underline">{m[1]}</a>' if safe_url(url) else m[1]
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, t).replace("\n", "<br>")
+
+
+def _paragraphs(text: str, ctx: dict, d: dict, size=16) -> str:
+    out, items = [], []
+    flush = lambda: (out.append("<ul style=\"margin:0 0 16px 20px;padding:0\">" + "".join(f"<li style=\"margin:0 0 6px\">{i}</li>" for i in items) + "</ul>"), items.clear()) if items else None  # noqa: E731
+    for para in re.split(r"\n{2,}", _fill(text, ctx).strip()):
+        lines = para.split("\n")
+        if all(l.strip().startswith(("- ", "• ")) for l in lines if l.strip()):
+            items.extend(_inline(l.strip()[2:], ctx, d["brand"]) for l in lines if l.strip())
+            continue
+        flush()
+        out.append(f'<p style="margin:0 0 16px;font-size:{size}px;line-height:1.55;color:{d["ink"]}">{_inline(para, ctx, d["brand"])}</p>')
+    flush()
+    return "".join(out)
+
+
+def render(blocks: list, design: dict | None, ctx: dict, *, subject: str = "", preheader: str = "", unsubscribe_url: str = "", french: bool = False) -> tuple[str, str]:
+    """(html, text). `ctx` supplies the placeholders: first_name, name, hospital."""
+    d = design_of(design)
+    ctx = {"hospital": d["hospital"], "first_name": "", "name": "", **ctx}
+    rows, plain = [], []
+    for b in blocks[:MAX_BLOCKS]:
+        t = b.get("type")
+        if t == "header":
+            rows.append(f'<tr><td style="background:{d["brand"]};padding:24px 32px;color:#FFFFFF"><h1 style="margin:0;font-size:24px;line-height:1.3;color:#FFFFFF">{_inline(b.get("text", ""), ctx, "#FFFFFF")}</h1>'
+                        + (f'<p style="margin:6px 0 0;font-size:14px;color:#FFFFFF">{escape(_fill(b.get("sub", ""), ctx))}</p>' if b.get("sub") else "") + "</td></tr>")
+            plain.append(_fill(b.get("text", ""), ctx).upper())
+        elif t == "text":
+            rows.append(f'<tr><td style="padding:20px 32px 4px">{_paragraphs(b.get("text", ""), ctx, d)}</td></tr>')
+            plain.append(_fill(b.get("text", ""), ctx))
+        elif t == "image" and safe_url(b.get("url", ""), allow=("https",)):
+            img = f'<img src="{escape(b["url"], quote=True)}" alt="{escape(str(b.get("alt", "")))}" width="{d["width"] - 64}" style="display:block;width:100%;max-width:{d["width"] - 64}px;height:auto;border:0;border-radius:6px">'
+            if safe_url(b.get("link", "")):
+                img = f'<a href="{escape(b["link"], quote=True)}">{img}</a>'
+            rows.append(f'<tr><td style="padding:12px 32px">{img}</td></tr>')
+            plain.append(f"[{b.get('alt', '')}]")
+        elif t == "button" and safe_url(b.get("url", "")):
+            rows.append(f'<tr><td style="padding:12px 32px"><a href="{escape(b["url"], quote=True)}" style="display:inline-block;background:{d["brand"]};color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:16px;padding:12px 24px;border-radius:6px">{escape(_fill(str(b.get("label", "")), ctx))}</a></td></tr>')
+            plain.append(f"{_fill(str(b.get('label', '')), ctx)}: {b['url']}")
+        elif t == "columns":
+            cols = [str(c) for c in b.get("columns", [])][:2]
+            cells = "".join(f'<td class="col" width="50%" valign="top" style="padding:0 8px">{_paragraphs(c, ctx, d, 15)}</td>' for c in cols)
+            rows.append(f'<tr><td style="padding:12px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cells}</tr></table></td></tr>')
+            plain.extend(_fill(c, ctx) for c in cols)
+        elif t == "divider":
+            rows.append(f'<tr><td style="padding:8px 32px"><hr style="border:0;border-top:1px solid {d["accent"]};margin:0"></td></tr>')
+        elif t == "spacer":
+            rows.append(f'<tr><td style="height:{max(8, min(80, int(b.get("height", 24) or 24)))}px;line-height:1px;font-size:1px">&nbsp;</td></tr>')
+        elif t == "footer":
+            rows.append(f'<tr><td style="padding:20px 32px;background:{d["background"]};color:#475569;font-size:13px;line-height:1.5"><p style="margin:0 0 6px"><strong>{escape(d["hospital"])}</strong><br>{escape(d["address"])}</p>'
+                        f'<p style="margin:0 0 6px">{escape(_fill(b.get("text", "") or d["reason"], ctx))}</p>{"{{UNSUB}}"}</td></tr>')
+            plain.append(f"{d['hospital']}, {d['address']}\n{_fill(b.get('text', '') or d['reason'], ctx)}")
+    label = "Se désabonner" if french else "Unsubscribe"
+    unsub = f'<p style="margin:0"><a href="{escape(unsubscribe_url, quote=True)}" style="color:#475569;text-decoration:underline">{label}</a></p>' if unsubscribe_url else ""
+    body = "".join(rows)
+    if "{{UNSUB}}" in body:
+        body = body.replace("{{UNSUB}}", unsub)
+    else:  # no footer block: the unsubscribe link still goes at the end
+        body += f'<tr><td style="padding:16px 32px;font-size:13px">{unsub}</td></tr>'
+    pre = f'<div style="display:none;max-height:0;overflow:hidden;opacity:0">{escape(preheader)}</div>' if preheader else ""
+    html = (f'<!doctype html><html lang="{"fr" if french else "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(subject)}</title>'
+            f'<style>@media (max-width:600px){{.col{{display:block!important;width:100%!important}}.wrap{{width:100%!important}}}}</style></head>'
+            f'<body style="margin:0;padding:0;background:{d["background"]};font-family:{d["font"]}">{pre}'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{d["background"]}"><tr><td align="center" style="padding:16px 8px">'
+            f'<table role="presentation" class="wrap" width="{d["width"]}" cellpadding="0" cellspacing="0" style="width:{d["width"]}px;max-width:100%;background:#FFFFFF;border-radius:8px;overflow:hidden">{body}</table>'
+            f'</td></tr></table></body></html>')
+    text = "\n\n".join(p for p in plain if p.strip())
+    if unsubscribe_url:
+        text += f"\n\n{label}: {unsubscribe_url}"
+    return html, text
+
+
+def _t(title: str, sub: str, body: str, button: tuple[str, str] | None = None) -> list:
+    blocks = [{"type": "header", "text": title, "sub": sub}, {"type": "text", "text": body}]
+    if button:
+        blocks.append({"type": "button", "label": button[0], "url": button[1]})
+    return [*blocks, {"type": "divider"}, {"type": "footer", "text": ""}]
+
+
+SYSTEM_TEMPLATES = [
+    {"key": "health-update", "name": "Health update", "description": "A short article from the hospital with one call to action.",
+     "blocks": _t("{{hospital}}", "News and advice", "Hello {{first_name}},\n\nWrite your main message here. Keep it short and clear: one idea, in plain words.\n\n- A point worth remembering\n- Another useful point", ("Book an appointment", "https://example.org/book"))},
+    {"key": "eye-health-tips", "name": "Eye-health tips", "description": "Three practical tips in two columns.",
+     "blocks": [{"type": "header", "text": "Looking after your eyes", "sub": "{{hospital}}"}, {"type": "text", "text": "Hello {{first_name}},\n\nThree habits that protect your sight."},
+                {"type": "columns", "columns": ["**Rest your eyes.** Look away from screens every 20 minutes.", "**Protect them.** Wear sunglasses with UV protection outdoors."]},
+                {"type": "text", "text": "**Get checked.** A regular eye examination finds problems early."}, {"type": "button", "label": "Find out more", "url": "https://example.org/eye-health"}, {"type": "divider"}, {"type": "footer", "text": ""}]},
+    {"key": "clinic-announcement", "name": "Clinic announcement", "description": "A change to opening hours, services or a new clinic.",
+     "blocks": _t("An update from the clinic", "Please read", "Hello {{first_name}},\n\nTell patients what is changing, from when, and what they need to do.", None)},
+    {"key": "campaign-invitation", "name": "Screening campaign invitation", "description": "Invite patients to a free screening day.",
+     "blocks": _t("Free eye screening day", "Open to everyone", "Hello {{first_name}},\n\nJoin us for a free screening.\n\n- **When:** date and time\n- **Where:** place\n- **Bring:** your identity card", ("Reserve my place", "https://example.org/screening"))},
+    {"key": "blank", "name": "Blank", "description": "Start from a header, one text block and a footer.",
+     "blocks": [{"type": "header", "text": "{{hospital}}", "sub": ""}, {"type": "text", "text": ""}, {"type": "footer", "text": ""}]},
+]

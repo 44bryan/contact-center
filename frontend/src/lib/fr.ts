@@ -1,5 +1,69 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Newsletter studio|Studio de newsletter
+Add a block|Ajouter un bloc
+Blocks|Blocs
+Block settings|Réglages du bloc
+Header|En-tête
+Text|Texte
+Image|Image
+Button|Bouton
+Two columns|Deux colonnes
+Divider|Séparateur
+Space|Espace
+Footer|Pied de page
+Move up|Monter
+Move down|Descendre
+Delete block|Supprimer le bloc
+Select a block to change it.|Sélectionnez un bloc pour le modifier.
+Choose a template above, or add your first block.|Choisissez un modèle ci-dessus ou ajoutez un premier bloc.
+Look and feel|Apparence
+Hospital name|Nom de l'hôpital
+Address in the footer|Adresse dans le pied de page
+Brand colour|Couleur de la marque
+Save as a template|Enregistrer comme modèle
+Name for the template|Nom du modèle
+Start from a template|Partir d'un modèle
+Choose…|Choisir…
+Save design|Enregistrer la conception
+Design saved|Conception enregistrée
+Unsaved changes|Modifications non enregistrées
+Preview line|Ligne d'aperçu
+Computer|Ordinateur
+Newsletter preview|Aperçu de la newsletter
+Things to fix|À corriger
+Fix|À corriger
+Check|À vérifier
+No problems found.|Aucun problème trouvé.
+Send a test|Envoyer un test
+Send test|Envoyer un test
+Staff email address|Adresse e-mail du personnel
+Save the design first|Enregistrez d'abord la conception
+Test mailbox|Boîte de test
+These were kept here. Nobody received them.|Ces messages sont conservés ici. Personne ne les a reçus.
+Replace the current design with this template?|Remplacer la conception actuelle par ce modèle ?
+Close without saving your changes?|Fermer sans enregistrer vos modifications ?
+Open the studio|Ouvrir le studio
+Design in the studio|Concevoir dans le studio
+People who will not receive emails|Personnes qui ne recevront pas d'e-mails
+Unsubscribed|Désabonné
+Address bounced|Adresse rejetée
+Added by staff|Ajouté par le personnel
+Search addresses|Rechercher des adresses
+Add an address|Ajouter une adresse
+Added to the list|Ajouté à la liste
+Removed from the list|Retiré de la liste
+Why is this address being removed?|Pourquoi cette adresse est-elle retirée ?
+Picture address|Adresse de l'image
+Must start with https://|Doit commencer par https://
+Describe the picture|Décrivez l'image
+Line under the title|Ligne sous le titre
+Button text|Texte du bouton
+Link|Lien
+Height (pixels)|Hauteur (pixels)
+Left column|Colonne de gauche
+Right column|Colonne de droite
+Why they receive this|Pourquoi ils reçoivent ceci
 Follow-ups|Suivis
 Follow-up|Suivi
 Callback|Rappel

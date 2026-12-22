@@ -176,6 +176,18 @@ def _subject_key(subject: str) -> str:
     return re.sub(r"^\s*((re|fw|fwd|tr)\s*:\s*)+", "", subject, flags=re.I).strip().lower()
 
 
+def _bounced_recipients(msg: Mime) -> list[str]:
+    """Addresses a permanent-failure report (status 5.x.x) names as undeliverable."""
+    if msg.get_content_type() != "multipart/report" or msg.get_param("report-type") != "delivery-status":
+        return []
+    text = msg.as_string()
+    out = []
+    for block in re.split(r"\n\s*\n", text):
+        if re.search(r"(?im)^action:\s*failed", block) and re.search(r"(?im)^status:\s*5\.", block):
+            out += [m.lower() for m in re.findall(r"(?im)^final-recipient:\s*rfc822;\s*([^\s;]+)", block)]
+    return out
+
+
 def _bounced_ids(msg: Mime) -> list[str]:
     if msg.get_content_type() != "multipart/report" or msg.get_param("report-type") != "delivery-status":
         return []
@@ -188,6 +200,9 @@ def _bounced_ids(msg: Mime) -> list[str]:
 def receive(db: Session, mailbox: Mailbox, raw: bytes) -> str:
     """File one incoming message. Returns received | duplicate | bounce | ignored. The caller commits."""
     msg = message_from_bytes(raw, policy=policy.default)
+    for address in _bounced_recipients(msg):  # a permanent failure to a patient's address: stop sending newsletters there
+        from app.services.suppression import suppress
+        suppress(db, address, "bounced", "returned message")
     for original in _bounced_ids(msg):
         sent = db.scalar(select(EmailMessage).where(EmailMessage.message_id == original, EmailMessage.direction == "out"))
         if sent:

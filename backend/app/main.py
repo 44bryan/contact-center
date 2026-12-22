@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, quality, patients, referrals, sla, subscriptions, tasks, workspace, wallboard
+from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, newsletter_studio, quality, patients, referrals, sla, subscriptions, tasks, workspace, wallboard
 from app.core.config import get_settings
 from app.db.models import Base
 from app.db.session import SessionLocal, engine
@@ -52,7 +52,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for module in (auth_users, patients, conversations, ai, knowledge, operations, admin, extras, sla, quality, referrals, campaigns, subscriptions, workspace, attendance, email, wallboard, tasks):
+for module in (auth_users, patients, newsletter_studio, conversations, ai, knowledge, operations, admin, extras, sla, quality, referrals, campaigns, subscriptions, workspace, attendance, email, wallboard, tasks):
     app.include_router(module.router, prefix="/api/v1")
 app.include_router(extras.public_router, prefix="/api/v1")  # website chat (no staff login, rate-limited)
 app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws

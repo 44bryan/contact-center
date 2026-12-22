@@ -78,6 +78,9 @@ def unsubscribe(token: str, db: Session = Depends(get_db)):
     if contact is None:
         return _page("This link is not valid.", "Ce lien n’est pas valide.")
     contact.email_consent = "opted_out"
+    if contact.email:
+        from app.services.suppression import suppress
+        suppress(db, contact.email, "unsubscribed", "unsubscribe link")
     audit(db, None, "contact.unsubscribe", "contact", contact.id, {"channel": "email"})
     db.commit()
     return _page("You will not receive further emails.", "Vous ne recevrez plus d’e-mails.")

@@ -70,7 +70,7 @@ def newsletter_out(n: Newsletter) -> dict:
         "id": n.id, "ref": n.ref, "name": n.name, "subject": n.subject,
         "subject_fr": n.subject_fr, "preheader": n.preheader,
         "html_content": n.html_content, "text_content": n.text_content,
-        "template_key": n.template_key, "status": n.status,
+        "template_key": n.template_key, "status": n.status, "has_design": bool(n.blocks),
         "audience_filter": n.audience_filter,
         "schedule_at": n.schedule_at.isoformat() if n.schedule_at else None,
         "sent_at": n.sent_at.isoformat() if n.sent_at else None,

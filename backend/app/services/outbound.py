@@ -21,7 +21,8 @@ from app.channels.voice import HttpSmsSender, SmtpEmailSender
 from app.channels.whatsapp import WhatsAppCloudSender
 from app.core.config import get_settings
 from app.core.security import utcnow
-from app.db.models import Campaign, Contact, Delivery, Newsletter, WhatsAppBroadcast
+from app.services import newsletter_studio as studio
+from app.db.models import Campaign, Contact, Delivery, EmailSuppression, Newsletter, WhatsAppBroadcast
 
 MODELS = {"campaign": Campaign, "newsletter": Newsletter, "broadcast": WhatsAppBroadcast}
 RUNNING = {"campaign": "running", "newsletter": "sending", "broadcast": "sending"}
@@ -43,10 +44,12 @@ def filter_problem(audience: dict) -> str | None:
     return None
 
 
-def _refusal(contact: Contact, channel: str) -> str | None:
+def _refusal(contact: Contact, channel: str, suppressed: set | frozenset = frozenset()) -> str | None:
     """Why this person must not be written to, or None."""
     if channel == "email":
         address, consent = contact.email, contact.email_consent
+        if address and address.lower() in suppressed:
+            return "suppressed"
     else:
         address = contact.phone if contact.phone and not contact.phone.startswith(("web:", "pg:")) else None
         consent = contact.consent_status
@@ -59,12 +62,13 @@ def _refusal(contact: Contact, channel: str) -> str | None:
 
 def audience(db: Session, channel: str, filters: dict) -> tuple[list[Contact], Counter]:
     eligible, excluded = [], Counter()
-    for contact in db.scalars(select(Contact).order_by(Contact.created_at, Contact.id)):
+    suppressed = frozenset(db.scalars(select(EmailSuppression.email))) if channel == "email" else frozenset()
+    for contact in db.scalars(select(Contact).where(Contact.merged_into_id.is_(None)).order_by(Contact.created_at, Contact.id)):
         if filters.get("language") and contact.preferred_language != filters["language"]:
             continue
         if filters.get("tag") and filters["tag"] not in (contact.tags or []):
             continue
-        reason = _refusal(contact, channel)
+        reason = _refusal(contact, channel, suppressed)
         if reason:
             excluded[reason] += 1
         else:
@@ -124,6 +128,8 @@ def message_for(kind: str, item, contact: Contact) -> tuple[str, str]:
         if not item.text_content.strip():
             return subject, ""
         link = f"{get_settings().public_base_url.rstrip('/')}/api/v1/public/unsubscribe?token={unsubscribe_token(contact.id)}"
+        if item.blocks:  # designed in the studio: the plain-text part comes from the same blocks
+            return subject, studio.render(item.blocks, item.design, studio_ctx(contact), subject=subject, preheader=item.preheader, unsubscribe_url=link, french=french)[1]
         return subject, f"{item.text_content}\n\n{'Se désabonner' if french else 'Unsubscribe'}: {link}"
     if kind == "broadcast":
         template = item.template
@@ -140,6 +146,21 @@ def message_for(kind: str, item, contact: Contact) -> tuple[str, str]:
     return "", body + stop
 
 
+def studio_ctx(contact: Contact) -> dict:
+    name = (contact.display_name or "").strip()
+    return {"name": name, "first_name": name.split()[0] if name else ""}
+
+
+def html_for(kind: str, item, contact: Contact) -> str | None:
+    """The designed version of a newsletter for this person, or None for a plain message."""
+    if kind != "newsletter" or not item.blocks:
+        return None
+    french = contact.preferred_language == "fr"
+    subject = (item.subject_fr if french else "") or item.subject
+    link = f"{get_settings().public_base_url.rstrip('/')}/api/v1/public/unsubscribe?token={unsubscribe_token(contact.id)}"
+    return studio.render(item.blocks, item.design, studio_ctx(contact), subject=subject, preheader=item.preheader, unsubscribe_url=link, french=french)[0]
+
+
 def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str, item) -> dict:
     """The only place that can reach a real provider. Returns {status: simulated|sent|failed, external_id?, error?}."""
     if not live_allowed() or contact.is_synthetic:
@@ -147,7 +168,7 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
     s = get_settings()
     try:
         if channel == "email":
-            r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(contact.email, subject, body)
+            r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(contact.email, subject, body, html=html_for(kind, item, contact))
         elif channel == "sms":
             r = HttpSmsSender(s.sms_api_url, s.sms_api_token).send(contact.phone, body)
         else:
@@ -185,7 +206,8 @@ def _deliver(db: Session, kind: str, item, row: Delivery, now) -> None:
         return
     db.refresh(row)
     contact = db.get(Contact, row.contact_id)
-    refused = _refusal(contact, row.channel) if contact else "no_address"
+    suppressed = frozenset(db.scalars(select(EmailSuppression.email))) if row.channel == "email" else frozenset()
+    refused = _refusal(contact, row.channel, suppressed) if contact else "no_address"
     subject, body = ("", "") if refused else message_for(kind, item, contact)
     if refused or not body:
         row.status, row.error = "skipped", refused or "no_content"

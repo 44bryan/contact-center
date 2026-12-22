@@ -1,0 +1,252 @@
+"""Newsletter studio: design with blocks, preview, test email, templates, suppression list and delivery report."""
+from datetime import timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.deps import Page, get_or_404, require
+from app.api.routes.campaigns import _require_status, newsletter_out
+from app.core.config import get_settings
+from app.core.security import utcnow
+from app.db.models import Delivery, EmailSuppression, Newsletter, NewsletterTemplate, SandboxEmail, User
+from app.db.session import get_db
+from app.services import newsletter_studio as studio
+from app.services import outbound
+from app.services.common import audit
+from app.services.suppression import ADDRESS, suppress
+
+router = APIRouter(tags=["newsletter studio"])
+EDIT = require("campaigns.manage", "settings.manage")
+VIEW = require("campaigns.view", "campaigns.manage", "settings.manage")
+
+
+class DesignIn(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    subject: str | None = Field(default=None, max_length=300)
+    subject_fr: str | None = Field(default=None, max_length=300)
+    preheader: str | None = Field(default=None, max_length=200)
+    blocks: list[dict] = Field(max_length=studio.MAX_BLOCKS)
+    design: dict = Field(default_factory=dict)
+    template_key: str | None = Field(default=None, max_length=60)
+
+
+def clean_blocks(blocks: list[dict]) -> list[dict]:
+    """Keep only the fields each kind of block uses, with sane lengths, so nothing odd is stored or rendered."""
+    keep = {"header": ("text", "sub"), "text": ("text",), "image": ("url", "alt", "link"), "button": ("label", "url"), "columns": ("columns",),
+            "divider": (), "spacer": ("height",), "footer": ("text",)}
+    out = []
+    for b in blocks:
+        t = b.get("type")
+        if t not in keep:
+            raise HTTPException(422, "Unknown kind of block")
+        row: dict = {"type": t}
+        for f in keep[t]:
+            v = b.get(f)
+            if f == "columns":
+                row[f] = [str(c)[:3000] for c in (v or [])][:2]
+            elif f == "height":
+                row[f] = max(8, min(80, int(v or 24)))
+            elif v is not None:
+                row[f] = str(v)[:3000 if t in ("text", "footer") else 1000]
+        out.append(row)
+    return out
+
+
+@router.get("/newsletter-studio/templates")
+def templates(_: User = Depends(VIEW), db: Session = Depends(get_db)):
+    mine = db.scalars(select(NewsletterTemplate).order_by(NewsletterTemplate.name)).all()
+    return {"items": [{**t, "builtin": True} for t in studio.SYSTEM_TEMPLATES]
+            + [{"key": t.id, "name": t.name, "description": t.description, "blocks": t.blocks, "design": t.design, "builtin": False} for t in mine],
+            "placeholders": studio.TOKENS, "default_design": studio.DEFAULT_DESIGN}
+
+
+class TemplateIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    description: str = Field(default="", max_length=300)
+    blocks: list[dict] = Field(min_length=1, max_length=studio.MAX_BLOCKS)
+    design: dict = Field(default_factory=dict)
+
+
+@router.post("/newsletter-studio/templates", status_code=201)
+def save_template(body: TemplateIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    if db.scalar(select(NewsletterTemplate.id).where(NewsletterTemplate.name == body.name.strip())) or body.name.strip() in {t["name"] for t in studio.SYSTEM_TEMPLATES}:
+        raise HTTPException(409, "A template with this name already exists")
+    t = NewsletterTemplate(name=body.name.strip(), description=body.description, blocks=clean_blocks(body.blocks), design=studio.design_of(body.design), created_by=user.id)
+    db.add(t)
+    db.flush()
+    audit(db, user, "newsletter.template_save", "newsletter_template", t.id)
+    db.commit()
+    return {"id": t.id, "name": t.name}
+
+
+@router.delete("/newsletter-studio/templates/{template_id}", status_code=204)
+def delete_template(template_id: str, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    t = get_or_404(db, NewsletterTemplate, template_id)
+    audit(db, user, "newsletter.template_delete", "newsletter_template", t.id)
+    db.delete(t)
+    db.commit()
+
+
+@router.put("/newsletters/{newsletter_id}/design")
+def save_design(newsletter_id: str, body: DesignIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"draft"}, "newsletter")
+    n.blocks, n.design = clean_blocks(body.blocks), studio.design_of(body.design)
+    for f in ("name", "subject", "subject_fr", "preheader", "template_key"):
+        if getattr(body, f) is not None:
+            setattr(n, f, getattr(body, f))
+    n.html_content, n.text_content = studio.render(n.blocks, n.design, {"first_name": "Sample", "name": "Sample Patient"}, subject=n.subject, preheader=n.preheader,
+                                                    unsubscribe_url="https://example.invalid/unsubscribe")  # kept for the list; each recipient gets their own
+    audit(db, user, "newsletter.design", "newsletter", n.id, {"blocks": len(n.blocks)})
+    db.commit()
+    return {**newsletter_out(n), "blocks": n.blocks, "design": n.design, "check": studio.validate(n.blocks, n.design, n.subject)}
+
+
+@router.get("/newsletters/{newsletter_id}/design")
+def get_design(newsletter_id: str, _: User = Depends(VIEW), db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    return {**newsletter_out(n), "blocks": n.blocks or [], "design": studio.design_of(n.design), "check": studio.validate(n.blocks or [], n.design, n.subject)}
+
+
+class PreviewIn(BaseModel):
+    blocks: list[dict] = Field(max_length=studio.MAX_BLOCKS)
+    design: dict = Field(default_factory=dict)
+    subject: str = Field(default="", max_length=300)
+    preheader: str = Field(default="", max_length=200)
+    language: Literal["en", "fr"] = "en"
+
+
+@router.post("/newsletter-studio/preview")
+def preview(body: PreviewIn, _: User = Depends(VIEW)):
+    """Renders the current design for a made-up recipient. Nothing is saved or sent."""
+    blocks = clean_blocks(body.blocks)
+    html, text = studio.render(blocks, body.design, {"first_name": "Amina", "name": "Amina Demo"}, subject=body.subject, preheader=body.preheader,
+                               unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
+    return {"html": html, "text": text, "check": studio.validate(blocks, body.design, body.subject)}
+
+
+class TestSend(BaseModel):
+    to: str = Field(max_length=200)
+    language: Literal["en", "fr"] = "en"
+
+
+@router.post("/newsletters/{newsletter_id}/test-send")
+def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    """A test copy to a member of staff. With no mail provider connected it is kept in the test mailbox, and the answer says so."""
+    n = get_or_404(db, Newsletter, newsletter_id)
+    to = body.to.strip().lower()
+    if not ADDRESS.match(to):
+        raise HTTPException(422, "Enter an email address")
+    if not db.scalar(select(User.id).where(func.lower(User.email) == to, User.is_active.is_(True))):
+        raise HTTPException(422, "A test can only go to the email address of a member of staff")
+    check = studio.validate(n.blocks or [], n.design, n.subject)
+    if check["errors"]:
+        raise HTTPException(422, check["errors"][0])
+    subject = ((n.subject_fr if body.language == "fr" else "") or n.subject)
+    html, text = studio.render(n.blocks, n.design, {"first_name": "Test", "name": "Test Recipient"}, subject=f"[TEST] {subject}", preheader=n.preheader,
+                               unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
+    s = get_settings()
+    live = outbound.live_allowed() and bool(s.smtp_host and s.smtp_from)
+    if live:
+        from app.channels.voice import SmtpEmailSender
+        r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(to, f"[TEST] {subject}", text, html=html)
+        if not r.get("ok"):
+            raise HTTPException(502, "The mail server refused the test email")
+        audit(db, user, "newsletter.test_send", "newsletter", n.id, {"delivered": True})
+        db.commit()
+        return {"delivered": True, "captured": False, "message": "The test email was handed to the mail server."}
+    db.add(SandboxEmail(recipient=to, subject=f"[TEST] {subject}", html=html, text=text, newsletter_id=n.id, created_by=user.id))
+    audit(db, user, "newsletter.test_send", "newsletter", n.id, {"delivered": False, "captured": True})
+    db.commit()
+    return {"delivered": False, "captured": True,
+            "message": "No mail provider is connected, so nothing was delivered. The test email was kept in the test mailbox."}
+
+
+@router.get("/newsletter-studio/test-mailbox")
+def test_mailbox(newsletter_id: str | None = None, user: User = Depends(VIEW), db: Session = Depends(get_db)):
+    stmt = select(SandboxEmail).order_by(SandboxEmail.created_at.desc()).limit(30)
+    if newsletter_id:
+        stmt = stmt.where(SandboxEmail.newsletter_id == newsletter_id)
+    return {"items": [{"id": e.id, "recipient": e.recipient, "subject": e.subject, "html": e.html, "text": e.text, "created_at": e.created_at.isoformat()} for e in db.scalars(stmt)]}
+
+
+@router.get("/newsletters/{newsletter_id}/audience")
+def audience_count(newsletter_id: str, _: User = Depends(VIEW), db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    eligible, excluded = outbound.audience(db, "email", n.audience_filter or {})
+    return {"eligible": len(eligible), "excluded": dict(excluded),
+            "note": "Only people with an email address who agreed to receive email, and not on the suppression list."}
+
+
+@router.get("/newsletters/{newsletter_id}/report")
+def report(newsletter_id: str, _: User = Depends(VIEW), db: Session = Depends(get_db)):
+    """Delivery results counted from the send records. Opens and clicks are not tracked and are not shown as zero."""
+    n = get_or_404(db, Newsletter, newsletter_id)
+    rows = db.execute(select(Delivery.status, Delivery.error, func.count()).where(Delivery.kind == "newsletter", Delivery.target_id == n.id)
+                      .group_by(Delivery.status, Delivery.error)).all()
+    by_status: dict[str, int] = {}
+    reasons: dict[str, int] = {}
+    for status, error, c in rows:
+        by_status[status] = by_status.get(status, 0) + c
+        if error and status in ("skipped", "failed"):
+            reasons[error] = reasons.get(error, 0) + c
+    total = sum(by_status.values())
+    unsub = db.scalar(select(func.count()).select_from(EmailSuppression).where(EmailSuppression.reason == "unsubscribed",
+                      EmailSuppression.created_at >= (n.sent_at or n.created_at))) or 0
+    simulated = by_status.get("simulated", 0)
+    return {"status": n.status, "total": total, "by_status": by_status, "skipped_reasons": reasons,
+            "delivered_for_real": by_status.get("sent", 0), "simulated": simulated,
+            "rates": {"failed": round(by_status.get("failed", 0) / total, 4) if total else None, "skipped": round(by_status.get("skipped", 0) / total, 4) if total else None},
+            "unsubscribed_since_send": unsub if n.sent_at else None,
+            "tracking": {"opens": None, "clicks": None, "note": "Open and click tracking is switched off. Reading and clicking are not recorded, so no figure is shown."},
+            "note": "Simulated sends were not delivered to anyone." if simulated else ""}
+
+
+# ----------------------------------------------------------------------- suppression list
+@router.get("/email-suppressions")
+def suppressions(q: str | None = Query(None, max_length=100), reason: Literal["unsubscribed", "bounced", "complaint", "manual"] | None = None,
+                 page: Page = Depends(), _: User = Depends(VIEW), db: Session = Depends(get_db)):
+    stmt = select(EmailSuppression)
+    if q:
+        stmt = stmt.where(func.lower(EmailSuppression.email).like(f"%{q.lower()}%"))
+    if reason:
+        stmt = stmt.where(EmailSuppression.reason == reason)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(EmailSuppression.created_at.desc()).limit(page.limit).offset(page.offset)).all()
+    counts = dict(db.execute(select(EmailSuppression.reason, func.count()).group_by(EmailSuppression.reason)).all())
+    return {"total": total, "counts": counts, "items": [{"id": s.id, "email": s.email, "reason": s.reason, "source": s.source, "created_at": s.created_at.isoformat()} for s in rows]}
+
+
+class SuppressIn(BaseModel):
+    email: str = Field(max_length=200)
+    note: str = Field(default="", max_length=120)
+
+
+@router.post("/email-suppressions", status_code=201)
+def add_suppression(body: SuppressIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    row = suppress(db, body.email, "manual", body.note or "added by staff", user.id)
+    if row is None:
+        raise HTTPException(422, "Enter an email address")
+    db.flush()
+    audit(db, user, "email.suppress", "email_suppression", row.id)
+    db.commit()
+    return {"id": row.id, "email": row.email, "reason": row.reason}
+
+
+class UnsuppressIn(BaseModel):
+    why: str = Field(min_length=5, max_length=300)
+
+
+@router.post("/email-suppressions/{suppression_id}/remove")
+def remove_suppression(suppression_id: str, body: UnsuppressIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    """Taking someone off the list is only for a mistake. A person who unsubscribed or whose address bounced cannot be put back this way."""
+    row = get_or_404(db, EmailSuppression, suppression_id)
+    if row.reason != "manual":
+        raise HTTPException(409, "Only addresses that staff added can be removed. People who unsubscribed or whose address bounced must ask to be added again themselves.")
+    audit(db, user, "email.unsuppress", "email_suppression", row.id, {"why": body.why})
+    db.delete(row)
+    db.commit()
+    return {"ok": True}
