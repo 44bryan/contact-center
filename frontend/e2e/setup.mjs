@@ -40,6 +40,11 @@ try {
   await mail.getByText('Test failed').waitFor();
   ok(/SMTP_HOST/.test(await mail.innerText()), 'email says exactly what is missing');
   await axe(p, 'the setup centre');
+  await go(p, '/sentiment');
+  await p.getByText('Not enough', { exact: false }).first().waitFor().catch(() => {});
+  ok(await p.getByText('They do not say how a person feels').count() === 1, 'sentiment says it reads wording, not people');
+  ok(await p.getByRole('combobox', { name: 'Channel' }).count() === 1 && await p.getByRole('combobox', { name: 'Department' }).count() === 1, 'sentiment can be filtered by channel and department');
+  await axe(p, 'sentiment');
   ok(p.errs.length === 0, 'no page errors ' + p.errs.join(' | '));
 } catch (e) { console.log('FAIL', e.message); }
 await b.close();

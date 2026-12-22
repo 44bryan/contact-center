@@ -620,8 +620,9 @@ def trigger_sentiment_analysis(redo: bool = False, user: User = Depends(require(
     todo = [c for c in convs if redo or c.id not in done][:100]
     made = skipped = 0
     models = set()
+    state: dict = {"ok": True}  # the first model failure switches the rest of the batch to the rules
     for c in todo:
-        sig = sent.conversation_signal(db, c)
+        sig = sent.conversation_signal(db, c, state=state)
         if sig is None:
             skipped += 1
             continue

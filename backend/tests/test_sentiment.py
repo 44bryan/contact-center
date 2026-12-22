@@ -41,7 +41,7 @@ def test_dashboard_has_confidence_complaints_and_an_insufficient_data_flag(clien
     d = client.get(f"{API}/analytics/sentiment?days=30", headers=admin).json()
     assert {"enough_data", "min_sample", "confidence_levels", "complaint_related", "models", "disclaimer", "by_department_names"} <= set(d)
     assert d["enough_data"] is (d["total_analyzed"] >= d["min_sample"])  # a handful of results is not a trend, and it says so
-    few = client.get(f"{API}/analytics/sentiment?days=30&channel=voice", headers=admin).json()
+    few = client.get(f"{API}/analytics/sentiment?days=30&department=no-such-department", headers=admin).json()
     assert few["enough_data"] is False and few["has_data"] is False  # nothing to show: the page can say "not enough data", not draw an empty chart
     assert "not a judgement" in d["disclaimer"] or "not a judgement" in d["disclaimer"].lower()
     assert sum(d["confidence_levels"].values()) == d["total_analyzed"]

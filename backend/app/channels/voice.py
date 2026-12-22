@@ -78,8 +78,11 @@ class SmtpEmailSender:
             maintype, _, subtype = mime.partition("/")
             msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=name)
         try:
-            with smtplib.SMTP(self.host, self.port, timeout=20) as smtp:
-                smtp.starttls(context=ssl.create_default_context())
+            from types import SimpleNamespace
+
+            from app.core.config import get_settings
+            from app.services.mail import open_smtp  # one place decides starttls, ssl or (local only) none
+            with open_smtp(SimpleNamespace(smtp_host=self.host, smtp_port=self.port, smtp_security=get_settings().smtp_security), 20) as smtp:
                 if self.user:
                     smtp.login(self.user, self.password)
                 smtp.send_message(msg)

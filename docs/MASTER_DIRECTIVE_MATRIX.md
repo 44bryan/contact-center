@@ -1,3 +1,31 @@
+# Master directive: implementation matrix · updated 22 December 2026 (Phase 3)
+
+**Phase 3 status comes first.** Seven states are used and never mixed: **Implemented** (code exists) · **Simulated** (tested with simulated providers) · **Real** (tested with a real provider) · **Awaiting approval** (the hospital must decide) · **Blocked** (an outside dependency) · **Pilot** (ready for a controlled pilot) · **Production** (ready for production). Code completion is not operational readiness. **Nothing is at "Real" or "Production" yet**, apart from one local AI model tested with synthetic prompts. All work is on branch `feature/master-directive`; nothing is merged, pushed or deployed.
+
+| Phase 3 section | Implemented | Simulated | Real | Still needed |
+|---|---|---|---|---|
+| 3 Saved AI conversation summaries (versions, handover and closing, edit, regenerate, audit, labelled as unverified) | yes | yes (`test_summaries`, `summary.mjs`) | no | none for the feature; a model-written narrative only with an approved model |
+| 4 Regression: isolated runner with worker, honest exit codes, self-seeding tests | yes | yes: 29 of 29 browser checks pass (28 in one full run, `workforce` fixed and re-run alone) | n/a | none |
+| 5 Sentiment: wording-based, bilingual, confidence, channel/department filters, complaint trend, supervisor review, corrections kept, "not enough data" states, voice-transcript ready | yes | yes (`test_sentiment`, `setup.mjs`) | local model tested with 3 synthetic messages (correct labels, 13 to 38 s each on this laptop) | speech-to-text provider for real voice transcripts |
+| 6 AI cost and usage: by provider, model, task, latency, month by month, typed-in ledger separating billed from estimated, budget alerts | yes | yes (`test_costs_usage`) | no | real invoices to enter; WhatsApp, email and telephony costs only appear when someone types them in |
+| 7 Stitch | partly | n/a | n/a | `docs/STITCH_PHASE3.md`: timeouts diagnosed (screens are created after the timeout); the supervisor screen was requested and not yet visible |
+| 8 UI/UX audit | yes | full browser sweep and accessibility scans at several widths and all ten themes pass | n/a | human review of Unified Inbox by staff (UAT) |
+| 9 PostgreSQL | tools, one real defect fixed | **yes, on a real PostgreSQL 16.2 (embedded, laptop):** 20 migrations, 0 drift, down and up, 347 tests passed, dev-data copy with all counts matching, 100-conversation load run | not on hospital hardware or Docker | **Blocked:** no Docker or hospital server. `docs/POSTGRESQL_MIGRATION.md` |
+| 10 Load: 50, 100, 200 conversations with a separate worker | yes | yes: 0 failed messages, p95 1.2 to 1.6 s on SQLite, 0.98 s on PostgreSQL at 100 (`docs/LOAD_TEST_PHASE3.md`) | no | attachments, campaigns, webhook bursts at volume; PostgreSQL at 200 |
+| 11 Enterprise AI: per-task provider, model, timeout, retries, fallbacks, external fallback off by default, tests, health, manual mode when AI is off | yes | yes (`test_ai_tasks`) | **local Ollama model tested** (synthetic only) | hospital authorisation before any external provider; speech tasks have no feature wired yet |
+| 12 Email | yes (STARTTLS, SSL, local-only plain) | yes | no | **Blocked:** mailbox credentials. Test with an isolated mailbox first |
+| 13 WhatsApp | yes | yes | no | **Blocked:** Meta account, test number, public HTTPS. Template creation and agent template sending are missing (see `docs/WHATSAPP_SETUP.md`) |
+| 14 Telephony | design only | no | no | **Blocked:** PBX access, SIP details (`docs/TELEPHONY_INTEGRATION.md`) |
+| 15 EHR | stand-in connector only | no | no | **Blocked:** supplier API specification (`docs/EHR_INTEGRATION_REQUIREMENTS.md`) |
+| 16 Security and dependencies | yes | 34 direct-API security tests pass, 1 expected failure recorded as a finding | no | 9 open findings, two medium (`docs/SECURITY_ASSESSMENT.md`); npm audit 0 vulnerabilities (`docs/DEPENDENCY_AUDIT.md`) |
+| 17 Deployment | compose files and runbook | not run | no | **Blocked:** a Docker server. `docs/PRODUCTION_RUNBOOK.md` |
+| 18 Integration setup centre (status, test, last success and error, instructions) | yes | yes | no | credentials |
+| 19 UAT checklist and defect log | yes | n/a | n/a | **Awaiting approval:** the hospital must run it and map its director and CEO titles to roles |
+
+**Ready for a controlled pilot?** Only with simulated channels and synthetic or authorised-staff data, after UAT. **Ready for production?** No.
+
+---
+
 # Master directive: implementation matrix · updated 22 December 2026 (Phase 2)
 
 **Phase 2 status comes first and overrides the older rows below it.** "Verified" means built on the server and in the screen,

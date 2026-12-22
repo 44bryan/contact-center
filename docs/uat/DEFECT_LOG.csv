@@ -1,0 +1,2 @@
+id,title,severity,route,steps,expected,actual,owner,status,found_on,fixed_on
+EXAMPLE-D-000,"EXAMPLE - delete this row: French label shows English text","Low","/inbox","1. Switch to French. 2. Open Inbox. 3. Read the filter bar","All labels in French","The label Unassigned stays in English","(name)","Open","2026-12-22 (commit abc1234)",""

@@ -18,7 +18,7 @@ pytest.importorskip("httpx")
 
 _tmp = tempfile.mkdtemp()
 os.environ.update({
-    "APP_MODE": "demo", "DATABASE_URL": f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
+    "APP_MODE": "demo", "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
     "SEED_ADMIN_EMAIL": "admin@test.local", "SEED_ADMIN_PASSWORD": "Test-Admin-2026",
     "WHATSAPP_APP_SECRET": "test-secret", "WHATSAPP_VERIFY_TOKEN": "verify-me",
     "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups", "UPLOAD_DIR": f"{_tmp}/uploads",

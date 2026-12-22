@@ -4,7 +4,7 @@ import fs from 'fs';
 const axeSrc = fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const b = await launch(), ok = (c, m) => { if (!c) throw Error(m); console.log('ok  ', m); };
 const axe = async (p, what) => { await p.evaluate(axeSrc); const v = await p.evaluate(async () => (await axe.run(document.body, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map(x => `${x.id}: ${x.nodes[0].html.slice(0, 90)}`)); ok(!v.length, `no accessibility violations on ${what} ${v.join(' | ')}`); };
-const day = new Date(Date.now() + (3 + Math.floor(Math.random() * 300)) * 86400000).toISOString().slice(0, 10);  // a fresh day each run: the test database keeps earlier runs
+const day = new Date().toISOString().slice(0, 10);  // today, which is inside the week the schedule shows; the isolated runner starts from a fresh database
 try {
   const p = await open(b, { w: 1500, h: 1000, path: '/workforce' });
   await p.getByRole('heading', { name: /Workforce/i }).first().waitFor();

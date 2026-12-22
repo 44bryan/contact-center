@@ -7,10 +7,22 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
-_url = get_settings().database_url
+def normalise_url(url: str) -> str:
+    """postgres:// and postgresql:// both mean the psycopg 3 driver this project installs."""
+    for old in ("postgres://", "postgresql://"):
+        if url.startswith(old):
+            return "postgresql+psycopg://" + url[len(old):]
+    return url
+
+
+_url = normalise_url(get_settings().database_url)
 _kwargs: dict = {"pool_pre_ping": True}
 if _url.startswith("sqlite"):
     _kwargs["connect_args"] = {"check_same_thread": False}
+else:  # PostgreSQL: a bounded pool, so API processes plus the worker never use more connections than the server allows
+    _kwargs.update(pool_size=int(os.getenv("DB_POOL_SIZE", "10")), max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "10")),
+                   pool_timeout=int(os.getenv("DB_POOL_TIMEOUT", "30")), pool_recycle=int(os.getenv("DB_POOL_RECYCLE", "1800")))
+    _kwargs["connect_args"] = {"connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "10")), "application_name": "micei-connect"}
 
 engine = create_engine(_url, **_kwargs)
 

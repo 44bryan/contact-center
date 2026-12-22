@@ -4,7 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import Page, get_or_404, require
@@ -141,8 +141,8 @@ def summary(user: User = Depends(require("tasks.view")), db: Session = Depends(g
     out = {"mine_open": n(FollowUpTask.assigned_user_id == user.id), "mine_overdue": n(FollowUpTask.assigned_user_id == user.id, FollowUpTask.due_at < now),
            "mine_today": n(FollowUpTask.assigned_user_id == user.id, FollowUpTask.due_at <= day_end)}
     if is_supervisor(user):
-        load = db.execute(select(FollowUpTask.assigned_user_id, func.count(), func.sum(func.iif(FollowUpTask.due_at < now, 1, 0)))
-                          .where(open_).group_by(FollowUpTask.assigned_user_id)).all() if db.get_bind().dialect.name == "sqlite" else []
+        load = db.execute(select(FollowUpTask.assigned_user_id, func.count(), func.sum(case((FollowUpTask.due_at < now, 1), else_=0)))
+                          .where(open_).group_by(FollowUpTask.assigned_user_id)).all()  # case(), not iif(): iif only exists in SQLite
         who = {u.id: u.full_name for u in db.scalars(select(User))}
         out |= {"open": n(), "overdue": n(FollowUpTask.due_at < now), "unassigned": n(FollowUpTask.assigned_user_id.is_(None)),
                 "escalated": n(FollowUpTask.escalated_at.is_not(None)),

@@ -96,9 +96,16 @@ def analyse_rules(text: str) -> Signal | None:
     return Signal(label, round(min(0.9, 0.4 + share * 0.3 + min(total, 8) / 20), 2), round(min(1, total / 8), 2), topics)
 
 
-def analyse_model(db: Session, text: str) -> Signal | None:
-    """Ask the provider chosen for the sentiment task. Redacted text only. None if there is no usable model or answer."""
+def analyse_model(db: Session, text: str, state: dict | None = None) -> Signal | None:
+    """Ask the provider chosen for the sentiment task. Redacted text only. None if there is no usable model or answer.
+
+    A model is used only when someone has chosen a provider for this task on purpose (the default provider is never borrowed for it).
+    `state` is shared across a batch: after the first failure the rest of the batch uses the rules, so a slow or down model cannot hold the page."""
     from app.services import ai_tasks
+    if state is not None and not state.get("ok", True):
+        return None
+    if not ai_tasks.config(db, "sentiment").get("provider_id"):
+        return None
     prov = ai_tasks.provider_for(db, "sentiment")
     if prov.kind == "mock" or not prov.cfg["enabled"] or not prov.rows:
         return None
@@ -112,25 +119,28 @@ def analyse_model(db: Session, text: str) -> Signal | None:
         label = data.get("label")
         if label not in LABELS:
             return None
-        return Signal(label, max(0.0, min(1.0, float(data.get("confidence", 0.5)))), 0.0, [str(t)[:30] for t in (data.get("topics") or [])][:5], f"{out.provider}:{out.model}")
+        return Signal(label, max(0.0, min(0.9, float(data.get("confidence", 0.5)))), 0.0,  # a model's own confidence is never shown as certainty
+                       [str(t)[:30] for t in (data.get("topics") or [])][:5], f"{out.provider}:{out.model}")
     except (ProviderError, ValueError, AttributeError, TypeError, KeyError):
+        if state is not None:
+            state["ok"] = False
         return None
 
 
-def analyse(db: Session | None, text: str, source: str = "text") -> Signal | None:
+def analyse(db: Session | None, text: str, source: str = "text", state: dict | None = None) -> Signal | None:
     """`source` is "text" or "voice_transcript"; both are treated the same, and the result is tagged so reports can tell them apart."""
-    sig = (analyse_model(db, text) if db is not None else None) or analyse_rules(text)
+    sig = (analyse_model(db, text, state) if db is not None else None) or analyse_rules(text)
     if sig is not None and source != "text":
         sig.topics = sorted({*sig.topics, source})
     return sig
 
 
-def conversation_signal(db: Session, conv: Conversation, use_model: bool = True) -> Signal | None:
+def conversation_signal(db: Session, conv: Conversation, use_model: bool = True, state: dict | None = None) -> Signal | None:
     """One signal for the patient's side of a conversation, from their own words (not from how the conversation ended)."""
     msgs = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.direction == "in").order_by(Message.created_at)).all()
     texts = [m.body for m in msgs if (m.body or "").strip() and not (m.meta or {}).get("media_only")]
     joined = " . ".join(texts)[-4000:]
-    sig = analyse(db if use_model else None, joined)
+    sig = analyse(db if use_model else None, joined, state=state)
     if sig is None:
         return None
     if db.scalar(select(Ticket.id).where(Ticket.conversation_id == conv.id, Ticket.kind == "complaint").limit(1)):

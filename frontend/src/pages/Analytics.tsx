@@ -1,4 +1,5 @@
-﻿import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { ByDepartment, ComplaintTrend, SentimentConfidence, SentimentNotes, SentimentTrend, SupervisorReview } from "../components/sentimentpanels";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BarChart3, CircleCheck, Download, HeartPulse, Info, RefreshCw, Table2 } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -224,10 +225,10 @@ export function Costs() {
 const FEEL: Record<string, string> = { positive: "var(--c-staff)", neutral: "var(--h3)", mixed: "var(--h4)", negative: "var(--urgent)", uncertain: "var(--h2)" };
 const feelings = (v: Record<string, number>): Row[] => Object.keys(FEEL).map((k) => ({ label: words(k), v: v[k] ?? 0, color: FEEL[k] }));
 export function Sentiment() {
-  const { t, can } = useApp(); const qc = useQueryClient(); const open = useOpenConversation(); const see = can("conversations.view");
-  const [days, setDays] = useState(30);
+  const { t, can, lang } = useApp(); const qc = useQueryClient(); const open = useOpenConversation(); const see = can("conversations.view");
+  const [days, setDays] = useState(30), [chan, setChan] = useState(""), [dep, setDep] = useState(""); const deps = useDepartments(can("services.view") || can("appointments.view") || can("tickets.view"));
   const dash = useDash(days);
-  const q = useQuery({ queryKey: ["sentiment", days], queryFn: () => api(`/analytics/sentiment?days=${days}`) });
+  const q = useQuery({ queryKey: ["sentiment", days, chan, dep], queryFn: () => api(`/analytics/sentiment?days=${days}${chan ? `&channel=${chan}` : ""}${dep ? `&department=${dep}` : ""}`) });
   const fb = useQuery({ queryKey: ["feedback", "summary"], queryFn: () => api("/feedback?limit=1") });
   const run = useMutation({ mutationFn: () => api("/analytics/sentiment/analyze", { method: "POST" }), onSuccess: (r) => { toast(r.analyzed ? t("{n} conversations analysed", { n: r.analyzed }) : "No new conversations to analyse"); qc.invalidateQueries({ queryKey: ["sentiment"] }); }, onError: failed });
   const s = q.data, D = s?.distribution ?? {}, n = s?.total_analyzed ?? 0, T = dash.data?.totals, neg: any[] = s?.recent_negative ?? [];
@@ -237,10 +238,13 @@ export function Sentiment() {
   const none = !!s && !n && { icon: HeartPulse, title: "No conversations analysed yet", text: can("settings.manage") ? "Use Analyse new conversations to start." : "An administrator can start the analysis." };
   return (
     <>
-      <PageHead left={<p className="small">{t("Results come from fixed rules, not from an AI model. Read the conversation before you act.")}</p>}>
+      <PageHead left={<p className="small">{t("Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.")}</p>}>
         <Select fit label="Period" opts={PERIODS.slice(1)} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+        <Select fit label="Channel" opts={[["", "All channels"], ...Object.keys(CHANNELS).map((c): [string, string] => [c, channelLabel(c)])]} value={chan} onChange={(e) => setChan(e.target.value)} />
+        <Select fit label="Department" raw opts={[["", t("All departments")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.code, deptName(d, lang)])]} value={dep} onChange={(e) => setDep(e.target.value)} />
         {can("settings.manage") && <Button kind="primary" icon={RefreshCw} busy={run.isPending} onClick={() => run.mutate()}>Analyse new conversations</Button>}
       </PageHead>
+      <SentimentNotes s={s} />
       <Kpis small q={q} items={[
         { label: "Conversations analysed", value: num(n), sub: t("{p} of all conversations", { p: pct(s?.coverage_percent) }) }, { label: "Positive", value: n ? share(D.positive, n) : "–", sub: t("{n} conversations", { n: num(D.positive) }) }, { label: "Negative", value: n ? share(D.negative, n) : "–", sub: t("{n} conversations", { n: num(D.negative) }) },
         { label: "Average confidence", value: n ? pct(Math.round(s.avg_confidence * 100)) : "–", sub: t("Given by the rules") }, { label: "Patient rating", value: fb.data?.average != null ? `${dec(fb.data.average)} / 5` : "–", sub: t("{n} responses, all time", { n: num(fb.data?.responses) }) }, { label: "Escalated", value: T ? pct(T.escalation_rate) : "–", sub: t("{n} conversations", { n: num(T?.escalated_conversations) }) }]} />
@@ -251,6 +255,9 @@ export function Sentiment() {
           return <div key={ch}><div className="row small" style={{ marginBottom: 5 }}><I size={16} aria-hidden="true" />{t(channelLabel(ch))}<span className="end sec num">{t("{p} negative", { p: share(v.negative ?? 0, tot) })}</span></div><SegBar rows={feelings(v)} /></div>;
         })}<Legend rows={feelings({}).map((r) => ({ label: r.label, color: r.color! }))} /></div></Panel>
       </div>
+      <div className="grid c2 eq"><SentimentTrend s={s} q={q} /><SentimentConfidence s={s} q={q} /></div>
+      <div className="grid c2 eq"><ByDepartment s={s} q={q} /><ComplaintTrend s={s} q={q} /></div>
+      <SupervisorReview canCorrect={can("qa.manage") || can("qa.edit") || can("ai.manage") || can("settings.manage")} onRead={see ? open : undefined} />
       <div className="grid wide-side">
         <Panel title="Negative conversations to read" flush q={q} empty={!!s && !neg.length && { icon: HeartPulse, title: "Nothing to read", text: "Negative conversations appear here." }}>
           <Table caption="Negative conversations to read" filter={false} rows={rows} rowKey={(r) => r.conversation_id} cols={[

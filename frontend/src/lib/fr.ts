@@ -1,5 +1,41 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.|Lu d’après les mots écrits par les patients, par des règles bilingues fixes sauf si un modèle est choisi dans les tâches d’IA.
+These are signals in the words patients used. They do not say how a person feels or anything about their health. Read the conversation before you act.|Ce sont des signaux dans les mots employés par les patients. Ils ne disent ni ce que ressent une personne ni rien sur sa santé. Lisez la conversation avant d’agir.
+Only {n} conversations have a result, fewer than {m}. Treat the shares below as a first look, not a trend.|Seules {n} conversations ont un résultat, moins de {m}. Prenez les parts ci-dessous comme un premier aperçu, pas comme une tendance.
+Over time|Au fil du temps
+Conversations with a result, by day|Conversations avec un résultat, par jour
+Not enough days to show a trend|Pas assez de jours pour montrer une tendance
+A trend needs results on at least two different days.|Une tendance demande des résultats sur au moins deux jours différents.
+How sure the analysis is|Fiabilité de l’analyse
+Low confidence results need a person|Les résultats peu fiables demandent une personne
+Nothing analysed yet|Rien d’analysé pour l’instant
+Results appear after the first analysis.|Les résultats apparaissent après la première analyse.
+Medium|Moyenne
+{a} checked by a person, {b} changed.|{a} vérifiés par une personne, {b} modifiés.
+{n} from call or voice-note transcripts.|{n} issus de transcriptions d’appels ou de notes vocales.
+Method|Méthode
+Complaint wording|Mots de réclamation
+Conversations that mention a complaint or a refund|Conversations qui mentionnent une plainte ou un remboursement
+No complaint wording found|Aucun mot de réclamation trouvé
+Conversations that use complaint wording are counted here.|Les conversations qui emploient des mots de réclamation sont comptées ici.
+{a} conversations, {b} of them read as negative.|{a} conversations, dont {b} lues comme négatives.
+By department|Par département
+No department results|Aucun résultat par département
+Results are grouped by the department of each conversation.|Les résultats sont regroupés par département de chaque conversation.
+No department yet|Pas encore de département
+{n} results|{n} résultats
+For a supervisor to check|À vérifier par un superviseur
+Negative, mixed or unsure results nobody has reviewed|Résultats négatifs, mixtes ou incertains que personne n’a vérifiés
+Nothing to check|Rien à vérifier
+Results that need a person appear here.|Les résultats qui demandent une personne apparaissent ici.
+Results to check|Résultats à vérifier
+Reading|Lecture
+Topics|Sujets
+Date|Date
+Correct to|Corriger en
+Correct to…|Corriger en…
+Result corrected|Résultat corrigé
 AI tasks|Tâches d’IA
 Each job can use its own provider, time limit and fallback|Chaque tâche peut avoir son propre fournisseur, sa limite de temps et son secours
 If an AI provider is slow or down, the conversation goes to staff. The contact centre keeps working without any AI.|Si un fournisseur d’IA est lent ou en panne, la conversation passe au personnel. Le centre de contact continue de fonctionner sans IA.

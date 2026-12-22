@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import re
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -175,6 +175,20 @@ def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) 
 
 
 def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_name: str = "",
+                   external_id: str | None = None, **kw) -> dict:
+    """The duplicate marker is saved before the message is processed. If processing then fails, the marker is removed again, so the
+    provider's retry is handled instead of being dropped as a duplicate (otherwise a database error would lose the patient's message)."""
+    try:
+        return _handle_inbound(db, channel=channel, sender=sender, text=text, sender_name=sender_name, external_id=external_id, **kw)
+    except Exception:
+        db.rollback()
+        if external_id:
+            db.execute(delete(WebhookEvent).where(WebhookEvent.source == channel, WebhookEvent.external_id == external_id))
+            db.commit()
+        raise
+
+
+def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_name: str = "",
                    external_id: str | None = None, is_test: bool = False, synthetic: bool = False,
                    files: list[dict] | None = None) -> dict:
     # 1-3. validate source upstream (webhook signature); de-duplicate here

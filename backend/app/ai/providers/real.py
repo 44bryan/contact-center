@@ -53,6 +53,11 @@ class OpenAICompatibleProvider(LLMProvider):
     capabilities = Capabilities(native_tools=True, embeddings=True, streaming=True,
                                 notes="Tool-calling and embeddings depend on the specific endpoint/model.")
 
+    def _extra_body(self) -> dict:
+        """Local "thinking" models (for example gemma on Ollama) are several times slower unless reasoning is switched off. Set extra.reasoning_effort to none, low, medium or high."""
+        eff = (self.config.extra or {}).get("reasoning_effort")
+        return {"extra_body": {"reasoning_effort": eff}} if eff in ("none", "low", "medium", "high") else {}
+
     def _client(self):
         openai = _sdk("openai")
         kwargs = {"api_key": self.config.api_key or "not-needed-for-local"}
@@ -68,7 +73,8 @@ class OpenAICompatibleProvider(LLMProvider):
         try:
             resp = client.chat.completions.create(
                 model=mdl, temperature=temperature, max_tokens=max_tokens,
-                messages=[{"role": "system", "content": system}] + [{"role": m.role, "content": m.content} for m in messages])
+                messages=[{"role": "system", "content": system}] + [{"role": m.role, "content": m.content} for m in messages],
+                **self._extra_body())
         except Exception as exc:  # noqa: BLE001
             raise ProviderError(f"{self.kind} call failed: {exc}") from exc
         usage = resp.usage
