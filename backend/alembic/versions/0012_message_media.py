@@ -30,6 +30,7 @@ def upgrade() -> None:
         sa.Column("external_media_id", sa.String(200), nullable=True),
         sa.Column("created_at", sa.DateTime(), nullable=False),
     )
+    op.create_index("ix_message_media_created_at", "message_media", ["created_at"])
 
 
 def downgrade() -> None:
