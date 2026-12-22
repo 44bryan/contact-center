@@ -88,6 +88,11 @@ class Contact(Base):
     tags: Mapped[list] = mapped_column(JSON, default=list)
     identity_verified_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    preferred_channel: Mapped[str] = mapped_column(String(12), default="", server_default="")  # whatsapp | sms | email | voice | ""
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")  # administrative notes, never clinical
+    merged_into_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True, index=True)  # set when this record was merged away
+    merged_phone: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)  # the number it had, so new messages find the survivor
+    merge_snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = created()
 
 
@@ -948,3 +953,35 @@ class EmailAttachment(Base):
     content_type: Mapped[str] = mapped_column(String(100))
     size: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = created()
+
+
+class FollowUpTask(Base):
+    """Something a person must do for a patient: call back, chase, collect an order. Administrative, never clinical."""
+    __tablename__ = "follow_up_tasks"
+    id: Mapped[str] = pk()
+    title: Mapped[str] = mapped_column(String(160))
+    detail: Mapped[str] = mapped_column(Text, default="")
+    kind: Mapped[str] = mapped_column(String(20), default="follow_up")  # callback|follow_up|appointment|missed_appointment|optical_order|complaint|other
+    status: Mapped[str] = mapped_column(String(12), default="open", index=True)  # open | done | cancelled
+    priority: Mapped[str] = mapped_column(String(10), default="normal")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    remind_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    recurrence: Mapped[str] = mapped_column(String(10), default="none")  # none | daily | weekly | monthly
+    recur_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    parent_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    assigned_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    department_id: Mapped[str | None] = mapped_column(ForeignKey("departments.id"), nullable=True)
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True, index=True)
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True, index=True)
+    appointment_id: Mapped[str | None] = mapped_column(ForeignKey("appointments.id"), nullable=True, unique=True)  # one automatic task per missed visit
+    ticket_id: Mapped[str | None] = mapped_column(ForeignKey("tickets.id"), nullable=True)
+    outcome: Mapped[str] = mapped_column(Text, default="")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    history: Mapped[list] = mapped_column(JSON, default=list)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

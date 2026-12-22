@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
@@ -29,6 +29,7 @@ const Costs              = lazy(() => import("./pages/Analytics").then(m => ({ d
 const Dashboard          = lazy(() => import("./pages/Analytics").then(m => ({ default: m.Dashboard })));
 const SentimentPage      = lazy(() => import("./pages/Analytics").then(m => ({ default: m.Sentiment })));
 const BIAssistantPage    = lazy(() => import("./pages/Analytics").then(m => ({ default: m.BIAssistant })));
+const Tasks              = lazy(() => import("./pages/Tasks").then(m => ({ default: m.Tasks })));
 const Contacts           = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Contacts })));
 const EmailPage          = lazy(() => import("./pages/Email").then(m => ({ default: m.EmailPage })));
 const Inbox              = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Inbox })));
@@ -66,6 +67,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/email",          label: "Email",               icon: Mail,            perms: ["conversations.reply"],         element: <EmailPage /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
+    { path: "/tasks",          label: "Follow-ups",          icon: ClipboardCheck,  perms: ["tasks.view"],                  element: <Tasks /> },
     { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: [],          element: <NotificationsPage /> }] },
   { section: "Patient Engagement", items: [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },

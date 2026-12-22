@@ -6,7 +6,7 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import String, func, or_, select, update
 from sqlalchemy.orm import contains_eager
 from app.core.security import has_permission
 from sqlalchemy.orm import Session
@@ -321,9 +321,15 @@ def remove_tag(conv_id: str, tag_id: str, _: User = Depends(require("conversatio
 
 
 @router.get("/contacts")
-def contacts(q: str | None = Query(None, max_length=100), page: Page = Depends(),
+def contacts(q: str | None = Query(None, max_length=100), tag: str | None = Query(None, max_length=40),
+             segment: str | None = Query(None, max_length=20), page: Page = Depends(),
              _: User = Depends(require("contacts.view")), db: Session = Depends(get_db)):
-    stmt = select(Contact).where(or_(Contact.phone.is_(None), ~Contact.phone.like("pg:%")))
+    stmt = select(Contact).where(or_(Contact.phone.is_(None), ~Contact.phone.like("pg:%")), Contact.merged_into_id.is_(None))
+    stmt = {"opted_in": stmt.where(Contact.consent_status == "opted_in"), "opted_out": stmt.where(Contact.consent_status == "opted_out"),
+            "no_consent": stmt.where(Contact.consent_status == "unknown"), "french": stmt.where(Contact.preferred_language == "fr"),
+            "english": stmt.where(Contact.preferred_language == "en"), "has_email": stmt.where(Contact.email.is_not(None))}.get(segment or "", stmt)
+    if tag:
+        stmt = stmt.where(func.lower(func.cast(Contact.tags, String)).like(f'%"{tag.strip().lower()}"%'))
     if q:
         like = f"%{q.lower()}%"
         stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like)))

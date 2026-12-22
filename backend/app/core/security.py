@@ -73,6 +73,7 @@ PERMISSIONS = [
     # Quality evaluations. `qa.manage` is the older name for everything below except approval.
     "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.review", "qa.approve", "qa.delete", "qa.export",
     "sla.supervise",  # receives alerts about late replies and reads the results
+    "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage",
 ]
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
@@ -87,15 +88,16 @@ DEFAULT_ROLES: dict[str, list[str]] = {
     "Contact Centre Manager": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
                                "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.delete", "qa.approve",
-                               "sla.supervise"],
+                               "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage"],
     "Contact Centre Supervisor": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                   "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
-                                  *_QA_STAFF, "sla.supervise"],
+                                  *_QA_STAFF, "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage"],
     "Contact Centre Agent": ["conversations.view", "conversations.reply", "contacts.view", "tickets.view", "tickets.manage",
-                             "appointments.view", "appointments.manage", "services.view", "knowledge.view", "qa.view_own"],
+                             "appointments.view", "appointments.manage", "services.view", "knowledge.view", "qa.view_own",
+                             "contacts.manage", "tasks.view", "tasks.manage"],
     "Knowledge Base Manager": ["knowledge.view", "knowledge.manage", "ai.playground", "services.view"],
     "Knowledge Base Approver": ["knowledge.view", "knowledge.approve", "services.view", "pricing.approve"],
-    "Appointment Officer": ["appointments.view", "appointments.manage", "contacts.view", "services.view"],
+    "Appointment Officer": ["appointments.view", "appointments.manage", "contacts.view", "contacts.manage", "services.view", "tasks.view", "tasks.manage"],
     "Department Manager": ["dashboard.view", "appointments.view", "tickets.view", "tickets.manage", "services.view", "knowledge.view"],
     "Quality Assurance Officer": ["dashboard.view", "conversations.view", "tickets.view", "ai.view", "ai.playground", "knowledge.view", *_QA_STAFF, "qa.delete"],
     "Finance Manager": ["dashboard.view", "costs.view", "services.view", "services.manage", "pricing.approve"],

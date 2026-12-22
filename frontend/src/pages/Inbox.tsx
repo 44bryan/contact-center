@@ -6,6 +6,8 @@ import { Subscription } from "../components/outbound";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { MediaTools, MediaView } from "../components/media";
+import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
+import { TaskDrawer, TaskList } from "./Tasks";
 import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -199,6 +201,11 @@ function QuickBook({ contact }: { contact: any }) {
     </section>
   );
 }
+function ConversationTasks({ id, contactId }: { id: string; contactId: string }) {
+  const { t, can } = useApp(); const [add, setAdd] = useState(false);
+  return <section className="sect"><div className="row"><h3 className="grow">{t("Follow-ups")}</h3>{can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}</div><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</section>;
+}
+
 function Details({ id, back }: { id: string; back: () => void }) {
   const { t, can } = useApp();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }) });
@@ -217,6 +224,7 @@ function Details({ id, back }: { id: string; back: () => void }) {
         </section>
         {can("conversations.reply") && <Handover c={c} />}
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
+        {can("tasks.view") && <ConversationTasks id={id} contactId={c.contact.id} />}
         {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}
       </>}</div>
     </aside>
@@ -301,6 +309,7 @@ function Record({ id, back }: { id: string; back: () => void }) {
         <div className="row wrap"><span className="only-m"><Button sm icon={ChevronLeft} onClick={back}>Back</Button></span><span className="avatar lg" aria-hidden="true">{patientName(c).slice(0, 1)}</span><div className="grow"><h2 style={{ fontSize: 20 }}>{patientName(c)}</h2><p className="sec num">{c.phone}</p></div>{c.is_synthetic && <Badge>Demo patient</Badge>}{last && can("conversations.view") && <Button icon={MessageCircle} onClick={() => open(last.id)}>Open conversation</Button>}</div>
         <div className="grid c2"><KV rows={[["Language", t(LANG[c.preferred_language] ?? "Not known")], ["Identity", c.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], ["Consent", <Consent value={c.consent_status} />]]} /><KV rows={[["Added", date(utc(c.created_at))], ["Hospital number", c.patient_ref || "–"], ["Tags", c.tags.length ? <span className="row wrap g4">{c.tags.map((x: string) => <span key={x} className="chip">{x}</span>)}</span> : t("None")]]} /></div>
         <Subscription id={c.id} />
+        <ProfileExtras id={c.id} />
       </div>}</Panel>
       {c && <><Kpis small items={[{ label: "Conversations", value: most(c.stats.conversations, 20) }, { label: "Appointments", value: most(c.stats.appointments, 10) }, { label: "Tickets", value: most(c.stats.tickets, 10) }]} />
         <Panel title="Everything so far" sub="Conversations, appointments and tickets, newest first." empty={!c.timeline.length && { icon: History, title: "Nothing yet", text: "Activity for this patient appears here." }}><Timeline items={c.timeline} /></Panel></>}
@@ -309,13 +318,17 @@ function Record({ id, back }: { id: string; back: () => void }) {
 }
 export function Contacts() {
   const { t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
-  const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0);
-  const q = useQuery<any>({ queryKey: ["contacts", find, page], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}`, { signal }), placeholderData: keepPreviousData });
+  const { can } = useApp(); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0); const [segment, setSegment] = useState(""); const [adding, setAdding] = useState(false); const [dups, setDups] = useState(false);
+  const seg = useQuery<any>({ queryKey: ["contacts", "segments"], queryFn: () => api("/segments"), staleTime: 60000 });
+  const q = useQuery<any>({ queryKey: ["contacts", find, page, segment], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}${segment ? `&segment=${segment}` : ""}`, { signal }), placeholderData: keepPreviousData });
   const items: any[] = q.data?.items ?? [];
   return (
     <div className="grid side-main split" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
-        <div className="row" style={{ padding: "2px 14px 12px" }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} /></div>
+        <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
+          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${x.label} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
+          {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
+        {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />
           : <ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{items.map((x) => <li key={x.id}><button type="button" aria-current={x.id === id} onClick={() => setParams({ id: x.id })}><span className="row"><span className="avatar" aria-hidden="true">{patientName(x).slice(0, 1)}</span><span className="grow"><b className="b trunc" style={{ display: "block" }}>{patientName(x)}</b><span className="small mut num">{x.phone}</span></span>{x.consent_status === "opted_out" && <Badge tone="bad">Refused consent</Badge>}<span className="cap mut">{(x.preferred_language ?? "").toUpperCase()}</span></span></button></li>)}</ul>}
         {(page > 0 || items.length === 50) && <Pager page={page} more={items.length === 50} onPage={setPage} busy={q.isFetching} />}

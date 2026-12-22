@@ -1,5 +1,105 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Follow-ups|Suivis
+Follow-up|Suivi
+Callback|Rappel
+Missed appointment|Rendez-vous manqué
+Optical order to collect|Commande optique à remettre
+Add a follow-up|Ajouter un suivi
+Follow-up added|Suivi ajouté
+What needs to be done|Ce qu'il faut faire
+Type|Type
+Reminder|Rappel
+No reminder|Aucun rappel
+15 minutes before|15 minutes avant
+1 hour before|1 heure avant
+4 hours before|4 heures avant
+1 day before|1 jour avant
+Repeat|Répéter
+Does not repeat|Ne se répète pas
+Every day|Chaque jour
+Every week|Chaque semaine
+Every month|Chaque mois
+Repeat until|Répéter jusqu'au
+Optional. Needs a due date.|Facultatif. Nécessite une échéance.
+Give to|Confier à
+Leave empty to keep it yourself.|Laissez vide pour le garder.
+Notes|Notes
+Complete this follow-up|Terminer ce suivi
+Mark as done|Marquer comme fait
+What happened|Ce qui s'est passé
+Optional. For example: patient told, glasses collected.|Facultatif. Par exemple : patient informé, lunettes retirées.
+Done. The next one is scheduled.|Fait. Le suivant est planifié.
+Follow-up completed|Suivi terminé
+Give this follow-up to someone|Confier ce suivi à quelqu'un
+Reassign|Réassigner
+Follow-up reassigned|Suivi réassigné
+Nobody (anyone can take it)|Personne (chacun peut le prendre)
+Take it|Le prendre
+Take this follow-up?|Prendre ce suivi ?
+It is yours now|Il est à vous
+Passed to a supervisor|Transmis à un superviseur
+No due date|Sans échéance
+Outcome|Résultat
+Due today|Échéance aujourd'hui
+This week|Cette semaine
+Everyone|Tout le monde
+Whose|De qui
+Show as|Afficher en
+Calendar|Calendrier
+Next four weeks|Quatre prochaines semaines
+Nothing to do here|Rien à faire ici
+No follow-up is late.|Aucun suivi n'est en retard.
+Follow-ups you add or are given appear here.|Les suivis que vous ajoutez ou recevez apparaissent ici.
+Nothing planned|Rien de prévu
+The next four weeks have no follow-ups with a due date.|Aucun suivi avec échéance dans les quatre prochaines semaines.
+Calls to return, patients to chase, orders to collect.|Appels à rendre, patients à relancer, commandes à remettre.
+Workload|Charge de travail
+Open follow-ups by person.|Suivis ouverts par personne.
+No follow-ups for this patient.|Aucun suivi pour ce patient.
+Consent history|Historique du consentement
+Add a patient|Ajouter un patient
+Edit patient|Modifier le patient
+Patient added|Patient ajouté
+Patient record saved|Fiche patient enregistrée
+Administrative details only. Do not write medical information here.|Informations administratives uniquement. N'écrivez pas d'informations médicales ici.
+With the country code, for example +237…|Avec l'indicatif du pays, par exemple +237…
+Prefers to be contacted by|Préfère être contacté par
+No preference|Aucune préférence
+Telephone call|Appel téléphonique
+Not recorded|Non enregistré
+Agreed to messages|A accepté les messages
+Asked not to be messaged|A demandé à ne pas recevoir de messages
+Patient number|Numéro de patient
+The hospital's own reference, if known.|La référence de l'hôpital, si elle est connue.
+Separated by commas. Example: insurance, glaucoma clinic|Séparées par des virgules. Exemple : assurance, clinique du glaucome
+Messages (phone)|Messages (téléphone)
+Messages (email)|Messages (courriel)
+Where did the patient say so?|Où le patient l'a-t-il indiqué ?
+Kept with the change. Example: at the front desk, on the phone.|Conservé avec la modification. Exemple : à l'accueil, par téléphone.
+Possible duplicates|Doublons possibles
+Review and merge|Examiner et fusionner
+Merge these two records?|Fusionner ces deux fiches ?
+Merge|Fusionner
+Keep which record?|Quelle fiche conserver ?
+These are the same person.|Il s'agit de la même personne.
+Your password|Votre mot de passe
+Enter your own password to confirm.|Saisissez votre propre mot de passe pour confirmer.
+The two records are now one|Les deux fiches n'en forment plus qu'une
+No duplicates found|Aucun doublon trouvé
+Group|Groupe
+All patients|Tous les patients
+Prefers|Préfère
+Phone messages|Messages téléphone
+Email messages|Messages courriel
+Choose your own password|Choisissez votre mot de passe
+Reset password|Réinitialiser le mot de passe
+Change password|Changer le mot de passe
+Password changed|Mot de passe modifié
+Managed by a Super Administrator|Géré par un super administrateur
+New password|Nouveau mot de passe
+New password again|Nouveau mot de passe (confirmation)
+Roles an IT Administrator may manage|Rôles qu'un administrateur informatique peut gérer
 Record a voice note|Enregistrer une note vocale
 Send voice note|Envoyer la note vocale
 Add voice note|Ajouter la note vocale

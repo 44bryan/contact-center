@@ -18,6 +18,7 @@ SETTING_DEFAULTS: dict = {
     "ai_disabled_reason": "",
     "confidence_threshold": 0.5,
     "default_language": "en",
+    "task_escalation_hours": 24,  # an open follow-up this long overdue is passed to a supervisor
     "delegated_roles": ["Contact Centre Agent"],  # roles an IT Administrator may create and manage
     "default_theme": "",                # "" = each browser's own choice
     "emergency_message": {"en": "", "fr": ""},  # hospital-approved wording; empty = built-in default

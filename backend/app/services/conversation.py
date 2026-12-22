@@ -154,6 +154,9 @@ def _open_escalation(db: Session, conv: Conversation, reason: str, priority: str
 
 def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) -> Contact:
     contact = db.scalar(select(Contact).where(Contact.phone == sender))
+    if contact is None:  # a number that belonged to a record merged into another finds the surviving one
+        old = db.scalar(select(Contact).where(Contact.merged_phone == sender, Contact.merged_into_id.is_not(None)))
+        contact = db.get(Contact, old.merged_into_id) if old else None
     if contact is None:
         contact = Contact(phone=sender, display_name=name or "", is_synthetic=synthetic)
         db.add(contact)
