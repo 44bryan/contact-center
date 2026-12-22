@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.db.models import Department, Role, User
 from app.db.session import get_db
 from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
 from app.core.crypto import decrypt_field, encrypt_field, is_encrypted
+from app.services import accounts
 from app.services.common import THEME_IDS, audit, get_setting
 
 
@@ -32,7 +33,7 @@ _login_limiter = SlidingWindowLimiter(10, 300)
 
 def user_out(u: User) -> dict:
     return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role.name, "role_id": u.role_id,
-            "permissions": u.role.permissions or [], "is_active": u.is_active, "availability": u.availability,
+            "permissions": u.role.permissions or [], "is_active": u.is_active, "must_change_password": bool(u.must_change_password), "availability": u.availability,
             "department_id": u.department_id, "languages": u.languages or [], "skills": u.skills or [], "mfa_enabled": bool(u.mfa_enabled), "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None}
 
 
@@ -164,15 +165,17 @@ def set_availability(body: AvailabilityIn, user: User = Depends(current_user), d
 
 
 @router.get("/roles")
-def roles(_: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+def roles(user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
     rows = db.scalars(select(Role).order_by(Role.name)).all()
-    return {"permissions": PERMISSIONS,
-            "items": [{"id": r.id, "name": r.name, "permissions": r.permissions, "is_system": r.is_system} for r in rows]}
+    return {"permissions": PERMISSIONS, "delegated": accounts.delegated_names(db), "can_edit_roles": accounts.is_super(user),
+            "items": [{"id": r.id, "name": r.name, "permissions": r.permissions, "is_system": r.is_system,
+                       "assignable": accounts.may_assign(db, user, r)} for r in rows]}
 
 
 class RoleIn(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     permissions: list[str]
+    acting_password: str = Field(default="", max_length=200)
 
 
 @router.post("/roles")
@@ -180,9 +183,9 @@ def create_role(body: RoleIn, user: User = Depends(require("users.manage")), db:
     unknown = [p for p in body.permissions if p not in PERMISSIONS]
     if unknown:
         raise HTTPException(422, f"Unknown permissions: {', '.join(unknown)}")
-    held = user.role.permissions or []
-    if "*" not in held and set(body.permissions) - set(held):
-        raise HTTPException(403, "You can only give permissions that you have")
+    if not accounts.is_super(user):
+        raise HTTPException(403, "Only a Super Administrator can create roles")
+    accounts.confirm_identity(user, body.acting_password)
     if db.scalar(select(Role).where(Role.name == body.name)):
         raise HTTPException(409, "A role with this name already exists")
     role = Role(name=body.name, permissions=body.permissions)
@@ -200,9 +203,9 @@ def staff_names(_: User = Depends(require("conversations.view", "tickets.view", 
 
 
 @router.get("/users")
-def list_users(page: Page = Depends(), _: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+def list_users(page: Page = Depends(), user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
     rows = db.scalars(select(User).order_by(User.full_name).limit(page.limit).offset(page.offset)).all()
-    return {"items": [user_out(u) for u in rows]}
+    return {"items": [{**user_out(u), "can_manage": accounts.may_manage(db, user, u)} for u in rows]}
 
 
 class UserIn(BaseModel):
@@ -221,11 +224,7 @@ def create_user(body: UserIn, user: User = Depends(require("users.manage")), db:
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "A user with this email already exists")
     role = get_or_404(db, Role, body.role_id)
-    held = user.role.permissions or []
-    if not role.is_system and "*" not in held and set(role.permissions or []) - set(held):
-        raise HTTPException(403, "You can only give permissions that you have")
-    if "*" in (role.permissions or []) and "*" not in held:
-        raise HTTPException(403, "Only a Super Administrator can create another Super Administrator")
+    accounts.require_assign(db, user, role)
     new = User(email=email, full_name=body.full_name, password_hash=hash_password(body.password), role_id=role.id)
     db.add(new)
     db.flush()
@@ -236,10 +235,11 @@ def create_user(body: UserIn, user: User = Depends(require("users.manage")), db:
 
 
 class UserPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # a password cannot be set here: use the reset procedure
+    acting_password: str = Field(default="", max_length=200)  # needed to change a role or switch an account on or off
     full_name: str | None = Field(default=None, min_length=2, max_length=160)
     role_id: str | None = None
     is_active: bool | None = None
-    password: str | None = Field(default=None, max_length=200)
     department_id: str | None = None  # send null to remove
     languages: list[Literal["en", "fr"]] | None = None
     skills: list[str] | None = Field(default=None, max_length=20)
@@ -248,25 +248,26 @@ class UserPatch(BaseModel):
 @router.patch("/users/{user_id}")
 def update_user(user_id: str, body: UserPatch, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
     target = get_or_404(db, User, user_id)
-    is_super = "*" in (user.role.permissions or [])
-    if "*" in (target.role.permissions or []) and not is_super:
-        raise HTTPException(403, "Only a Super Administrator can modify a Super Administrator")
+    if target.id == user.id:
+        if body.role_id is not None or body.is_active is not None:
+            raise HTTPException(403, "You cannot change your own role or status")
+    else:
+        accounts.require_manage(db, user, target)
+    if body.role_id is not None and body.role_id != target.role_id or body.is_active is not None and body.is_active != target.is_active:
+        accounts.confirm_identity(user, body.acting_password)
     changes = {}
     if body.full_name is not None:
         target.full_name = changes["full_name"] = body.full_name
     if body.role_id is not None and body.role_id != target.role_id:
-        if target.id == user.id and not is_super:
-            raise HTTPException(403, "You cannot change your own role")
         role = get_or_404(db, Role, body.role_id)
-        if not role.is_system and not is_super and set(role.permissions or []) - set(user.role.permissions or []):
-            raise HTTPException(403, "You can only give permissions that you have")
-        if "*" in (role.permissions or []) and not is_super:
-            raise HTTPException(403, "Only a Super Administrator can grant the Super Administrator role")
-        target.role_id, changes["role"] = role.id, role.name
+        accounts.require_assign(db, user, role)
+        changes["role"] = {"from": target.role.name, "to": role.name}
+        target.role_id = role.id
     if body.is_active is not None:
         if target.id == user.id and not body.is_active:
             raise HTTPException(409, "You cannot deactivate your own account")
-        target.is_active = changes["is_active"] = body.is_active
+        changes["is_active"] = body.is_active
+        target.is_active = body.is_active
     if "department_id" in body.model_fields_set:
         if body.department_id:
             get_or_404(db, Department, body.department_id)
@@ -275,13 +276,45 @@ def update_user(user_id: str, body: UserPatch, user: User = Depends(require("use
         target.languages = changes["languages"] = sorted(set(body.languages))
     if body.skills is not None:
         target.skills = changes["skills"] = list(dict.fromkeys(x.strip().lower()[:40] for x in body.skills if x.strip()))
-    if body.password:
-        problem = password_problem(body.password)
-        if problem:
-            raise HTTPException(422, problem)
-        target.password_hash, target.locked_until, target.failed_logins = hash_password(body.password), None, 0
-        changes["password"] = "reset"
     audit(db, user, "user.update", "user", target.id, changes)
     db.commit()
     db.refresh(target)
     return user_out(target)
+
+
+class ResetIn(BaseModel):
+    acting_password: str = Field(default="", max_length=200)
+
+
+@router.post("/users/{user_id}/reset-password")
+def reset_password(user_id: str, body: ResetIn, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    """A random one-time password, shown once. The person must choose their own when they next sign in."""
+    target = get_or_404(db, User, user_id)
+    if target.id == user.id:
+        raise HTTPException(403, "Change your own password from My Account")
+    accounts.require_manage(db, user, target)
+    accounts.confirm_identity(user, body.acting_password)
+    temporary = accounts.apply_reset(target)
+    audit(db, user, "user.password_reset", "user", target.id, {"email": target.email, "must_change": True})
+    db.commit()
+    return {"temporary_password": temporary, "must_change": True}
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(max_length=200)
+
+
+@router.post("/auth/me/password")
+def change_own_password(body: PasswordChangeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    accounts.confirm_identity(user, body.current_password)
+    problem = password_problem(body.new_password)
+    if problem:
+        raise HTTPException(422, problem)
+    if body.new_password == body.current_password:
+        raise HTTPException(422, "Choose a password that is different from the current one")
+    user.password_hash, user.must_change_password = hash_password(body.new_password), False
+    audit(db, user, "auth.password_changed", "user", user.id)
+    db.commit()
+    s = get_settings()
+    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes, session_mark(user.password_hash)), "token_type": "bearer"}

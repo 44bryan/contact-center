@@ -67,6 +67,7 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)  # encrypted, see core/crypto.py
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # after a reset
     theme: Mapped[str] = mapped_column(String(20), default="", server_default="")  # "" = hospital default
     color_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")  # light|dark|system
     created_at: Mapped[datetime] = created()

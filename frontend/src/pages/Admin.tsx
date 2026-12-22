@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, Check, Minus, Plus, RefreshCw, ScrollText, UserCog } from "lucide-react";
 import { useState } from "react";
-import { ask, Badge, Button, CheckBox, failed, Field, Form, FormDrawer, Input, KV, Kpis, Note, PageHead, Pager, Panel, QueryState, SearchBox, Select, Table, Tabs, Textarea, toast, Tone, useDebounced, Values } from "../components/ui";
+import { ask, Badge, Button, CheckBox, Dialog, failed, Field, Form, FormDrawer, Input, KV, Kpis, Note, PageHead, Pager, Panel, QueryState, SearchBox, Select, Table, Tabs, Textarea, toast, Tone, useDebounced, Values } from "../components/ui";
 import { deptName, useDepartments } from "../components/records";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -16,20 +16,61 @@ export function Users() {
   const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users?limit=200") }), roles = useQuery({ queryKey: ["roles"], queryFn: () => api("/roles") }), U: any[] = users.data?.items ?? [], R: any[] = roles.data?.items ?? [], r = R.find((x) => x.id === pick) ?? R[0], done = () => qc.invalidateQueries({ queryKey: ["users"] });
   const patch = useMutation({ mutationFn: (x: { id: string; body: object; say: string }) => api(`/users/${x.id}`, { method: "PATCH", body: x.body }), onSuccess: (_, x) => toast(x.say), onError: failed, onSettled: done });
   const add = useMutation({ mutationFn: (v: Values) => api("/users", { body: { full_name: v.name.trim(), email: v.email.trim(), role_id: v.role, password: v.pw } }), onSuccess: () => { toast("User created"); setForm(false); }, onSettled: done });
-  const setRole = async (u: any, role_id: string) => { if (await ask({ title: "Change the role of this user?", text: "What they can see and do changes at once.", yes: "Change role" })) patch.mutate({ id: u.id, body: { role_id }, say: "Role changed" }); };
-  const flip = async (u: any) => { if (await ask(u.is_active ? { title: "Deactivate this account?", text: "This person is signed out and cannot sign in again.", yes: "Deactivate", danger: true } : { title: "Activate this account?", text: "This person can sign in again.", yes: "Activate" })) patch.mutate({ id: u.id, body: { is_active: !u.is_active }, say: u.is_active ? "Account deactivated" : "Account activated" }); };
-  const roleOpts = R.map((x): [string, string] => [x.id, x.name]);
+  const [sens, setSens] = useState<Sens | null>(null);
+  const setRole = (u: any, role_id: string) => setSens({ kind: "role", u, role_id, role: R.find((x) => x.id === role_id)?.name ?? "" });
+  const flip = (u: any) => setSens({ kind: "active", u });
+  const roleOpts = (cur: string) => R.filter((x) => x.assignable || x.id === cur).map((x): [string, string] => [x.id, x.name]);
+  const addRoleOpts = R.filter((x) => x.assignable).map((x): [string, string] => [x.id, x.name]);
   return (
     <>
       <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["u", "Accounts", users.data ? U.length : null], ["r", "Roles", roles.data ? R.length : null]]} />}><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Create user</Button></PageHead>
       {tab === "u" ? <Panel title="Accounts" flush q={users} empty={!!users.data && !U.length && { icon: UserCog, title: "No accounts", text: "Create an account for each member of staff." }}><Table caption="Accounts" rows={U} rowKey={(u) => u.id} cols={[
-        { h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => (u.id === user!.id ? t(u.role) : <select className="in sel" aria-label={`${t("Role")}: ${u.full_name}`} value={u.role_id} disabled={patch.isPending || !R.length} onChange={(e) => setRole(u, e.target.value)}>{roleOpts.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>) },
-        { h: "Two-step sign-in", s: (u) => Number(u.mfa_enabled), v: (u) => t(u.mfa_enabled ? "On" : "Off") }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) }, { h: "Status", c: "st", s: (u) => Number(u.is_active), v: (u) => <Badge tone={u.is_active ? "ok" : ""}>{u.is_active ? "Active" : "Inactive"}</Badge> }, { h: "", c: "ac", v: (u) => <div className="acts"><Button sm onClick={() => setSkill(u)}>Routing</Button>{u.id === user!.id ? <span className="small mut">{t("This is you")}</span> : <Button sm disabled={patch.isPending} onClick={() => flip(u)}>{u.is_active ? "Deactivate" : "Activate"}</Button>}</div> }]} /></Panel>
+        { h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => (u.id === user!.id || !u.can_manage ? t(u.role) : <select className="in sel" aria-label={`${t("Role")}: ${u.full_name}`} value={u.role_id} disabled={patch.isPending || !R.length} onChange={(e) => setRole(u, e.target.value)}>{roleOpts(u.role_id).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>) },
+        { h: "Two-step sign-in", s: (u) => Number(u.mfa_enabled), v: (u) => t(u.mfa_enabled ? "On" : "Off") }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) }, { h: "Status", c: "st", s: (u) => Number(u.is_active), v: (u) => <Badge tone={u.is_active ? "ok" : ""}>{u.is_active ? "Active" : "Inactive"}</Badge> }, { h: "", c: "ac", v: (u) => <div className="acts">{(u.can_manage || u.id === user!.id) && <Button sm onClick={() => setSkill(u)}>Routing</Button>}{u.id === user!.id ? <span className="small mut">{t("This is you")}</span> : u.can_manage ? <><Button sm disabled={patch.isPending} onClick={() => setSens({ kind: "reset", u })}>Reset password</Button><Button sm disabled={patch.isPending} onClick={() => flip(u)}>{u.is_active ? "Deactivate" : "Activate"}</Button></> : <span className="small mut">{t("Managed by a Super Administrator")}</span>}</div> }]} /></Panel>
         : <QueryState q={roles}>{r && <div className="grid side-main"><Panel title="Roles" flush><ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{R.map((x) => <li key={x.id}><button type="button" className="row" aria-current={x.id === r.id} onClick={() => setPick(x.id)}><span className="grow">{t(x.name)}</span><span className="small mut num" title={t("Accounts")}>{num(U.filter((u) => u.role_id === x.id).length)}</span></button></li>)}</ul></Panel>
-          <Panel title={r.name} sub="Permissions are set by the system and cannot be edited here."><div className="grid c2">{groupsOf(roles.data.permissions).map(([h, L]) => <div key={h}><h3 style={{ marginBottom: 8 }}>{t(h)}</h3><ul className="stack g8 small">{L.map((p) => { const y = r.permissions.includes("*") || r.permissions.includes(p), I = y ? Check : Minus; return <li key={p} className={`row ${y ? "" : "mut"}`}><I size={16} aria-hidden="true" style={y ? { color: "var(--staff)" } : undefined} /><span>{t(words(p.replace(".", " ")))}<span className="sr">: {t(y ? "Yes" : "No")}</span></span></li>; })}</ul></div>)}</div></Panel></div>}</QueryState>}
+          {roles.data?.can_edit_roles && <Delegation roles={R} delegated={roles.data.delegated} />}<Panel title={r.name} sub="Permissions are set by the system and cannot be edited here."><div className="grid c2">{groupsOf(roles.data.permissions).map(([h, L]) => <div key={h}><h3 style={{ marginBottom: 8 }}>{t(h)}</h3><ul className="stack g8 small">{L.map((p) => { const y = r.permissions.includes("*") || r.permissions.includes(p), I = y ? Check : Minus; return <li key={p} className={`row ${y ? "" : "mut"}`}><I size={16} aria-hidden="true" style={y ? { color: "var(--staff)" } : undefined} /><span>{t(words(p.replace(".", " ")))}<span className="sr">: {t(y ? "Yes" : "No")}</span></span></li>; })}</ul></div>)}</div></Panel></div>}</QueryState>}
+      {sens && <SensitiveDrawer s={sens} onClose={() => setSens(null)} />}
       {skill && <RoutingDrawer u={skill} onClose={() => setSkill(null)} />}
-      {form && <FormDrawer title="Create user" submit="Create user" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Full name"><Input name="name" required minLength={2} maxLength={120} autoComplete="off" /></Field><Field label="Email"><Input name="email" type="email" required autoComplete="off" /></Field><Field label="Role"><Select name="role" required opts={[["", "Select a role"], ...roleOpts]} /></Field><Field label="Temporary password" hint="At least 10 characters, with a capital letter and a number."><Input name="pw" type="password" required minLength={10} pattern="(?=.*[A-Z])(?=.*[0-9]).{10,}" autoComplete="new-password" /></Field></FormDrawer>}
+      {form && <FormDrawer title="Create user" submit="Create user" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Full name"><Input name="name" required minLength={2} maxLength={120} autoComplete="off" /></Field><Field label="Email"><Input name="email" type="email" required autoComplete="off" /></Field><Field label="Role"><Select name="role" required opts={[["", "Select a role"], ...addRoleOpts]} /></Field><Field label="Temporary password" hint="At least 10 characters, with a capital letter and a number."><Input name="pw" type="password" required minLength={10} pattern="(?=.*[A-Z])(?=.*[0-9]).{10,}" autoComplete="new-password" /></Field></FormDrawer>}
     </>
+  );
+}
+
+type Sens = { kind: "role" | "active" | "reset"; u: any; role_id?: string; role?: string };
+const ELEVATED = ["*", "users.manage", "settings.manage", "ai.manage", "governance.manage"];
+function SensitiveDrawer({ s, onClose }: { s: Sens; onClose: () => void }) {
+  const { t } = useApp(); const qc = useQueryClient(); const [temp, setTemp] = useState("");
+  const run = useMutation({
+    mutationFn: (v: Values) => s.kind === "reset" ? api(`/users/${s.u.id}/reset-password`, { body: { acting_password: v.acting_password } })
+      : api(`/users/${s.u.id}`, { method: "PATCH", body: { acting_password: v.acting_password, ...(s.kind === "role" ? { role_id: s.role_id } : { is_active: !s.u.is_active }) } }),
+    onSuccess: (r: any) => { qc.invalidateQueries({ queryKey: ["users"] }); if (s.kind === "reset") setTemp(r.temporary_password); else { toast(s.kind === "role" ? "Role changed" : s.u.is_active ? "Account deactivated" : "Account activated"); onClose(); } },
+  });
+  const what = s.kind === "role" ? ["Change the role of this user?", "What they can see and do changes at once.", "Change role"] : s.kind === "reset" ? ["Reset this password?", "A one-time password is made. This person is signed out and must choose their own password at the next sign-in.", "Reset password"] : s.u.is_active ? ["Deactivate this account?", "This person is signed out and cannot sign in again.", "Deactivate"] : ["Activate this account?", "This person can sign in again.", "Activate"];
+  if (temp) return (
+    <Dialog drawer title={t("Temporary password")} onClose={onClose}><div className="db stack g16">
+      <Note tone="warn">{t("Shown once. Give it to the person yourself, in person or by telephone. It cannot be shown again, and it is not written to the activity log.")}</Note>
+      <p><span className="b">{s.u.full_name}</span></p><p><code className="mono" style={{ fontSize: 18, overflowWrap: "anywhere" }} data-testid="temp-password">{temp}</code></p>
+      <div className="df"><Button onClick={() => navigator.clipboard?.writeText(temp).then(() => toast("Copied"))}>Copy</Button><Button kind="primary" onClick={onClose}>Done</Button></div>
+    </div></Dialog>
+  );
+  return (
+    <FormDrawer title={t(what[0])} submit={what[2]} busy={run.isPending} error={run.error} onClose={onClose} onSubmit={(v) => run.mutate(v)}>
+      <p>{s.u.full_name}{s.role ? ` → ${t(s.role)}` : ""}</p><Note>{what[1]}</Note>
+      <Field label="Your password" hint="Enter your own password to confirm."><Input name="acting_password" type="password" required autoComplete="current-password" autoFocus /></Field>
+    </FormDrawer>
+  );
+}
+function Delegation({ roles, delegated }: { roles: any[]; delegated: string[] }) {
+  const qc = useQueryClient(); const [mine, setMine] = useState<string[]>(delegated);
+  const save = useMutation({ mutationFn: () => api("/settings/delegated_roles", { method: "PUT", body: { value: mine } }), onSuccess: () => { toast("Saved"); qc.invalidateQueries({ queryKey: ["roles"] }); } });
+  const ok = roles.filter((x) => !(x.permissions ?? []).some((p: string) => ELEVATED.includes(p)));
+  return (
+    <Panel title="Roles an IT Administrator may manage" sub="IT Administrators can create, reset and deactivate accounts with these roles only. Roles with administrative permissions can never be listed.">
+      <Form onSubmit={() => save.mutate()} error={save.error}>
+        <fieldset className="stack g8"><legend className="sr">Roles</legend>{ok.map((x) => <CheckBox key={x.id} label={x.name} checked={mine.includes(x.name)} onChange={(e) => setMine((m) => e.target.checked ? [...m, x.name] : m.filter((n) => n !== x.name))} />)}</fieldset>
+        <div><Button type="submit" kind="primary" busy={save.isPending}>Save</Button></div>
+      </Form>
+    </Panel>
   );
 }
 

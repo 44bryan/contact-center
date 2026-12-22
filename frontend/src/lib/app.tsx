@@ -7,7 +7,7 @@ import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark,
 export type User = {
   id: string; email: string; full_name: string; role: string; permissions: string[]; availability: string; mfa_enabled: boolean;
   app_mode: "demo" | "sandbox" | "production"; hospital_name: string; whatsapp_live: boolean;
-  theme: string; color_mode: string; default_theme: string;
+  theme: string; color_mode: string; default_theme: string; must_change_password?: boolean;
 };
 
 type Lang = "en" | "fr";

@@ -7,6 +7,7 @@ import { Bars, Columns } from "../components/charts";
 import { Delivery, LANGUAGES } from "../components/outbound";
 import { ask, Badge, Button, Channel, CHANNELS, ErrorNote, failed, Field, Form, FormDrawer, Input, KV, Kpis, LinkButton, Note, PageHead, Pager, Panel, Select, Stars, Status, Steps, Table, Tabs, Textarea, toast, Toggle, Values } from "../components/ui";
 import { api, download } from "../lib/api";
+import { ChangePasswordForm } from "../components/password";
 import { useApp } from "../lib/app";
 import { date, dec, isToday, num, utc, when, words } from "../lib/format";
 import { DemoOutbox } from "./Inbox";
@@ -295,6 +296,7 @@ export function Account() {
             : <Form error={enable.error} onSubmit={(v) => enable.mutate(v)}><div><b className="b">{t("1. Add this key to your authenticator app")}</b><p className="small sec">{t("Choose to enter a setup key, then a time-based code.")}</p><pre className="code" style={{ marginTop: 8, textAlign: "center", letterSpacing: ".12em", userSelect: "all" }} tabIndex={0} aria-label={t("Setup key")}>{setup.secret.match(/.{1,4}/g).join(" ")}</pre></div><Field label="2. Enter the code the app shows"><Input name="code" required pattern="[0-9]{6}" inputMode="numeric" maxLength={6} autoComplete="one-time-code" /></Field><div className="row"><Button type="submit" kind="primary" busy={enable.isPending}>Turn on</Button><Button onClick={() => setSetup(null)}>Cancel</Button></div></Form>}
         </Panel>
       </div>
+      <Panel title="Password" sub="Change it whenever you wish. Other devices are signed out."><ChangePasswordForm /></Panel>
       <div><Button icon={LogOut} onClick={logout}>Sign out</Button></div>
     </>
   );

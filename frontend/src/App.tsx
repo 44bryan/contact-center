@@ -5,6 +5,7 @@ import {
   PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
 } from "lucide-react";
+import { ChangePasswordForm } from "./components/password";
 import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { createBrowserRouter, Link, Navigate, NavLink, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Badge, Button, Dialog, failed, Field, Form, IconButton, Input, Note, Overlays, Select, Skeleton, State, toast, useDebounced, Values } from "./components/ui";
@@ -317,9 +318,22 @@ function Login() {
   );
 }
 
+function ForcedPassword() {
+  const { t, logout } = useApp();
+  return (
+    <main className="login" id="main"><section className="lform"><div style={{ maxWidth: 420, margin: "auto", padding: 24 }} className="stack g16">
+      <h1>{t("Choose your own password")}</h1>
+      <p className="sec">{t("An administrator gave you a temporary password. Choose a new one to continue. Nobody else will know it.")}</p>
+      <ChangePasswordForm forced />
+      <Button kind="quiet" onClick={logout}>Sign out</Button>
+    </div></section></main>
+  );
+}
+
 function Root() {
   const { user, loading, can } = useApp(); const here = useLocation();
   if (user && here.pathname === "/wallboard" && can("sla.supervise", "dashboard.view")) return <Suspense fallback={null}><Wallboard /></Suspense>;
+  if (user?.must_change_password) return <><ForcedPassword /><Overlays /></>;
   if (loading) return <div className="boot" role="status"><Mark /> MICEI Connect AI</div>;
   return <>{user ? <Shell /> : <Login />}<Overlays /></>;
 }

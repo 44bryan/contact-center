@@ -17,10 +17,15 @@ def user_from_token(db: Session, token: str | None) -> User | None:
     return user if user and user.is_active and claims[1] == session_mark(user.password_hash) else None
 
 
-def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
+CHANGE_FIRST_OK = ("/api/v1/auth/me", "/api/v1/auth/me/password")
+
+
+def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
     user = user_from_token(db, creds.credentials if creds else None)
     if user is None:
         raise HTTPException(401, "Not authenticated")
+    if user.must_change_password and request.url.path not in CHANGE_FIRST_OK:
+        raise HTTPException(403, "password_change_required")
     return user
 
 

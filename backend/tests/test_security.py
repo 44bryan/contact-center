@@ -10,6 +10,8 @@ from cryptography.fernet import Fernet
 
 from tests.test_api import API, admin, client, make_user  # noqa: F401  (also sets the test environment)
 
+ADMIN_PASSWORD = "Test-Admin-2026"
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 JWT = "migration-test-jwt-secret-of-enough-length"
@@ -63,10 +65,10 @@ def test_stored_secret_is_not_readable_and_password_reset_ends_sessions(client, 
         value = db.get(User, uid).mfa_secret
     assert secret not in value and value.startswith("gAAAAA")
 
-    r = client.patch(f"{API}/users/{uid}", headers=admin, json={"password": "Changed-Pass-2026"})
+    r = client.post(f"{API}/users/{uid}/reset-password", headers=admin, json={"acting_password": ADMIN_PASSWORD})
     assert r.status_code == 200, r.text
     assert client.get(f"{API}/auth/me", headers=head).status_code == 401
-    assert client.post(f"{API}/auth/login", json={"email": "session@sec.test", "password": "Changed-Pass-2026"}).status_code == 200
+    assert client.post(f"{API}/auth/login", json={"email": "session@sec.test", "password": r.json()["temporary_password"]}).status_code == 200
 
 
 PUBLIC = {"/api/v1/auth/login", "/api/v1/health/live", "/api/v1/health/ready", "/api/v1/public/webchat/session",

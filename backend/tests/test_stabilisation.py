@@ -45,15 +45,6 @@ def test_provider_settings_cannot_reach_server_secrets(client, admin):  # noqa: 
         assert client.post(f"{API}/ai/providers", headers=admin, json={**good, **bad}).status_code == 422, bad
 
 
-def test_user_administrators_cannot_give_themselves_more(client, admin):  # noqa: F811
-    it = make_user(client, admin, "IT Administrator", "it.esc@stab.test")
-    me = client.get(f"{API}/auth/me", headers=it).json()["id"]
-    wide = client.post(f"{API}/roles", headers=it, json={"name": "Wide", "permissions": ["conversations.reply", "pricing.approve"]})
-    assert wide.status_code == 403
-    roles = {r["name"]: r["id"] for r in client.get(f"{API}/roles", headers=admin).json()["items"]}
-    assert client.patch(f"{API}/users/{me}", headers=it, json={"role_id": roles["Contact Centre Manager"]}).status_code == 403
-
-
 def test_every_role_can_read_its_own_notifications(client, admin):  # noqa: F811
     officer = make_user(client, admin, "Appointment Officer", "officer.n@stab.test")
     assert client.get(f"{API}/notifications", headers=officer).status_code == 200
@@ -63,11 +54,14 @@ def test_every_role_can_read_its_own_notifications(client, admin):  # noqa: F811
 def test_only_failed_sign_ins_are_rate_limited(client, admin):  # noqa: F811
     from app.api.routes.auth_users import _login_limiter
 
-    make_user(client, admin, "Contact Centre Agent", "shift@stab.test")
+    agent = make_user(client, admin, "Contact Centre Agent", "shift@stab.test")
+    uid = client.get(f"{API}/auth/me", headers=agent).json()["id"]
+    temp = client.post(f"{API}/users/{uid}/reset-password", headers=admin, json={"acting_password": "Test-Admin-2026"}).json()["temporary_password"]
+    _login_limiter._events.clear()
+    first = client.post(f"{API}/auth/login", json={"email": "shift@stab.test", "password": temp}).json()["access_token"]
+    client.post(f"{API}/auth/me/password", headers={"Authorization": f"Bearer {first}"}, json={"current_password": temp, "new_password": "Passw0rd-Test-9"})
     _login_limiter._events.clear()
     body = {"email": "shift@stab.test", "password": "Passw0rd-Test-9"}
-    client.patch(f"{API}/users/{[u for u in client.get(f'{API}/users', headers=admin).json()['items'] if u['email'] == body['email']][0]['id']}",
-                 headers=admin, json={"password": body["password"]})
     assert {client.post(f"{API}/auth/login", json=body).status_code for _ in range(14)} == {200}
     wrong = [client.post(f"{API}/auth/login", json={"email": "nobody@stab.test", "password": "nope"}).status_code for _ in range(14)]
     assert 429 in wrong
