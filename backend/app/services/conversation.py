@@ -126,7 +126,7 @@ def deliver(conv: Conversation, body: str) -> dict:
         return _sender(conv.channel).send_text(conv.contact.phone or "", body)
     except Exception as exc:  # noqa: BLE001 - delivery problems are recorded on the message, not raised
         log.exception("delivery failed")
-        return {"ok": False, "external_id": None, "status": "failed", "error": str(exc)[:200]}
+        return {"ok": False, "external_id": None, "status": "unknown", "error": "Delivery outcome unknown"}
 
 
 def _add_out(db: Session, conv: Conversation, body: str, sender_type: str, user: User | None = None, meta: dict | None = None) -> Message:
@@ -252,6 +252,28 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     if conv.control == "human":
         hub.publish({"type": "conversation.updated", "id": conv.id})
         return {**base, "handled_by": "human", "reply": None}
+
+    from app.core import pilot
+    mode = pilot.ai_mode()
+    if mode != "demo":
+        from app.ai.guardrails import screen_input
+        screen = screen_input(text)
+        reason = "medical_emergency" if screen.emergency else "pilot_human_review"
+        priority = "urgent" if screen.emergency else "normal"
+        reply = None
+        if (mode == "3" and get_setting(db, "ai_enabled") and not files and not (conv.state or {}).get("flow")
+                and not (screen.emergency or screen.clinical or screen.injection)):
+            reply = pilot.approved_faq(text)
+        if reply:
+            _add_out(db, conv, reply, "ai", meta={"reason": "approved_faq"})
+            conv.status = "awaiting_patient"
+        else:
+            conv.control, conv.status, conv.priority = "human", "awaiting_human", priority
+            _open_escalation(db, conv, reason, priority)
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "ai" if reply else "human", "reply": reply,
+                "escalated": not reply, "escalation_reason": None if reply else reason}
 
     # Global kill switch: keep receiving, stop automated answers.
     if not get_setting(db, "ai_enabled"):
@@ -426,6 +448,6 @@ def send_notification(db: Session, contact: Contact, body: str, kind: str, templ
             contact.phone, template, "fr" if (contact.preferred_language == "fr") else "en")
         db.add(Message(conversation_id=conv.id, direction="out", sender_type="system", body=f"[template: {template}] {body}",
                        external_id=result.get("external_id"), delivery_status=result["status"], meta={"kind": kind}))
-        return "sent" if result["ok"] else "failed"
+        return "sent" if result["ok"] else result.get("status", "unknown")
     m = _add_out(db, conv, body, "system", meta={"kind": kind})
     return m.delivery_status if m.delivery_status in ("simulated", "sent") else "failed"

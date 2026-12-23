@@ -251,7 +251,7 @@ def threads(folder: Literal["inbox", "mine", "sent", "drafts", "scheduled", "clo
         "drafts": (has(EmailMessage.status == "draft", EmailMessage.created_by == user.id),),
         "scheduled": (has(EmailMessage.status == "scheduled"),),
         "closed": (EmailThread.status == "closed",),
-        "problems": (has(EmailMessage.status.in_(("failed", "bounced"))),),
+        "problems": (has(EmailMessage.status.in_(("failed", "bounced", "unknown"))),),
     }
     readable = or_(EmailMessage.status != "draft", EmailMessage.created_by == user.id)
     stmt = select(EmailThread).where(_visible(user), has(readable), *by_folder[folder])
@@ -563,7 +563,7 @@ def cancel_scheduled(message_id: str, user: User = Depends(writer), db: Session 
     m = _own_or_lead(db, user, message_id)
     if not mail.claim(db, m, ("scheduled",)):
         raise HTTPException(409, "Only a scheduled message can be cancelled")
-    m.status, m.schedule_at = "failed", None
+    m.status, m.schedule_at = "cancelled", None
     m.error, m.attempts = "Cancelled before sending", mail.MAX_ATTEMPTS
     audit(db, user, "email.cancel", "email_message", m.id)
     db.commit()

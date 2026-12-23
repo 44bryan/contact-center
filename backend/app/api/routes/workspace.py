@@ -127,7 +127,8 @@ class DraftIn(BaseModel):
 def assist_draft(conv_id: str, body: DraftIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
     """A draft for the person asking. Nothing is sent; they edit and send it themselves, or not at all."""
     c = get_or_404(db, Conversation, conv_id)
-    if not get_setting(db, "ai_enabled"):
+    from app.core import pilot
+    if pilot.ai_mode() == "1" or not get_setting(db, "ai_enabled"):
         raise HTTPException(409, "AI is switched off")
     provider = ai_tasks.provider_for(db, "summarization" if body.kind == "summary" else "agent_assist")
     try:

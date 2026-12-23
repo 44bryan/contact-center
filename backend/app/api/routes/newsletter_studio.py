@@ -104,6 +104,7 @@ def save_design(newsletter_id: str, body: DesignIn, user: User = Depends(EDIT), 
     n.html_content, n.text_content = studio.render(n.blocks, n.design, {"first_name": "Sample", "name": "Sample Patient"}, subject=n.subject, preheader=n.preheader,
                                                     unsubscribe_url="https://example.invalid/unsubscribe")  # kept for the list; each recipient gets their own
     if approvals.fingerprint("newsletter", n) != before:
+        approvals.record(db, "newsletter", n, "edit", user)
         n.last_edited_by = user.id
     if was != "draft" and approvals.fingerprint("newsletter", n) != before:  # changed after submission: every approval is cleared
         approvals.invalidate(db, "newsletter", n, user, "Design edited after submission")

@@ -56,7 +56,36 @@ def validate_policy(v) -> str | None:
 
 def fingerprint(kind: str, item) -> str:
     data = {f: getattr(item, f, None) for f in MATERIAL[kind]}
+    if kind == "workflow":
+        data["version"] = getattr(item, "number", data["version"])
+        data["workflow_id"] = getattr(item, "workflow_id", item.id)
+    else:
+        data.update(id=item.id, creator=item.created_by, submitter=item.submitted_by)
+        if kind == "broadcast" and item.template:
+            t = item.template
+            data["template"] = [t.version, t.name, t.language, t.components, t.external_id]
     return hashlib.sha256(json.dumps(data, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
+
+
+def schedule_hash(kind, item):
+    return hashlib.sha256(json.dumps([fingerprint(kind, item), item.approved_by, item.scheduled_by,
+                                      str(item.schedule_at)]).encode()).hexdigest()
+
+
+def attested(db, kind, item, action, actor, digest):
+    return db.scalar(select(ApprovalEvent.id).where(
+        ApprovalEvent.entity_type == kind, ApprovalEvent.entity_id == item.id, ApprovalEvent.action == action,
+        ApprovalEvent.actor_id == actor, ApprovalEvent.content_hash == digest).limit(1)) is not None
+
+
+def workflow_authorized(db, version):
+    from app.db.models import WorkflowDefinition
+    w = db.get(WorkflowDefinition, version.workflow_id)
+    actor = db.get(User, version.published_by) if version.published_by else None
+    return (w and w.status == "published" and w.published_version == version.number and
+            actor and actor.is_active and may_approve(db, actor) and
+            not contributed(db, "workflow", w, actor.id) and
+            attested(db, "workflow", w, "publish", actor.id, fingerprint("workflow", version)))
 
 
 def may_review(db: Session, user: User) -> bool:
@@ -69,7 +98,7 @@ def may_approve(db: Session, user: User) -> bool:
 
 def record(db: Session, kind: str, item, action: str, user: User | None, comment: str = "", frm: str = "", to: str = "") -> None:
     db.add(ApprovalEvent(entity_type=kind, entity_id=item.id, action=action, actor_id=user.id if user else None, comment=(comment or "")[:2000],
-                         content_hash=fingerprint(kind, item) if kind in MATERIAL else "", from_status=frm, to_status=to))
+                         content_hash=schedule_hash(kind, item) if action == "schedule" else fingerprint(kind, item) if kind in MATERIAL else "", from_status=frm, to_status=to))
     audit(db, user, f"{kind}.{action}", kind, item.id, {"from": frm, "to": to, **({"comment": comment[:200]} if comment else {})})
 
 
@@ -124,6 +153,8 @@ def review(db: Session, kind: str, item, user: User, comment: str = "") -> None:
     if not may_review(db, user):
         _refuse(403, "Your role is not allowed to review bulk messages")
     _independent(db, kind, user, item, "review")
+    if not attested(db, kind, item, "submit", item.submitted_by, fingerprint(kind, item)):
+        _refuse(409, "The submitted version changed")
     if item.status != "pending_approval":
         _refuse(409, f"This is '{item.status}' and is not waiting for review")
     frm = item.status
@@ -143,6 +174,10 @@ def approve(db: Session, kind: str, item, user: User, comment: str = "") -> None
         _refuse(403, "The reviewer and the approver must be different people")
     _template_gate(db, kind, item)
     frm = item.status
+    digest = fingerprint(kind, item)
+    if not attested(db, kind, item, "submit", item.submitted_by, digest) or (
+            pol["require_review"] and not attested(db, kind, item, "review", item.reviewed_by, digest)):
+        _refuse(409, "Submit the current version for review again")
     model = type(item)
     claimed = db.execute(update(model).where(model.id == item.id, model.status == frm)
                          .values(status="approved")).rowcount
@@ -181,6 +216,11 @@ def check_for_schedule(db: Session, kind: str, item, user: User) -> None:
 
 def scheduled(db: Session, kind: str, item, user: User) -> None:
     frm = item.status
+    model = type(item)
+    if db.execute(update(model).where(model.id == item.id, model.status == "approved",
+                                      model.approved_hash == item.approved_hash).values(status="scheduled")).rowcount != 1:
+        db.rollback()
+        _refuse(409, "Another request changed this schedule")
     item.status, item.scheduled_by = "scheduled", user.id
     record(db, kind, item, "schedule", user, "", frm, item.status)
 
@@ -193,6 +233,16 @@ def send_problem(kind: str, item, db=None) -> str | None:
         return "The approval came from a person who wrote, changed or submitted it."
     if db is not None and contributed(db, kind, item, item.approved_by):
         return "An editor approved this item"
+    if db is not None:
+        actor = db.get(User, item.approved_by, populate_existing=True)
+        if not actor or not actor.is_active or not may_approve(db, actor):
+            return "Approval authority was revoked"
+        if not attested(db, kind, item, "approve", actor.id, item.approved_hash):
+            return "Approval record missing"
+        if item.status != "approved" and not attested(db, kind, item, "schedule", item.scheduled_by, schedule_hash(kind, item)):
+            return "Schedule changed after authorization"
+        if kind == "broadcast" and broadcast_problem(db, item):
+            return "Template is no longer available"
     if fingerprint(kind, item) != item.approved_hash:
         return "The content, recipients or delivery settings changed after approval."
     return None

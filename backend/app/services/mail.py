@@ -132,7 +132,7 @@ def smtp_send(mime: Mime, recipients: list[str]) -> dict:
             refused = smtp.send_message(mime, to_addrs=recipients)
         return {"status": "sent", "error": f"Refused: {', '.join(refused)}" if refused else ""}
     except (smtplib.SMTPException, OSError) as exc:
-        return {"status": "failed", "error": str(exc)[:200]}
+        return {"status": "unknown", "error": "SMTP outcome unknown"}
 
 
 def deliver(db: Session, m: EmailMessage) -> None:
@@ -148,7 +148,9 @@ def deliver(db: Session, m: EmailMessage) -> None:
         try:
             result = smtp_send(build_mime(db, m), [m.address, *m.cc, *m.bcc])
         except Exception as exc:  # noqa: BLE001 - recorded on the message
-            result = {"status": "failed", "error": type(exc).__name__}
+            result = {"status": "unknown", "error": type(exc).__name__}
+    if "timeout" in str(result.get("error", "")).lower():
+        result["status"] = "unknown"
     m.status, m.error = result["status"], (result.get("error") or "")[:300]
     if m.status in ("sent", "simulated"):
         m.sent_at = utcnow()

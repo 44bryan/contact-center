@@ -102,7 +102,7 @@ def test_suppression_keeps_people_out_of_the_audience(client, admin, staff):  # 
     r = client.post(f"{API}/email-suppressions", headers=admin, json={"email": "STOP@patients.test", "note": "asked by phone"})
     assert r.status_code == 201 and r.json()["reason"] == "manual"
     after = client.get(f"{API}/newsletters/{nid}/audience", headers=admin).json()
-    assert after["eligible"] == before["eligible"] - 1 and after["excluded"]["suppressed"] == 1
+    assert after["eligible"] == before["eligible"] - 1 and after["excluded"]["suppressed"] == before["excluded"].get("suppressed", 0) + 1
     assert client.post(f"{API}/email-suppressions", headers=admin, json={"email": "not an address"}).status_code == 422
     listed = client.get(f"{API}/email-suppressions", params={"q": "stop@"}, headers=admin).json()
     assert listed["total"] == 1 and listed["items"][0]["source"] == "asked by phone"

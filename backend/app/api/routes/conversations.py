@@ -63,7 +63,8 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
                        priority: Literal["low", "normal", "high", "urgent"] | None = None, tag: str | None = Query(None, max_length=40),
                        in_messages: bool = False, page: Page = Depends(),
                        user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
-    stmt = select(Conversation).join(Contact)
+    from app.api.deps import visible_threads
+    stmt = select(Conversation).join(Contact).where(visible_threads(user))
     if not include_test:
         stmt = stmt.where(Conversation.is_test.is_(False))
     if status == "open":
@@ -442,7 +443,9 @@ def _process_whatsapp(payload: dict) -> None:
         for s in statuses:
             m = db.scalar(select(Message).where(Message.external_id == s.external_id))
             if m:
-                m.delivery_status = s.status
+                if m.delivery_status != "read" and (m.delivery_status != "delivered" or s.status == "read"):
+                    if s.status in ("read", "delivered", "failed") or (s.status == "sent" and m.delivery_status != "failed"):
+                        m.delivery_status = s.status
             else:
                 apply_receipt(db, s.external_id, s.status)
         db.commit()
@@ -500,6 +503,10 @@ async def websocket_endpoint(ws: WebSocket):
     }
 
     def grant(user):
+        from app.api.deps import patient_scope
+        if patient_scope(user) not in ("demo", "all"):
+            ws.state.allowed = set()
+            return
         ws.state.allowed = {key for key, perms in allowed_by_event.items() if any(has_permission(user.role.permissions or [], p) for p in perms)}
 
     def open_session():

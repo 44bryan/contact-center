@@ -118,11 +118,18 @@ class WhatsAppCloudSender:
         try:
             resp = httpx.post(self.url, json=payload, headers=self.headers, timeout=self.timeout)
         except httpx.HTTPError as exc:
-            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:300], "retryable": True}
+            return {"ok": False, "external_id": None, "status": "unknown", "error": "Network outcome unknown", "retryable": False}
+        if resp.status_code >= 500 or resp.status_code == 408:
+            return {"ok": False, "status": "unknown", "error": "Provider outcome unknown", "retryable": False}
         if resp.status_code >= 400:
             return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:300],
                     "retryable": resp.status_code >= 500 or resp.status_code == 429}
-        ids = resp.json().get("messages") or [{}]
+        try:
+            ids = resp.json().get("messages") or [{}]
+            if not ids[0].get("id"):
+                raise ValueError
+        except (ValueError, AttributeError, TypeError, KeyError):
+            return {"ok": False, "status": "unknown", "error": "Missing provider receipt", "retryable": False}
         return {"ok": True, "external_id": ids[0].get("id"), "status": "sent"}
 
     def send_text(self, to: str, body: str) -> dict:

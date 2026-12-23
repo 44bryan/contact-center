@@ -139,4 +139,4 @@ def test_uncertain_smtp_result_is_not_rescheduled(monkeypatch):
     monkeypatch.setattr(mail, "smtp_send", lambda *args: {"status": "failed", "error": "timeout"})
     m = SimpleNamespace(contact_id=None, attempts=0, address="demo@example.test", cc=[], bcc=[])
     mail.deliver(None, m)
-    assert m.status == "failed" and m.attempts == 1
+    assert m.status == "unknown" and m.attempts == 1

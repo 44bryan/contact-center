@@ -91,7 +91,7 @@ class SmtpEmailSender:
                 smtp.send_message(msg)
             return {"ok": True, "status": "sent"}
         except (smtplib.SMTPException, OSError) as exc:
-            return {"ok": False, "status": "failed", "error": str(exc)[:200]}
+            return {"ok": False, "status": "unknown", "error": "SMTP outcome unknown"}
 
 
 class HttpSmsSender:
@@ -120,7 +120,9 @@ class HttpSmsSender:
             resp = httpx.post(self.url, json=payload, timeout=15,
                               headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
         except httpx.HTTPError as exc:
-            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:200]}
+            return {"ok": False, "external_id": None, "status": "unknown", "error": "SMS outcome unknown"}
+        if resp.status_code >= 500 or resp.status_code == 408:
+            return {"ok": False, "status": "unknown", "error": "SMS outcome unknown"}
         if resp.status_code >= 400:
             return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:200]}
         return {"ok": True, "external_id": None, "status": "sent"}

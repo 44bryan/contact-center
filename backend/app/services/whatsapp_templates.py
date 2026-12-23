@@ -653,7 +653,9 @@ def send_template(db: Session, conv: Conversation, user: User, t: WhatsAppTempla
             result = live_sender().send_template(contact.phone, t.name, t.language, components)
         except Exception as exc:  # noqa: BLE001 - recorded on the message, never raised to the caller
             log.exception("template send failed")
-            result = {"ok": False, "external_id": None, "status": "failed", "error": str(exc)[:200], "retryable": False}
+            result = {"ok": False, "external_id": None, "status": "unknown", "error": "Delivery outcome unknown", "retryable": False}
+    if "timeout" in str(result.get("error", "")).lower() or result.get("status") == "unknown":
+        result.update(status="unknown", retryable=False)
     meta = {"kind": "template", "template_id": t.id, "template_name": t.name, "template_language": t.language, "template_version": t.version,
             "values": {str(k): v for k, v in vals.items()}, "idempotency_key": idempotency_key or None,
             "simulated": result["status"] == "simulated"}

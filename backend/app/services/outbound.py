@@ -96,7 +96,7 @@ def apply_receipt(db: Session, external_id: str, status: str) -> None:
             return
         row.status, row.error = "failed", "Reported as failed by the provider"
     elif row.receipt != "read":
-        row.receipt = status
+        row.status, row.receipt, row.error = "sent", status, ""
     db.flush()
     item = db.get(WhatsAppBroadcast, row.target_id) if row.kind == "broadcast" else None
     if item:
@@ -183,7 +183,7 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
                 contact.phone, item.template.name, item.template.language)
     except ValueError as exc:  # the channel is not configured
         return {"status": "failed", "error": str(exc)[:300]}
-    return {"status": "sent" if r.get("ok") else "failed", "external_id": r.get("external_id"), "error": r.get("error", "")}
+    return {"status": "sent" if r.get("ok") else r.get("status", "unknown"), "external_id": r.get("external_id"), "error": r.get("error", "")}
 
 
 def _start(db: Session, kind: str, item, now) -> None:
@@ -224,7 +224,9 @@ def _deliver(db: Session, kind: str, item, row: Delivery, now) -> None:
         try:
             result = transmit(row.channel, contact, subject, body, kind, item)
         except Exception as exc:  # noqa: BLE001 - one bad address must not stop the rest
-            result = {"status": "failed", "error": type(exc).__name__}
+            result = {"status": "unknown", "error": type(exc).__name__}
+        if "timeout" in str(result.get("error", "")).lower():
+            result["status"] = "unknown"
         row.error, row.external_id = (result.get("error") or "")[:300], result.get("external_id")
         if result["status"] == "failed" and result.get("safe_to_retry") is True and row.attempts < MAX_ATTEMPTS:
             row.status, row.next_attempt_at = "pending", now + timedelta(minutes=5 * 2 ** (row.attempts - 1))
@@ -237,7 +239,7 @@ def _deliver(db: Session, kind: str, item, row: Delivery, now) -> None:
 def _finish(db: Session, kind: str, item, now) -> None:
     c = counts(db, kind, item.id)
     item.sent_count, item.failed_count = c.get("sent", 0), c.get("failed", 0)
-    if not c.get("pending") and not c.get("sending"):
+    if not c.get("pending") and not c.get("sending") and not c.get("unknown"):
         if not c.get("sent") and not c.get("simulated"):
             item.status = "failed"
         elif kind == "campaign":

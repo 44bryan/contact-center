@@ -48,3 +48,46 @@ def status() -> dict:
     on = enabled()
     return {"enabled": on, "banner": os.getenv("PILOT_BANNER", "PILOT: synthetic records and test recipients only. Nothing here reaches real patients.") if on else "",
             "test_phones": len(_list("PILOT_ALLOWED_PHONES")) if on else 0, "test_emails": len(_list("PILOT_ALLOWED_EMAILS")) if on else 0}
+
+
+def controlled():
+    from app.core.config import get_settings
+    return enabled() or get_settings().app_mode != "demo"
+
+
+def ai_mode():
+    # Full legacy simulator only in an unconnected demo.
+    mode = os.getenv("PILOT_AI_MODE", "2" if controlled() else "demo")
+    if mode == "demo" and not controlled():
+        return mode
+    return mode if mode in {"1", "2", "3"} else "1"
+
+
+FAQ_QUESTIONS = {
+    "what are your opening hours?": "hours_en",
+    "quelles sont vos heures d'ouverture ?": "hours_fr",
+    "where is the optical shop?": "optical_en",
+    "o? se trouve la boutique d'optique ?": "optical_fr",
+    "how do i request an appointment?": "appointment_en",
+    "comment prendre rendez-vous ?": "appointment_fr",
+    "what services do you offer?": "services_en",
+    "quels services proposez-vous ?": "services_fr",
+}
+
+
+def approved_faq(text):
+    import json
+    from hashlib import sha256
+    raw = os.getenv("PILOT_FAQ_JSON", "")
+    if not raw or sha256(raw.encode()).hexdigest() != os.getenv("PILOT_FAQ_SHA256"):
+        return None
+    key = FAQ_QUESTIONS.get(" ".join(text.casefold().split()))
+    if not key:
+        return None
+    try:
+        entries = json.loads(raw)
+    except ValueError:
+        return None
+    answer = entries.get(key) if isinstance(entries, dict) else None
+    if isinstance(answer, str) and 0 < len(answer.strip()) <= 500 and not any(c in answer for c in "{}<>"):
+        return answer.strip()

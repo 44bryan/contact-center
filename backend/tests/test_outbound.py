@@ -35,9 +35,9 @@ def send_due(item):
 
     with SessionLocal() as db:
         row = db.get(Campaign, item) or db.get(Newsletter, item)
-        row.schedule_at = utcnow() - timedelta(minutes=1)
-        db.commit()
-        run_outbound(db)
+        from unittest.mock import patch
+        with patch("app.services.outbound.utcnow", return_value=row.schedule_at + timedelta(seconds=1)):
+            run_outbound(db)
 
 
 def campaign(client, admin, channel="sms"):  # noqa: F811
@@ -75,7 +75,7 @@ def test_ambiguous_failure_is_not_replayed(client, admin, people, monkeypatch):
     with SessionLocal() as db:
         outbound.run_outbound(db)
     assert len(calls) == 2
-    assert client.get(f"{API}/campaigns/{cid}", headers=admin).json()["recipient_stats"] == {"failed": 2}
+    assert client.get(f"{API}/campaigns/{cid}", headers=admin).json()["recipient_stats"] == {"unknown": 2}
 
 
 def test_live_failures_are_retried_then_marked_failed(client, admin, people, monkeypatch):  # noqa: F811

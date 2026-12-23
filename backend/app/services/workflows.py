@@ -206,6 +206,10 @@ def _following(edges: list[dict], node: dict, label: str | None) -> str | None:
 
 
 def execute(db: Session, run: WorkflowRun, v: WorkflowVersion, *, dry: bool = False, now=None) -> None:
+    from app.services import approvals
+    if not dry and approvals.messages_patients(v.nodes) and not approvals.workflow_authorized(db, v):
+        run.status, run.error = "failed", "Independent approval missing or version changed"
+        return
     by = {n["id"]: n for n in v.nodes}
     state = dict(run.state or {})
     ctx = state.get("ctx", {})
@@ -223,7 +227,7 @@ def execute(db: Session, run: WorkflowRun, v: WorkflowVersion, *, dry: bool = Fa
                 cfg = node.get("config") or {}
                 tries = state.setdefault("tries", {})
                 n = tries.get(node["id"], 0)
-                if n < min(_int(cfg.get("retries")), 5):
+                if cfg.get("action") != "message_patient" and n < min(_int(cfg.get("retries")), 5):
                     tries[node["id"]] = n + 1
                     _log(run, node, f"failed, trying again ({n + 1} of {_int(cfg.get('retries'))})", error=str(exc)[:200])
                     continue

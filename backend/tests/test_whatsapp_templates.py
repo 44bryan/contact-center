@@ -450,7 +450,7 @@ def test_live_send_payload_failure_and_explicit_retry(client, team, monkeypatch)
     from app.services import whatsapp_templates as wt
     head = team["agent"]
     monkeypatch.setattr(get_settings(), "whatsapp_live_enabled", True)
-    fake = FakeSender([{"ok": False, "external_id": None, "status": "failed", "error": "network: timeout", "retryable": True},
+    fake = FakeSender([{"ok": False, "external_id": None, "status": "failed", "error": "rate limited", "retryable": True},
                        {"ok": True, "external_id": "wamid.1", "status": "sent"},
                        {"ok": False, "external_id": None, "status": "failed", "error": '{"error":{"code":131030}}', "retryable": False}])
     monkeypatch.setattr(wt, "live_sender", lambda: fake)
@@ -460,7 +460,7 @@ def test_live_send_payload_failure_and_explicit_retry(client, team, monkeypatch)
     assert send(client, head, conv, tid).status_code == 422
     first = send(client, head, conv, tid, idempotency_key="live-test").json()
     assert send(client, head, conv, tid, idempotency_key="live-test").json()["id"] == first["id"]
-    assert first["delivery_status"] == "failed" and first["meta"]["retryable"] is True and "timeout" in first["meta"]["delivery_error"]
+    assert first["delivery_status"] == "failed" and first["meta"]["retryable"] is True and "rate limited" in first["meta"]["delivery_error"]
     assert fake.calls[0] == {"to": "+237695000001", "name": "live_en", "language": "en",
                              "components": [{"type": "body", "parameters": [{"type": "text", "text": "Amina"}, {"type": "text", "text": "Monday"}]}]}
     assert len(fake.calls) == 1  # nothing was sent again silently
