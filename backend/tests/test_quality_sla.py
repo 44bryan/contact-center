@@ -323,8 +323,8 @@ def test_sla_performance_and_validation(client, admin, staff, targets):
 # ---------------------------------------------------------------- other repairs
 def test_schedule_accepts_a_time_with_a_zone(client, admin):
     cid = client.post(f"{API}/campaigns", headers=admin, json={"name": "Zone"}).json()["id"]
-    for step in ("submit", "approve"):
-        assert client.post(f"{API}/campaigns/{cid}/{step}", headers=admin).status_code == 200
+    from tests.approvals_helper import approve
+    approve(client, admin, "/campaigns", cid)
     r = client.post(f"{API}/campaigns/{cid}/schedule", headers=admin, json={"schedule_at": "2030-01-01T10:00:00+01:00"})
     assert r.status_code == 200 and r.json()["schedule_at"] == "2030-01-01T09:00:00"
 

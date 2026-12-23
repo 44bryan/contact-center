@@ -24,10 +24,12 @@ STOPWORDS = {
 
 def normalize(text: str) -> str:
     """Lower-case, strip accents and collapse whitespace."""
-    text = unicodedata.normalize("NFKD", text or "")
+    text = unicodedata.normalize("NFKD", (text or "").lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
-    text = text.replace("’", "'").replace("œ", "oe")
-    return re.sub(r"\s+", " ", text.lower()).strip()
+    for q in "’‘ʼ´`":
+        text = text.replace(q, "'")
+    text = text.replace("œ", "oe")
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def tokens(text: str) -> list[str]:

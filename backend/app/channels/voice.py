@@ -68,6 +68,9 @@ class SmtpEmailSender:
         self.host, self.port, self.user, self.password, self.sender = host, port, user, password, sender
 
     def send(self, to: str, subject: str, body: str, attachment: tuple[str, bytes, str] | None = None, html: str | None = None) -> dict:
+        from app.core import pilot
+        if (stop := pilot.blocked("email", to)):
+            return stop
         msg = EmailMessage()
         msg["From"], msg["To"], msg["Subject"] = self.sender, to, subject
         msg.set_content(body)
@@ -106,6 +109,10 @@ class HttpSmsSender:
 
     def send_text(self, to: str, body: str) -> dict:
         import httpx
+
+        from app.core import pilot
+        if (stop := pilot.blocked("phone", to)):
+            return stop
         payload = {self.field_to: to, self.field_text: body}
         if self.sender_id:
             payload["from"] = self.sender_id

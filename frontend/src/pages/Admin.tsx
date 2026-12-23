@@ -26,9 +26,9 @@ export function Users() {
       <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["u", "Accounts", users.data ? U.length : null], ["r", "Roles", roles.data ? R.length : null]]} />}><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Create user</Button></PageHead>
       {tab === "u" ? <Panel title="Accounts" flush q={users} empty={!!users.data && !U.length && { icon: UserCog, title: "No accounts", text: "Create an account for each member of staff." }}><Table caption="Accounts" rows={U} rowKey={(u) => u.id} cols={[
         { h: "Name", c: "main", s: (u) => `${u.full_name} ${u.email}`, v: (u) => <span className="row"><span className="avatar" aria-hidden="true">{u.full_name.slice(0, 1)}</span><span>{u.full_name}<span className="cap mut" style={{ display: "block", fontWeight: 400 }}>{u.email}</span></span></span> }, { h: "Role", s: (u) => t(u.role), v: (u) => (u.id === user!.id || !u.can_manage ? t(u.role) : <select className="in sel" aria-label={`${t("Role")}: ${u.full_name}`} value={u.role_id} disabled={patch.isPending || !R.length} onChange={(e) => setRole(u, e.target.value)}>{roleOpts(u.role_id).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>) },
-        { h: "Two-step sign-in", s: (u) => Number(u.mfa_enabled), v: (u) => t(u.mfa_enabled ? "On" : "Off") }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) }, { h: "Status", c: "st", s: (u) => Number(u.is_active), v: (u) => <Badge tone={u.is_active ? "ok" : ""}>{u.is_active ? "Active" : "Inactive"}</Badge> }, { h: "", c: "ac", v: (u) => <div className="acts">{(u.can_manage || u.id === user!.id) && <Button sm onClick={() => setSkill(u)}>Routing</Button>}{u.id === user!.id ? <span className="small mut">{t("This is you")}</span> : u.can_manage ? <><Button sm disabled={patch.isPending} onClick={() => setSens({ kind: "reset", u })}>Reset password</Button><Button sm disabled={patch.isPending} onClick={() => flip(u)}>{u.is_active ? "Deactivate" : "Activate"}</Button></> : <span className="small mut">{t("Managed by a Super Administrator")}</span>}</div> }]} /></Panel>
+        { h: "Two-step sign-in", s: (u) => Number(u.mfa_enabled), v: (u) => t(u.mfa_enabled ? "On" : "Off") }, { h: "Last sign-in", s: (u) => u.last_login_at, v: (u) => (u.last_login_at ? when(utc(u.last_login_at)) : t("Never")) }, { h: "Status", c: "st", s: (u) => Number(u.is_active), v: (u) => <Badge tone={u.is_active ? "ok" : ""}>{u.is_active ? "Active" : "Inactive"}</Badge> }, { h: "", c: "ac", v: (u) => <div className="acts">{(u.can_manage || u.id === user!.id) && <Button sm onClick={() => setSkill(u)}>Routing</Button>}{u.id === user!.id ? <span className="small mut">{t("This is you")}</span> : u.can_manage ? <><Button sm onClick={async () => { if (await ask({ title: "Sign this person out everywhere?", text: "Every device is signed out at once. The account stays active.", yes: "Sign out all sessions", danger: true })) api(`/users/${u.id}/sessions/revoke`, { method: "POST" }).then((r: any) => toast(r.revoked ? "Signed out everywhere" : "No active sessions")).catch(failed); }}>Sign out all sessions</Button><Button sm disabled={patch.isPending} onClick={() => setSens({ kind: "reset", u })}>Reset password</Button><Button sm disabled={patch.isPending} onClick={() => flip(u)}>{u.is_active ? "Deactivate" : "Activate"}</Button></> : <span className="small mut">{t("Managed by a Super Administrator")}</span>}</div> }]} /></Panel>
         : <QueryState q={roles}>{r && <div className="grid side-main"><Panel title="Roles" flush><ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{R.map((x) => <li key={x.id}><button type="button" className="row" aria-current={x.id === r.id} onClick={() => setPick(x.id)}><span className="grow">{t(x.name)}</span><span className="small mut num" title={t("Accounts")}>{num(U.filter((u) => u.role_id === x.id).length)}</span></button></li>)}</ul></Panel>
-          {roles.data?.can_edit_roles && <Delegation roles={R} delegated={roles.data.delegated} />}<Panel title={r.name} sub="Permissions are set by the system and cannot be edited here."><div className="grid c2">{groupsOf(roles.data.permissions).map(([h, L]) => <div key={h}><h3 style={{ marginBottom: 8 }}>{t(h)}</h3><ul className="stack g8 small">{L.map((p) => { const y = r.permissions.includes("*") || r.permissions.includes(p), I = y ? Check : Minus; return <li key={p} className={`row ${y ? "" : "mut"}`}><I size={16} aria-hidden="true" style={y ? { color: "var(--staff)" } : undefined} /><span>{t(words(p.replace(".", " ")))}<span className="sr">: {t(y ? "Yes" : "No")}</span></span></li>; })}</ul></div>)}</div></Panel></div>}</QueryState>}
+          {roles.data?.can_edit_roles && <Delegation roles={R} delegated={roles.data.delegated} />}{roles.data?.can_edit_roles && <ApprovalPolicy roles={R} />}<Panel title={r.name} sub="Permissions are set by the system and cannot be edited here."><div className="grid c2">{groupsOf(roles.data.permissions).map(([h, L]) => <div key={h}><h3 style={{ marginBottom: 8 }}>{t(h)}</h3><ul className="stack g8 small">{L.map((p) => { const y = r.permissions.includes("*") || r.permissions.includes(p), I = y ? Check : Minus; return <li key={p} className={`row ${y ? "" : "mut"}`}><I size={16} aria-hidden="true" style={y ? { color: "var(--staff)" } : undefined} /><span>{t(words(p.replace(".", " ")))}<span className="sr">: {t(y ? "Yes" : "No")}</span></span></li>; })}</ul></div>)}</div></Panel></div>}</QueryState>}
       {sens && <SensitiveDrawer s={sens} onClose={() => setSens(null)} />}
       {skill && <RoutingDrawer u={skill} onClose={() => setSkill(null)} />}
       {form && <FormDrawer title="Create user" submit="Create user" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><Field label="Full name"><Input name="name" required minLength={2} maxLength={120} autoComplete="off" /></Field><Field label="Email"><Input name="email" type="email" required autoComplete="off" /></Field><Field label="Role"><Select name="role" required opts={[["", "Select a role"], ...addRoleOpts]} /></Field><Field label="Temporary password" hint="At least 10 characters, with a capital letter and a number."><Input name="pw" type="password" required minLength={10} pattern="(?=.*[A-Z])(?=.*[0-9]).{10,}" autoComplete="new-password" /></Field></FormDrawer>}
@@ -69,6 +69,27 @@ function Delegation({ roles, delegated }: { roles: any[]; delegated: string[] })
       <Form onSubmit={() => save.mutate()} error={save.error}>
         <fieldset className="stack g8"><legend className="sr">Roles</legend>{ok.map((x) => <CheckBox key={x.id} label={x.name} checked={mine.includes(x.name)} onChange={(e) => setMine((m) => e.target.checked ? [...m, x.name] : m.filter((n) => n !== x.name))} />)}</fieldset>
         <div><Button type="submit" kind="primary" busy={save.isPending}>Save</Button></div>
+      </Form>
+    </Panel>
+  );
+}
+
+/** Who may review and approve bulk messages (campaigns, newsletters, WhatsApp broadcasts). Super Administrator only. */
+function ApprovalPolicy({ roles }: { roles: any[] }) {
+  const qc = useQueryClient(); const q = useQuery({ queryKey: ["settings", "approval"], queryFn: () => api("/settings") }); const pol = q.data?.values?.campaign_approval;
+  const [rev, setRev] = useState<string[] | null>(null), [app, setApp] = useState<string[] | null>(null), [need, setNeed] = useState<boolean | null>(null), [two, setTwo] = useState<boolean | null>(null);
+  const R: string[] = rev ?? pol?.reviewer_roles ?? [], A: string[] = app ?? pol?.approver_roles ?? [];
+  const save = useMutation({ mutationFn: () => api("/settings/campaign_approval", { method: "PUT", body: { value: { reviewer_roles: R, approver_roles: A, require_review: need ?? pol?.require_review ?? true, distinct_reviewer_and_approver: two ?? pol?.distinct_reviewer_and_approver ?? false } } }), onSuccess: () => { toast("Saved"); qc.invalidateQueries({ queryKey: ["settings"] }); } });
+  const box = (list: string[], set: (v: string[]) => void, x: any) => <CheckBox key={x.id} label={x.name} checked={list.includes(x.name)} onChange={(e) => set(e.target.checked ? [...list, x.name] : list.filter((n) => n !== x.name))} />;
+  if (!pol) return null;
+  return (
+    <Panel title="Who approves bulk messages" sub="The person who writes or submits a campaign, newsletter or broadcast can never review or approve it. The hospital confirms which roles, for example the Administrative Director and Deputy.">
+      <Form onSubmit={() => save.mutate()} error={save.error}>
+        <fieldset className="stack g8"><legend className="b">Reviewers</legend>{roles.map((x) => box(R, setRev, x))}</fieldset>
+        <fieldset className="stack g8"><legend className="b">Approvers</legend>{roles.map((x) => box(A, setApp, x))}</fieldset>
+        <CheckBox label="A review is required before approval" checked={need ?? pol.require_review} onChange={(e) => setNeed(e.target.checked)} />
+        <CheckBox label="The reviewer and the approver must be different people" checked={two ?? pol.distinct_reviewer_and_approver} onChange={(e) => setTwo(e.target.checked)} />
+        <div><Button type="submit" kind="primary" busy={save.isPending} disabled={!R.length || !A.length}>Save</Button></div>
       </Form>
     </Panel>
   );
@@ -133,6 +154,22 @@ export function Health() {
 
 /* ---------- Settings. The API saves one key at a time. ---------- */
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** How long a sign-in lasts. Empty values use the server defaults. Saving applies to new sign-ins; the idle limit applies at once. */
+function SessionPolicy({ values, environment }: { values: any; environment: any }) {
+  const qc = useQueryClient(); const p = values?.session_policy ?? {};
+  const save = useMutation({ mutationFn: (f: Values) => api("/settings/session_policy", { method: "PUT", body: { value: { absolute_hours: Number(f.hours), idle_minutes: Number(f.idle) } } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); toast("Saved"); }, onError: failed });
+  if (!values || !environment) return null;
+  return (
+    <Panel title="Sign-in security" sub="Signing out ends a session on the server at once. These limits apply to everyone.">
+      <Form error={save.error} onSubmit={(f) => save.mutate(f)}>
+        <Field label="Longest sign-in (hours)" hint="A person signs in again after this time, whatever they are doing."><Input name="hours" type="number" min={1} max={24} step={1} required defaultValue={p.absolute_hours ?? environment.session_absolute_hours} /></Field>
+        <Field label="Sign out after no activity (minutes)" hint="Not more than the longest sign-in."><Input name="idle" type="number" min={5} max={480} step={1} required defaultValue={p.idle_minutes ?? environment.session_idle_minutes} /></Field>
+        <div><Button type="submit" kind="primary" busy={save.isPending}>Save</Button></div>
+      </Form>
+    </Panel>
+  );
+}
+
 type Section = "ai" | "routing" | "emergency" | "contact" | "system";
 export function SettingsPage() {
   const { t } = useApp(); const qc = useQueryClient(); const [sec, setSec] = useState<Section>("ai"); const q = useQuery({ queryKey: ["settings"], queryFn: () => api("/settings") }), v = q.data?.values, e = q.data?.environment;
@@ -154,7 +191,8 @@ export function SettingsPage() {
           <Field label="Message when closed, in English"><Textarea name="closed_en" rows={3} required defaultValue={v.out_of_hours_message.en} /></Field><Field label="Message when closed, in French"><Textarea name="closed_fr" rows={3} required defaultValue={v.out_of_hours_message.fr} /></Field></>)}</Panel>}
         {sec === "emergency" && <Panel title="Emergencies" q={q}>{v && form(<><Note tone="warn">MICEI clinicians must approve these messages and words before real use.</Note><Field label="Emergency message in English"><Textarea name="en" rows={3} defaultValue={v.emergency_message.en} placeholder="Uses the standard message" /></Field><Field label="Emergency message in French"><Textarea name="fr" rows={3} defaultValue={v.emergency_message.fr} placeholder="Uses the standard message" /></Field><Field label="Emergency patterns" hint="One regular expression on each line, in lower case, without accents. Leave empty to use the standard ones. Your own list replaces them."><Textarea name="words" rows={5} className="mono" spellCheck={false} defaultValue={(v.emergency_patterns ?? []).join("\n")} /></Field></>)}</Panel>}
         {sec === "contact" && <Panel title="Hospital contact" sub="The AI assistant gives these details to patients." q={q}>{v && form(<><Field label="Phone"><Input name="phone" type="tel" defaultValue={v.hospital_contact.phone ?? ""} /></Field><Field label="Email"><Input name="email" type="email" defaultValue={v.hospital_contact.email ?? ""} /></Field><Field label="Address"><Input name="address" defaultValue={v.hospital_contact.address ?? ""} /></Field></>)}</Panel>}
-        {sec === "system" && <Panel title="System" sub="Set on the server by IT. These values cannot be changed here." q={q}>{e && <KV rows={[["Mode", <Badge tone={e.app_mode === "production" ? "ok" : "warn"}>{words(e.app_mode)}</Badge>], ["Hospital", e.hospital_name], ["Time zone", e.timezone], ["Currency", e.currency], ["WhatsApp access", t(e.whatsapp_configured ? "Set up" : "Not set up")], ["WhatsApp messages", <Badge tone={e.whatsapp_live_enabled ? "ok" : "warn"}>{e.whatsapp_live_enabled ? "Really sent" : "Simulated"}</Badge>]]} />}</Panel>}
+        {sec === "system" && <Panel title="System" sub="Set on the server by IT. These values cannot be changed here." q={q}>{e && <KV rows={[["Mode", <Badge tone={e.app_mode === "production" ? "ok" : "warn"}>{words(e.app_mode)}</Badge>], ["Hospital", e.hospital_name], ["Time zone", e.timezone], ["Currency", e.currency], ["WhatsApp access", t(e.whatsapp_configured ? "Set up" : "Not set up")], ["WhatsApp messages", <Badge tone={e.whatsapp_live_enabled ? "ok" : "warn"}>{e.whatsapp_live_enabled ? "Really sent" : "Simulated"}</Badge>], ["Sign-in token life (minutes)", e.access_token_minutes]]} />}</Panel>}
+        {sec === "system" && <SessionPolicy values={v} environment={e} />}
       </div>
     </>
   );

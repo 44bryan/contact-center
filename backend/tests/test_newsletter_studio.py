@@ -58,7 +58,8 @@ def test_designing_a_draft_and_previewing(client, admin, staff):  # noqa: F811
     p = client.post(f"{API}/newsletter-studio/preview", headers=admin, json={"blocks": GOOD, "subject": "S", "language": "fr"}).json()
     assert "Amina" in p["html"] and "Se désabonner" in p["html"] and p["check"]["errors"] == []
     client.post(f"{API}/newsletters/{nid}/submit", headers=admin)
-    assert client.put(f"{API}/newsletters/{nid}/design", headers=admin, json={"blocks": GOOD}).status_code in (409, 422)  # only a draft can be changed
+    same = client.put(f"{API}/newsletters/{nid}/design", headers=admin, json={"blocks": GOOD})
+    assert same.status_code == 200 and same.json()["status"] == "pending_approval"  # saving the same design again changes nothing, so the submission stands
 
 
 def test_a_test_email_without_a_provider_is_kept_not_delivered(client, admin, staff):  # noqa: F811

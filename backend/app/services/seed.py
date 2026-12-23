@@ -91,6 +91,10 @@ def seed_reference(db: Session) -> None:
         if role is None:
             db.add(Role(name=name, permissions=perms, is_system=True))
         elif role.is_system:
+            if sorted(role.permissions or []) != sorted(perms):  # the catalogue changed: holders sign in again
+                from app.services import sessions
+                db.flush()
+                sessions.revoke_role(db, role.id, None, "role_permissions_changed")
             role.permissions = perms
     db.flush()
     if not db.scalar(select(func.count()).select_from(User)):

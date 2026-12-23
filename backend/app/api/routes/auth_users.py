@@ -1,19 +1,19 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import Page, client_ip, current_user, get_or_404, require
+from app.core import pilot
 from app.core.config import get_settings
-from app.core.security import (LOCKOUT, MAX_FAILED_LOGINS, PERMISSIONS, create_token, hash_password, password_problem,
-                               session_mark, utcnow, verify_password)
-from app.db.models import Department, Role, User
+from app.core.security import LOCKOUT, PERMISSIONS, hash_password, password_problem, utcnow, verify_password
+from app.db.models import AuthSession, Department, Role, User
 from app.db.session import get_db
-from app.core.automation import SlidingWindowLimiter, new_totp_secret, totp_uri, verify_totp
+from app.core.automation import new_totp_secret, totp_uri, verify_totp
 from app.core.crypto import decrypt_field, encrypt_field, is_encrypted
-from app.services import accounts
+from app.services import accounts, sessions
 from app.services.common import THEME_IDS, audit, get_setting
 
 
@@ -27,8 +27,26 @@ def _mfa_plaintext(user: User) -> str:
 
 router = APIRouter()
 
-# IP-based rate limiting: 10 login attempts per IP per 5 minutes
-_login_limiter = SlidingWindowLimiter(10, 300)
+# Sign-in limits live in the database (services/sessions.py): 10 failures per address per 5 minutes, 5 per account per 15.
+# The name is kept because the tests clear it between runs.
+_login_limiter = sessions.DbLoginLimiter()
+REFRESH_COOKIE = "micei_refresh"
+
+
+def set_refresh_cookie(response: Response, refresh: str, db: Session) -> None:
+    """The refresh token is only ever in an httpOnly cookie, so a script in the page cannot read it. It is sent to /auth only,
+    and SameSite=Strict keeps other sites from using it. (The browser reaches the API through the same origin proxy.)"""
+    absolute, _ = sessions.policy(db)
+    response.set_cookie(REFRESH_COOKIE, refresh, max_age=int(absolute.total_seconds()), path="/api/v1/auth", httponly=True,
+                        samesite="strict", secure=get_settings().public_base_url.lower().startswith("https://"))
+
+
+def clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth")
+
+
+def _agent(request: Request) -> str:
+    return request.headers.get("user-agent", "")[:200]
 
 
 def user_out(u: User) -> dict:
@@ -44,46 +62,112 @@ class LoginIn(BaseModel):
 
 
 @router.post("/auth/login")
-def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     ip = client_ip(request)
-    if _login_limiter.blocked(ip):
+    if sessions.ip_blocked(db, ip):
         raise HTTPException(429, "Too many login attempts. Please try again later.")
-    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
-    generic = HTTPException(401, "Invalid email or password")
+    email = body.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    generic = HTTPException(401, "Invalid email or password")  # the one answer for unknown address, wrong password and locked account
     if user is None:
         verify_password(body.password, "scrypt$00$00")  # keep timing similar for unknown accounts
-        _login_limiter.allow(ip)
+        sessions.record_failure(db, ip, email)
+        db.commit()
         raise generic
-    if user.locked_until and user.locked_until > utcnow():
-        raise HTTPException(423, "Account temporarily locked after repeated failed sign-ins. Try again later.")
+    if sessions.account_blocked(db, email):
+        verify_password(body.password, "scrypt$00$00")
+        audit(db, user, "auth.login_blocked", "user", user.id, ip=ip)  # the audit trail says what the caller is not told
+        db.commit()
+        raise generic
     if not user.is_active or not verify_password(body.password, user.password_hash):
         user.failed_logins = (user.failed_logins or 0) + 1
-        if user.failed_logins >= MAX_FAILED_LOGINS:
+        if sessions.record_failure(db, ip, email) >= sessions.ACCOUNT_FAILURES:
             user.locked_until, user.failed_logins = utcnow() + LOCKOUT, 0
-            audit(db, user, "auth.lockout", "user", user.id, ip=client_ip(request))
-        audit(db, user, "auth.login_failed", "user", user.id, ip=client_ip(request))
+            audit(db, user, "auth.lockout", "user", user.id, ip=ip)
+        audit(db, user, "auth.login_failed", "user", user.id, ip=ip)
         db.commit()
-        _login_limiter.allow(ip)
         raise generic
     if user.mfa_enabled:
         if not body.otp:
-            _login_limiter.allow(ip)
+            sessions.record_failure(db, ip)
+            db.commit()
             raise HTTPException(401, "mfa_required")  # password was correct; the client now asks for the code
         if not verify_totp(_mfa_plaintext(user), body.otp):
             user.failed_logins = (user.failed_logins or 0) + 1
-            if user.failed_logins >= MAX_FAILED_LOGINS:
+            if sessions.record_failure(db, ip, email) >= sessions.ACCOUNT_FAILURES:
                 user.locked_until, user.failed_logins = utcnow() + LOCKOUT, 0
-            audit(db, user, "auth.mfa_failed", "user", user.id, ip=client_ip(request))
+                audit(db, user, "auth.lockout", "user", user.id, ip=ip)
+            audit(db, user, "auth.mfa_failed", "user", user.id, ip=ip)
             db.commit()
-            _login_limiter.allow(ip)
             raise HTTPException(401, "Invalid authentication code")
     user.failed_logins, user.locked_until, user.last_login_at = 0, None, utcnow()
+    sessions.clear_account(db, email)
     if user.availability == "offline":
         user.availability = "available"
-    audit(db, user, "auth.login", "user", user.id, ip=client_ip(request))
+    sess, access, refresh = sessions.create_session(db, user, ip, _agent(request), mfa_verified=bool(user.mfa_enabled))
+    audit(db, user, "auth.login", "user", user.id, ip=ip)
+    audit(db, user, "session.login", "session", sess.id, {"mfa": bool(user.mfa_enabled), "user_agent": sess.user_agent}, ip=ip)
     db.commit()
-    s = get_settings()
-    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes, session_mark(user.password_hash)), "token_type": "bearer", "user": user_out(user)}
+    set_refresh_cookie(response, refresh, db)
+    return {"access_token": access, "token_type": "bearer", "expires_in": get_settings().jwt_ttl_minutes * 60, "user": user_out(user)}
+
+
+@router.post("/auth/refresh")
+def refresh_session(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Public on purpose: it is authenticated by the httpOnly refresh cookie, which is replaced on every use."""
+    result = sessions.rotate_refresh(db, request.cookies.get(REFRESH_COOKIE), client_ip(request), _agent(request))
+    if not isinstance(result, tuple):
+        clear_refresh_cookie(response)
+        response.status_code = 401
+        return {"detail": "Session expired" if result is None else "Session ended"}
+    user, sess, access, new_refresh = result
+    if new_refresh:
+        set_refresh_cookie(response, new_refresh, db)
+    return {"access_token": access, "token_type": "bearer", "expires_in": get_settings().jwt_ttl_minutes * 60, "user": user_out(user)}
+
+
+@router.post("/auth/logout")
+def logout(request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    sess = db.get(AuthSession, request.state.session_id)
+    sessions.revoke(db, sess, user, "logout")
+    audit(db, user, "session.logout", "session", sess.id, ip=client_ip(request))
+    db.commit()
+    clear_refresh_cookie(response)
+    return {"signed_out": True}
+
+
+@router.post("/auth/logout-all")
+def logout_all(request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    n = sessions.revoke_user(db, user.id, user, "logout_all")
+    audit(db, user, "session.revoke_all", "user", user.id, {"count": n, "reason": "logout_all"}, ip=client_ip(request))
+    db.commit()
+    clear_refresh_cookie(response)
+    return {"revoked": n}
+
+
+@router.get("/auth/sessions")
+def my_sessions(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {"items": [sessions.session_out(x, request.state.session_id) for x in sessions.active_sessions(db, user.id)]}
+
+
+@router.delete("/auth/sessions/{session_id}")
+def end_my_session(session_id: str, request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    sess = db.get(AuthSession, session_id)
+    if sess is None or sess.user_id != user.id:  # somebody else's session looks like no session
+        raise HTTPException(404, "Session not found")
+    sessions.revoke(db, sess, user, "revoked_by_user")
+    audit(db, user, "session.revoke", "session", sess.id, {"own": True}, ip=client_ip(request))
+    db.commit()
+    if sess.id == request.state.session_id:
+        clear_refresh_cookie(response)
+    return {"revoked": True}
+
+
+@router.post("/auth/ws-ticket")
+def ws_ticket(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A 30-second, single-use pass for the live feed, so the long-lived token never appears in a URL or a proxy log."""
+    sess = db.get(AuthSession, request.state.session_id)
+    return {"ticket": sessions.issue_ws_ticket(db, sess), "expires_in": int(sessions.WS_TICKET_TTL.total_seconds())}
 
 
 @router.get("/auth/me")
@@ -91,7 +175,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = get_settings()
     return {**user_out(user), "app_mode": s.app_mode, "hospital_name": s.hospital_name,
             "whatsapp_live": s.whatsapp_live_enabled, "theme": user.theme, "color_mode": user.color_mode,
-            "default_theme": get_setting(db, "default_theme")}
+            "default_theme": get_setting(db, "default_theme"), "pilot": pilot.status()}
 
 
 class AppearanceIn(BaseModel):
@@ -138,6 +222,7 @@ def mfa_enable(body: CodeIn, request: Request, user: User = Depends(current_user
     if not user.mfa_secret or not verify_totp(_mfa_plaintext(user), body.code):
         raise HTTPException(422, "That code is not valid. Check the time on your phone and try again.")
     user.mfa_enabled = True
+    sessions.revoke_user(db, user.id, user, "mfa_changed", keep=request.state.session_id)
     audit(db, user, "auth.mfa_enabled", "user", user.id, ip=client_ip(request))
     db.commit()
     return user_out(user)
@@ -148,6 +233,7 @@ def mfa_disable(body: PasswordIn, request: Request, user: User = Depends(current
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(403, "Password is incorrect")
     user.mfa_enabled, user.mfa_secret = False, None
+    sessions.revoke_user(db, user.id, user, "mfa_changed", keep=request.state.session_id)
     audit(db, user, "auth.mfa_disabled", "user", user.id, ip=client_ip(request))
     db.commit()
     return user_out(user)
@@ -277,6 +363,9 @@ def update_user(user_id: str, body: UserPatch, user: User = Depends(require("use
     if body.skills is not None:
         target.skills = changes["skills"] = list(dict.fromkeys(x.strip().lower()[:40] for x in body.skills if x.strip()))
     audit(db, user, "user.update", "user", target.id, changes)
+    if "role" in changes or changes.get("is_active") is False:  # rights changed or account switched off: sign in again
+        n = sessions.revoke_user(db, target.id, user, "deactivated" if changes.get("is_active") is False else "role_changed")
+        audit(db, user, "session.revoke_all", "user", target.id, {"count": n, "reason": "deactivated" if changes.get("is_active") is False else "role_changed"})
     db.commit()
     db.refresh(target)
     return user_out(target)
@@ -295,7 +384,10 @@ def reset_password(user_id: str, body: ResetIn, user: User = Depends(require("us
     accounts.require_manage(db, user, target)
     accounts.confirm_identity(user, body.acting_password)
     temporary = accounts.apply_reset(target)
+    sessions.clear_account(db, target.email)
+    n = sessions.revoke_user(db, target.id, user, "password_reset")
     audit(db, user, "user.password_reset", "user", target.id, {"email": target.email, "must_change": True})
+    audit(db, user, "session.revoke_all", "user", target.id, {"count": n, "reason": "password_reset"})
     db.commit()
     return {"temporary_password": temporary, "must_change": True}
 
@@ -306,7 +398,7 @@ class PasswordChangeIn(BaseModel):
 
 
 @router.post("/auth/me/password")
-def change_own_password(body: PasswordChangeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def change_own_password(body: PasswordChangeIn, request: Request, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     accounts.confirm_identity(user, body.current_password)
     problem = password_problem(body.new_password)
     if problem:
@@ -314,7 +406,29 @@ def change_own_password(body: PasswordChangeIn, user: User = Depends(current_use
     if body.new_password == body.current_password:
         raise HTTPException(422, "Choose a password that is different from the current one")
     user.password_hash, user.must_change_password = hash_password(body.new_password), False
+    n = sessions.revoke_user(db, user.id, user, "password_changed")  # every session, this one included; a new one follows
+    sess, access, refresh = sessions.create_session(db, user, client_ip(request), _agent(request), mfa_verified=bool(user.mfa_enabled))
     audit(db, user, "auth.password_changed", "user", user.id)
+    audit(db, user, "session.revoke_all", "user", user.id, {"count": n, "reason": "password_changed"})
+    audit(db, user, "session.login", "session", sess.id, {"after": "password_change"}, ip=client_ip(request))
     db.commit()
-    s = get_settings()
-    return {"access_token": create_token(user.id, s.jwt_secret, s.jwt_ttl_minutes, session_mark(user.password_hash)), "token_type": "bearer"}
+    set_refresh_cookie(response, refresh, db)
+    return {"access_token": access, "token_type": "bearer", "expires_in": get_settings().jwt_ttl_minutes * 60}
+
+
+@router.get("/users/{user_id}/sessions")
+def user_sessions(user_id: str, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    target = get_or_404(db, User, user_id)
+    accounts.require_manage(db, user, target)
+    return {"items": [sessions.session_out(x) for x in sessions.active_sessions(db, target.id)]}
+
+
+@router.post("/users/{user_id}/sessions/revoke")
+def revoke_user_sessions(user_id: str, request: Request, user: User = Depends(require("users.manage")), db: Session = Depends(get_db)):
+    """Forced sign-out of every device of one person (a lost phone, a suspected misuse)."""
+    target = get_or_404(db, User, user_id)
+    accounts.require_manage(db, user, target)
+    n = sessions.revoke_user(db, target.id, user, "admin_forced_logout")
+    audit(db, user, "session.revoke_all", "user", target.id, {"count": n, "reason": "admin_forced_logout"}, ip=client_ip(request))
+    db.commit()
+    return {"revoked": n}

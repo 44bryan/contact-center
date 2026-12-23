@@ -1,5 +1,5 @@
 // Consent on the patient record, a campaign written and approved in the screens, then run by the worker. TEST database only.
-import { launch, open, go } from './app.mjs';
+import { approveAsDirector, launch, open, go } from './app.mjs';
 const b = await launch(), ok = (c, m) => { if (!c) throw Error(m); console.log('ok  ', m); };
 const p = await open(b); p.setDefaultTimeout(8000);
 const api = (u, body, method) => p.evaluate(async ([u, body, method]) => { const r = await fetch('/api/v1' + u, { method: method ?? (body ? 'POST' : 'GET'), headers: { Authorization: `Bearer ${sessionStorage.micei_token}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return r.json(); }, [u, body, method]);
@@ -22,10 +22,9 @@ try {
   await p.getByLabel('Message (English)').fill('Free eye screening on Friday.');
   await p.getByRole('button', { name: 'Create campaign' }).click(); await p.waitForTimeout(1200);
   ok(/Would receive it now/.test(await main().innerText()), 'audience shown before approval');
-  for (const [button, yes] of [['Submit for approval', 'Submit for approval'], ['Approve', 'Approve']]) {
-    await main().getByRole('button', { name: button, exact: true }).click();
-    await p.getByRole('dialog').getByRole('button', { name: yes, exact: true }).click(); await p.waitForTimeout(900);
-  }
+  await main().getByRole('button', { name: 'Submit for approval', exact: true }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Submit for approval', exact: true }).click(); await p.waitForTimeout(900);
+  await approveAsDirector('/campaigns', name);
   const id = (await api('/campaigns?limit=50')).items.find((c) => c.name === name).id;
   await api(`/campaigns/${id}/schedule`, { schedule_at: new Date(Date.now() + 3000).toISOString() });
   let c; for (let i = 0; i < 26; i++) { await p.waitForTimeout(5000); c = await api('/campaigns/' + id); if (c.status === 'completed') break; }

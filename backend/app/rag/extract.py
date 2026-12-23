@@ -12,6 +12,27 @@ class ExtractionError(Exception):
     pass
 
 
+MAX_ARCHIVE_ENTRIES = 2000
+MAX_UNPACKED_BYTES = 150 * 1024 * 1024  # all parts together
+MAX_RATIO = 200                          # one part may not unpack to more than 200 times its packed size (unless tiny)
+
+
+def check_archive(data: bytes) -> None:
+    """Office files are zip archives. Refuse one that would unpack into something huge (a decompression bomb) before any library opens it. (SEC-06)"""
+    import zipfile
+    try:
+        parts = zipfile.ZipFile(io.BytesIO(data)).infolist()
+    except zipfile.BadZipFile as exc:
+        raise ExtractionError("The file appears corrupted or is not a real Office document") from exc
+    if len(parts) > MAX_ARCHIVE_ENTRIES:
+        raise ExtractionError("The file contains too many parts to be a normal document")
+    if sum(p.file_size for p in parts) > MAX_UNPACKED_BYTES:
+        raise ExtractionError("The file would unpack to far more than a normal document")
+    for p in parts:
+        if p.file_size > 5_000_000 and p.file_size > MAX_RATIO * max(p.compress_size, 1):
+            raise ExtractionError("The file is packed in a way normal documents are not (possible decompression bomb)")
+
+
 def extract_text(filename: str, data: bytes) -> str:
     ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXTENSIONS:
@@ -20,6 +41,8 @@ def extract_text(filename: str, data: bytes) -> str:
         raise ExtractionError("File is larger than the 15 MB limit")
     if not data:
         raise ExtractionError("File is empty")
+    if ext in (".docx", ".xlsx", ".pptx"):
+        check_archive(data)
     try:
         if ext in (".txt", ".md"):
             text = data.decode("utf-8", errors="replace")

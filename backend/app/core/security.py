@@ -43,20 +43,19 @@ def password_problem(password: str) -> str | None:
     return None
 
 
-def session_mark(password_hash: str) -> str:
-    """Changes when the password changes, which ends the sessions signed in with the old one."""
-    return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
-
-
-def create_token(user_id: str, secret: str, ttl_minutes: int, mark: str = "") -> str:
+def create_token(user_id: str, sid: str, secret: str, ttl_minutes: int) -> str:
+    """A short-lived access token. It names the server-side session (`sid`); the session row decides whether it still works."""
     now = datetime.now(timezone.utc)
-    return jwt.encode({"sub": user_id, "pv": mark, "iat": now, "exp": now + timedelta(minutes=ttl_minutes)}, secret, algorithm="HS256")
+    return jwt.encode({"sub": user_id, "sid": sid, "typ": "access", "iat": now, "exp": now + timedelta(minutes=ttl_minutes)}, secret, algorithm="HS256")
 
 
 def decode_token(token: str, secret: str) -> tuple[str, str] | None:
+    """(user id, session id) of a valid, unexpired access token, else None."""
     try:
-        claims = jwt.decode(token, secret, algorithms=["HS256"])
-        return claims.get("sub", ""), claims.get("pv", "")
+        claims = jwt.decode(token, secret, algorithms=["HS256"], options={"require": ["exp", "sub", "sid"]})
+        if claims.get("typ") != "access" or not claims.get("sub") or not claims.get("sid"):
+            return None
+        return claims["sub"], claims["sid"]
     except jwt.PyJWTError:
         return None
 
@@ -75,6 +74,7 @@ PERMISSIONS = [
     "sla.supervise",  # receives alerts about late replies and reads the results
     "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage",
     "workforce.view", "workforce.manage",
+    "whatsapp_templates.view", "whatsapp_templates.manage", "whatsapp_templates.submit",  # submit = send to Meta and sync from Meta
 ]
 
 _VIEW_ALL = [p for p in PERMISSIONS if p.endswith(".view")]
@@ -83,19 +83,21 @@ _QA_STAFF = ["qa.view", "qa.view_own", "qa.create", "qa.edit", "qa.submit", "qa.
 
 DEFAULT_ROLES: dict[str, list[str]] = {
     "Super Administrator": ["*"],
-    "IT Administrator": _VIEW_ALL + ["users.manage", "settings.manage", "ai.manage", "ai.playground"],
+    "IT Administrator": _VIEW_ALL + ["users.manage", "settings.manage", "ai.manage", "ai.playground", "whatsapp_templates.manage", "whatsapp_templates.submit"],
     "AI Administrator": ["dashboard.view", "ai.view", "ai.manage", "ai.playground", "governance.manage", "knowledge.view",
                          "conversations.view", "costs.view", "health.view", "qa.view"],
     "Contact Centre Manager": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
                                "ai.view", "ai.playground", "governance.manage", "costs.view", *_QA_STAFF, "qa.delete", "qa.approve",
-                               "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage"],
+                               "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage",
+                               "whatsapp_templates.view", "whatsapp_templates.manage"],
     "Contact Centre Supervisor": ["dashboard.view", "conversations.view", "conversations.reply", "contacts.view", "tickets.view",
                                   "tickets.manage", "appointments.view", "appointments.manage", "services.view", "knowledge.view",
-                                  *_QA_STAFF, "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage"],
+                                  *_QA_STAFF, "sla.supervise", "contacts.manage", "contacts.merge", "tasks.view", "tasks.manage", "workforce.view", "workforce.manage",
+                                  "whatsapp_templates.view", "whatsapp_templates.manage"],
     "Contact Centre Agent": ["conversations.view", "conversations.reply", "contacts.view", "tickets.view", "tickets.manage",
                              "appointments.view", "appointments.manage", "services.view", "knowledge.view", "qa.view_own",
-                             "contacts.manage", "tasks.view", "tasks.manage"],
+                             "contacts.manage", "tasks.view", "tasks.manage", "whatsapp_templates.view"],
     "Knowledge Base Manager": ["knowledge.view", "knowledge.manage", "ai.playground", "services.view"],
     "Knowledge Base Approver": ["knowledge.view", "knowledge.approve", "services.view", "pricing.approve"],
     "Appointment Officer": ["appointments.view", "appointments.manage", "contacts.view", "contacts.manage", "services.view", "tasks.view", "tasks.manage"],
@@ -104,6 +106,9 @@ DEFAULT_ROLES: dict[str, list[str]] = {
     "Finance Manager": ["dashboard.view", "costs.view", "services.view", "services.manage", "pricing.approve"],
     "Auditor": _VIEW_ALL,
     "Read-only Executive": ["dashboard.view", "costs.view"],
+    # Proposed approver roles for bulk messages. The hospital must confirm the titles; who may approve is set in Settings (campaign_approval).
+    "Administrative Director": ["dashboard.view", "campaigns.view", "reports.view", "costs.view", "conversations.view"],
+    "Deputy Administrative Director": ["dashboard.view", "campaigns.view", "reports.view", "costs.view", "conversations.view"],
 }
 
 

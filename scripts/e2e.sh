@@ -25,6 +25,8 @@ export DATABASE_URL="sqlite:///$WORK/test.db" UPLOAD_DIR="$WORK/uploads" BACKUP_
 export BACKUP_KEY="$("$PY" -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
 export E2E_URL="http://127.0.0.1:$WEB_PORT" E2E_ADMIN_EMAIL="admin@micei.local" E2E_ADMIN_PASSWORD="ChangeMe-Demo-2026" E2E_TEST_PASSWORD="E2e-Pass-$RANDOM-$RANDOM-Xz" E2E_PYTHON="$PY"
 export WORKER_INTERVAL_SECONDS=3 MSYS_NO_PATHCONV=1
+# The checks sign in once and reuse that token for the whole run (up to an hour). Production tokens last 15 minutes and renew through a cookie the checks do not keep, so the TEST server allows longer ones. Raised request limit: one scripted person makes far more requests than a real one.
+export JWT_TTL_MINUTES=240 API_RATE_LIMIT_PER_MINUTE="${API_RATE_LIMIT_PER_MINUTE:-6000}"
 
 MARK="e2e-worker-$$-$RANDOM"
 # Stops only what this script started: whatever listens on its two ports, and the worker, which carries a unique marker on its command line.

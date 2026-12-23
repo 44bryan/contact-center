@@ -7,6 +7,7 @@ import { SavedSummary } from "../components/summary";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
 import { MediaTools, MediaView } from "../components/media";
+import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
 import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
@@ -91,7 +92,7 @@ function Rate({ id }: { id: string }) {
   return <div className="row wrap g4" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
 }
 
-function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void }) {
+function Message({ m, name, staff, resend, retry }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void; retry?: () => void }) {
   const { t, can } = useApp();
   const kind = m.direction === "note" ? "note-m" : m.direction === "in" ? "" : m.sender_type === "ai" ? "ai" : "staff";
   const facts = [m.meta?.intent && t("Subject: {x}", { x: t(words(m.meta.intent)) }), m.meta?.sources?.length && t("Source: {x}", { x: m.meta.sources.map((s: any) => s.title).join(", ") }), m.meta?.provider === "mock" && t("Example AI model"), ...(m.meta?.flags ?? []).map((f: string) => t(words(f)))].filter(Boolean);
@@ -99,12 +100,12 @@ function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?
     <article className={cx("msg", m.direction !== "in" && "out", kind)}>
       <header>
         {kind === "ai" ? <><Bot size={13} aria-hidden="true" /><b>{t("AI assistant")}</b></> : kind === "staff" ? <><User size={13} aria-hidden="true" /><b>{m.sender_user_id ? staff(m.sender_user_id) : t("Automatic message")}</b></> : kind === "note-m" ? <><Lock size={13} aria-hidden="true" /><b>{t("Internal note")}{m.sender_user_id && `, ${staff(m.sender_user_id)}`}</b></> : <b>{name}</b>}
-        <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${t(words(m.delivery_status)).toLowerCase()}`}</span>
+        <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${m.delivery_status === "simulated" ? t("simulated, not delivered") : t(words(m.delivery_status)).toLowerCase()}`}</span>
       </header>
       {(!m.media?.length || m.body !== m.meta?.media_label) && <div className="bub">{m.body}</div>}
       {!!m.media?.length && <MediaView items={m.media} edit={can("conversations.reply")} />}
       {kind === "ai" && <Rate id={m.id} />}
-      {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
+      {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{m.meta?.delivery_error && <span className="small"> {m.meta.delivery_error.slice(0, 160)}</span>}{m.meta?.kind === "template" ? (retry && m.meta.retryable && !m.meta.retried_by && <LinkButton onClick={retry}>{t("Send again")}</LinkButton>) : resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
   );
 }
@@ -125,6 +126,8 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const done = () => { for (const k of [["conversations"], ["conversation", id], ["waiting"], ["dashboard"]]) qc.invalidateQueries({ queryKey: k }); };
   const act = useMutation({ mutationFn: (name: string) => api(`/conversations/${id}/${name}`, { method: "POST" }), onSuccess: (_, n) => { toast(({ takeover: "You are now answering this patient", release: "Returned to the AI assistant", resolve: "Conversation resolved" } as any)[n]); }, onError: failed, onSettled: done });
   const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note } }), onSuccess: (_, m) => { if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
+  const [tpl, setTpl] = useState(false);
+  const retryTpl = useMutation({ mutationFn: (mid: string) => api(`/conversations/${id}/messages/${mid}/template-retry`, { method: "POST" }), onError: failed, onSettled: done });
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
   const c = q.data, last = c?.messages?.at(-1)?.id;
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight); }, [last]);
@@ -140,7 +143,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
       <header className="phd row wrap">
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <div className="row wrap">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
@@ -154,11 +157,19 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
         {c.has_older && <Note>Only the latest 500 messages are shown.</Note>}
         {c.messages.map((m: any) => {
           const d = date(utc(m.created_at), { weekday: "long", day: "numeric", month: "long" }), first = d !== day; day = d;
-          return <Fragment key={m.id}>{first && <p className="event">{d}</p>}<Message m={m} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} /></Fragment>;
+          return <Fragment key={m.id}>{first && <p className="event">{d}</p>}<Message m={m} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} retry={mine && !closed && !busy ? () => retryTpl.mutate(m.id) : undefined} /></Fragment>;
         })}
         {closed && <p className="event">{t("Resolved")}</p>}
       </div>
-      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : (
+      {tpl && <TemplateSender id={id} onClose={() => setTpl(false)} onSent={done} />}
+      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : !note && !closed && c.whatsapp_window?.applies && c.whatsapp_window.enforced && c.whatsapp_window.state === "closed" ? (
+        <div className="composer stack g8">
+          <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
+          <Note tone="warn" icon={AlertTriangle}>{t("The 24-hour WhatsApp window is closed. You cannot type a free message. Send an approved template instead.")}</Note>
+          {!mine ? <p className="small sec">{t(why)}</p> : null}
+          <div className="row"><Button kind="primary" icon={Send} disabled={!mine} onClick={() => setTpl(true)}>{t("Send an approved template")}</Button></div>
+        </div>
+      ) : (
         <form className="composer stack g8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           {!canSend && <p className="small sec">{t(why)}</p>}

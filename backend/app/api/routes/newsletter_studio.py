@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.models import Delivery, EmailSuppression, Newsletter, NewsletterTemplate, SandboxEmail, User
 from app.db.session import get_db
+from app.services import approvals
 from app.services import newsletter_studio as studio
 from app.services import outbound
 from app.services.common import audit
@@ -93,13 +94,19 @@ def delete_template(template_id: str, user: User = Depends(EDIT), db: Session = 
 @router.put("/newsletters/{newsletter_id}/design")
 def save_design(newsletter_id: str, body: DesignIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
     n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"draft"}, "newsletter")
+    if n.status not in approvals.EDITABLE:
+        raise HTTPException(409, f"This newsletter is '{n.status}' and cannot be modified in this way")
+    before, was = approvals.fingerprint("newsletter", n), n.status
     n.blocks, n.design = clean_blocks(body.blocks), studio.design_of(body.design)
     for f in ("name", "subject", "subject_fr", "preheader", "template_key"):
         if getattr(body, f) is not None:
             setattr(n, f, getattr(body, f))
     n.html_content, n.text_content = studio.render(n.blocks, n.design, {"first_name": "Sample", "name": "Sample Patient"}, subject=n.subject, preheader=n.preheader,
                                                     unsubscribe_url="https://example.invalid/unsubscribe")  # kept for the list; each recipient gets their own
+    if approvals.fingerprint("newsletter", n) != before:
+        n.last_edited_by = user.id
+    if was != "draft" and approvals.fingerprint("newsletter", n) != before:  # changed after submission: every approval is cleared
+        approvals.invalidate(db, "newsletter", n, user, "Design edited after submission")
     audit(db, user, "newsletter.design", "newsletter", n.id, {"blocks": len(n.blocks)})
     db.commit()
     return {**newsletter_out(n), "blocks": n.blocks, "design": n.design, "check": studio.validate(n.blocks, n.design, n.subject)}

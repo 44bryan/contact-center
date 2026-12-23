@@ -3,7 +3,7 @@ import {
   Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
-  UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
+  UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle, FileText,
 } from "lucide-react";
 import { ChangePasswordForm } from "./components/password";
 import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
@@ -43,6 +43,7 @@ const WebChat            = lazy(() => import("./pages/Extras").then(m => ({ defa
 const NotificationsPage  = lazy(() => import("./pages/Extras").then(m => ({ default: m.Notifications })));
 const CampaignsPage      = lazy(() => import("./pages/Extras").then(m => ({ default: m.Campaigns })));
 const EmailNewsletterPage= lazy(() => import("./pages/Extras").then(m => ({ default: m.EmailNewsletter })));
+const WhatsAppTemplatesPage=lazy(()=> import("./pages/WhatsAppTemplates").then(m => ({ default: m.WhatsAppTemplates })));
 const WhatsAppBroadcastPage=lazy(()=> import("./pages/Extras").then(m => ({ default: m.WhatsAppBroadcasts })));
 const Appointments       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Appointments })));
 const Services           = lazy(() => import("./pages/Operations").then(m => ({ default: m.Services })));
@@ -81,6 +82,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/campaigns",      label: "Campaigns",           icon: Megaphone,       perms: ["settings.manage"],             element: <CampaignsPage /> },
     { path: "/newsletters/email",label:"Newsletters",        icon: Mail,            perms: ["settings.manage"],             element: <EmailNewsletterPage /> },
     { path: "/newsletters/whatsapp",label:"WhatsApp",        icon:Send,             perms: ["settings.manage"],             element: <WhatsAppBroadcastPage /> },
+    { path: "/whatsapp-templates", label: "WhatsApp Templates", icon: FileText, perms: ["whatsapp_templates.view","whatsapp_templates.manage","settings.manage"], element: <WhatsAppTemplatesPage /> },
     { path: "/webchat",        label: "Web Chat",            icon: MessageCircle,   perms: ["settings.manage"],             element: <WebChat /> }] },
   { section: "AI & Automation", items: [
     { path: "/ai/agents",      label: "AI Agents",           icon: Bot,             perms: ["ai.view"],                     element: <Agents /> },
@@ -227,6 +229,7 @@ function Shell() {
       <div className={compact ? "app compact" : "app"}>
         <Rail counts={counts} sections={sections} />
         <div className="col">
+          {user.pilot?.enabled && <div className="pilotbar" role="status">{user.pilot.banner}</div>}
           <header className="bar">
             <span className="only-m"><IconButton icon={Menu} label="Open menu" onClick={() => setPanel("nav")} /></span>
             <span className="hide-m"><IconButton icon={PanelLeft} label={compact ? "Expand menu" : "Collapse menu"} onClick={() => { const c = !compact; setCompact(c); try { localStorage.setItem("micei_sidebar", c ? "0" : "1"); } catch { /* not remembered */ } }} /></span>

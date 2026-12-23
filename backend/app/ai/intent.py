@@ -50,17 +50,21 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
     ("complaint", re.compile(
         r"\b(complain\w*|plainte\w*|reclamation\w*|me plaindre|unhappy|dissatisfied|mecontent\w*|insatisfait\w*|rude|impoli\w*)\b")),
     ("appointment_reschedule", re.compile(
-        r"(reschedul\w*|postpone|move|change|deplacer|reporter|decaler|changer|modifier)\b.{0,30}(appoint?ment|rdv|rendez)"
-        r"|(appoint?ment|rdv|rendez).{0,30}(reschedul\w*|postpone|deplacer|reporter|decaler)")),
+        r"\b(reschedul\w*|postpone|move|change|put back|push back|deplacer|reporter|decaler|changer|modifier|repousser)\b.{0,30}(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*)"
+        r"|(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*).{0,30}(reschedul\w*|postpone|deplacer|reporter|decaler|repousser|put back)")),
     ("appointment_cancel", re.compile(
-        r"(cancel|annul)\w*.{0,30}(appoint?ment|rdv|rendez)|(appoint?ment|rdv|rendez).{0,30}(cancel|annul)\w*")),
+        r"(cancel|annul|delete|remove|supprim|retirer)\w*.{0,30}(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*)|(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*).{0,30}(cancel|annul)\w*"
+        r"|(can'?t|cannot|won'?t|will not|not) (come|attend|be attending|make it)|ne (peux|pourrai|viendrai|viens) pas|free (the|up the) slot|liberez? le creneau")),
     ("appointment_view", re.compile(
-        r"\b(my|mes|mon)\b.{0,15}(appoint?ment|rdv|rendez)|when is my|quand est mon")),
+        r"\b(my|mes|mon|ma)\b.{0,15}\b(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*)|when is my|quand est mon|(do|did) i have (an? )?(appoint?ment|booking)|\bai-je (un |une )?(rdv|rendez|reservation)|a quelle heure est")),
     ("price", re.compile(
         r"\b(price|prices|cost|costs|how much|fee|fees|tarif|tarifs|prix|combien|coute|coutent|frais)\b")),
     ("appointment_book", re.compile(
         r"\b(appointment|apointment|appointement|booking|book|rdv|rendez[- ]?vous|schedule|reserver|"
-        r"see (a|the) doctor|voir (un|le) (docteur|medecin)|consult a doctor|consulter)\b")),
+        r"see (a|the) doctor|voir (un|le) (docteur|medecin)|consult a doctor|consulter|"
+        r"(slots?|appointments?|times?|dates?|doctors?|creneaux?|rendez[- ]?vous|rdv|medecins?).{0,15}(availab\w+|disponib\w*)|(availab\w+|disponib\w*).{0,15}(slots?|appointments?|times?|dates?|doctors?|creneaux?|rendez[- ]?vous|rdv|medecins?)|free slot|place libre|creneau\w*|"
+        r"(see|voir|recevoir|receive|examine) (me|moi|un|une|a|an|the|le|la)?\b.{0,25}(doctor|docteur|medecin|ophtalmo\w*|eye doctor|someone|quelqu'?un|specialist|specialiste)|"
+        r"(someone|quelqu'?un|you|vous) (can|could|peut|pouvez|peuvent) (see|recevoir|voir) (me|moi))\b")),
     ("services", re.compile(
         r"\b(services?|specialt\w+|specialit\w+|departments?|departements?|what do you (offer|treat)|que proposez)\b")),
 ]

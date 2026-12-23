@@ -122,6 +122,9 @@ def smtp_send(mime: Mime, recipients: list[str]) -> dict:
     s = get_settings()
     if not (s.smtp_host and s.smtp_from):
         return {"status": "failed", "error": "The mail server is not set up"}
+    from app.core import pilot
+    if (stop := next((b for a in recipients if (b := pilot.blocked("email", a))), None)):  # pilot mode: every address, cc and bcc included
+        return {"status": "failed", "error": stop["error"]}
     try:
         with open_smtp(s, 20) as smtp:
             if s.smtp_user:

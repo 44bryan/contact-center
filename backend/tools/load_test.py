@@ -41,7 +41,8 @@ ws_got = {"n": 0, "clients": 0, "dropped": 0}
 async def ws_listener(stop):
     async def one():
         try:
-            async with websockets.connect("ws" + a.base[4:] + "/ws", subprotocols=["bearer", tok]) as w:
+            ticket = (await asyncio.to_thread(httpx.post, API + "/auth/ws-ticket", headers=H)).json()["ticket"]  # one-time pass, 30 seconds
+            async with websockets.connect("ws" + a.base[4:] + "/ws", subprotocols=["bearer", ticket]) as w:
                 with lock: ws_got["clients"] += 1
                 while not stop.is_set():
                     try:

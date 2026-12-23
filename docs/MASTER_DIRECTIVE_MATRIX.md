@@ -1,3 +1,22 @@
+# Master directive: implementation matrix · updated 23 December 2026 (Phase 4)
+
+**Phase 4 status comes first.** The same seven states apply (Implemented, Simulated, Real, Awaiting approval, Blocked, Pilot, Production). **Nothing is "Real" or "Production".** Code completion is not operational readiness: every channel is tested with simulators only, and no real patient was ever messaged.
+
+| Phase 4 section | Implemented | Simulated | Real | Still needed |
+|---|---|---|---|---|
+| 2 Two-person approval for bulk messages (campaigns, newsletters, WhatsApp broadcasts; workflows that message patients) | yes: submit, review, approve, schedule; creator and last editor excluded; editing cancels approvals; rejection with comment; history; server-enforced; worker re-checks | yes (`test_campaign_approval`, 17 tests) | no | hospital names the approver roles (Administrative Director and Deputy are proposed, configurable by a Super Administrator); browser test of the second person's own screen |
+| 3 Session revocation | yes: server-side sessions, 15-minute access tokens, rotating refresh cookie, logout and logout-everywhere, administrator force sign-out, automatic revocation on deactivation, reset, role change, password or two-step change, one-time WebSocket tickets | yes (`test_sessions`, 19 tests; PostgreSQL suite) | no | trusted-proxy setting at the hospital |
+| 4 Security findings SEC-01 to SEC-09 | SEC-01 to SEC-08 remediated; SEC-09 accepted as a hospital decision | yes (`test_security_remediation`, `test_security_matrix`; the SEC-01 xfail became a passing test) | no | open items listed in `SECURITY_ASSESSMENT.md` (workflow publisher rule, template double-send index, worker signal handling) |
+| 5, 6 WhatsApp templates and Inbox use | yes: 18 EN/FR local drafts, versions, wording approval, validation, status sync, 24-hour window rule, Inbox template picker | yes (`test_whatsapp_templates`, 20 tests) | **no**: Meta has approved nothing | Meta Business account, test number, public HTTPS, template approval; several Meta rules unverified; template variables not yet sent for broadcasts and reminders |
+| 7 AI architecture and benchmark | yes (tool, dataset, report) | yes; tier-2 only for qwen2.5:1.5b on 24 items; gemma4:12b did not finish | no | clinician-written held-out safety set; model comparison on the hospital FAQ. **Held-out rule accuracy is low (intent 26%, safety 71%): the keyword screen is a safety net only** |
+| 8 PostgreSQL and deployment specification | yes: compose services (db, backend, worker, ai, backup, web), env template, spec | yes: migrations 0001 to 0024 on PostgreSQL 16.2, drift 0, downgrade and upgrade, full suite 433 passed | no | **Docker images never built here** (no Docker on this laptop); pilot server |
+| 9 Extended load tests | yes (`loadext.sh`) | yes: 50 / 100 / 200, 0 failures, duplicates create no rows | no | e-mail volume run, database restart, real media, PostgreSQL under extended scenarios |
+| 10 Frontend design QA | yes: default theme MICEI Blue, approval, session and template screens | yes | n/a | hospital logo and exact blue; button visibility by permission |
+| 11 Channel readiness (e-mail, AI, WhatsApp, STT, telephony, SMS, EHR) | requirements written (`EXTERNAL_INTEGRATION_REQUIREMENTS.md`) | simulated only | **no** | every external credential and decision |
+| 12 Final regression | see `PHASE4_REPORT.md` | | | |
+| 13 Controlled pilot mode | yes: allow-lists, banner, enforced on WhatsApp, SMS, bulk and staff e-mail | yes (`test_pilot`) | no | pilot team list and hospital sign-off |
+| 14 Independent review | yes: three reviewers; every finding checked and fixed or recorded | n/a | n/a | open items recorded |
+
 # Master directive: implementation matrix · updated 22 December 2026 (Phase 3)
 
 **Phase 3 status comes first.** Seven states are used and never mixed: **Implemented** (code exists) · **Simulated** (tested with simulated providers) · **Real** (tested with a real provider) · **Awaiting approval** (the hospital must decide) · **Blocked** (an outside dependency) · **Pilot** (ready for a controlled pilot) · **Production** (ready for production). Code completion is not operational readiness. **Nothing is at "Real" or "Production" yet**, apart from one local AI model tested with synthetic prompts. All work is on branch `feature/master-directive`; nothing is merged, pushed or deployed.

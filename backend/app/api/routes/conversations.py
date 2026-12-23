@@ -11,13 +11,14 @@ from sqlalchemy.orm import contains_eager
 from app.core.security import has_permission
 from sqlalchemy.orm import Session
 
-from app.api.deps import Page, current_user, get_or_404, require, user_from_token
+from app.api.deps import Page, current_user, get_or_404, require
 from app.channels import whatsapp
 from app.core.config import get_settings
-from app.db.models import Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, MessageMedia, Ticket, User
+from app.db.models import AuthSession, Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, MessageMedia, Ticket, User
 from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
 from app.services import media
+from app.services import sessions
 from app.services import sla
 from app.services.common import audit, hub
 from app.services.outbound import apply_receipt
@@ -113,7 +114,8 @@ def get_conversation(conv_id: str, _: User = Depends(require("conversations.view
     c = get_or_404(db, Conversation, conv_id)
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
-    return {**conv_out(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
+    from app.services import whatsapp_templates as wat
+    return {**conv_out(c), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
 
@@ -458,41 +460,56 @@ async def whatsapp_webhook(request: Request, background: BackgroundTasks):
     return {"status": "received"}
 
 
+WS_RECHECK_SECONDS = 5  # a revoked session's socket is closed within this long (read from the database, so any process notices)
+
+
 @webhook_router.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
+    """Needs a one-time ticket from POST /auth/ws-ticket, offered as the subprotocol pair ("bearer", ticket). The long-lived
+    access token and the query string are never accepted here."""
     protocols = ws.scope.get("subprotocols", [])
-    # Older callers supplied the token as a query parameter. Never fall back when a protocol was offered.
-    if protocols and (len(protocols) != 2 or protocols[0] != "bearer"):
+    if len(protocols) != 2 or protocols[0] != "bearer":
         await ws.close(code=4401)
         return
-    token = protocols[1] if protocols else ws.query_params.get("token", "")
+    allowed_by_event = {
+        "conversation.updated": ("conversations.view",),
+        "notification.created": ("conversations.view",),
+        "governance.updated": ("governance.manage", "ai.view"),
+        "settings.updated": ("settings.manage",),
+    }
 
-    def authorized():
+    def grant(user):
+        ws.state.allowed = {key for key, perms in allowed_by_event.items() if any(has_permission(user.role.permissions or [], p) for p in perms)}
+
+    def open_session():
         with SessionLocal() as db:
-            user = user_from_token(db, token)
-            if not user:
+            found = sessions.redeem_ws_ticket(db, protocols[1])
+            if not found:
+                return None
+            grant(found[0])
+            return found[1].id
+
+    def still_valid(sid: str):
+        with SessionLocal() as db:
+            sess = db.get(AuthSession, sid)
+            found = sessions.session_user(db, sid, sess.user_id, touch=False) if sess else None
+            if not found:
                 return False
-            allowed = {
-                "conversation.updated": ("conversations.view",),
-                "notification.created": ("conversations.view",),
-                "governance.updated": ("governance.manage", "ai.view"),
-                "settings.updated": ("settings.manage",),
-            }
-            ws.state.allowed = {key for key, perms in allowed.items()
-                                if any(has_permission(user.role.permissions or [], p) for p in perms)}
+            grant(found[0])  # rights follow the role as it is now
             return True
 
-    if not await asyncio.to_thread(authorized):
+    sid = await asyncio.to_thread(open_session)
+    if not sid:
         await ws.close(code=4401)
         return
     await hub.connect(ws)
     try:
         while True:
             try:
-                await asyncio.wait_for(ws.receive_text(), timeout=60)
+                await asyncio.wait_for(ws.receive_text(), timeout=WS_RECHECK_SECONDS)
             except asyncio.TimeoutError:
                 pass
-            if not await asyncio.to_thread(authorized):
+            if not await asyncio.to_thread(still_valid, sid):
                 await ws.close(code=4401)
                 break
     except WebSocketDisconnect:

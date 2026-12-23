@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import Page, current_user, get_db, get_or_404, require
 from app.core.security import utcnow
 from app.db.models import Conversation, User, WorkflowDefinition, WorkflowRun, WorkflowVersion
+from app.services import approvals
 from app.services import workflows as engine
 from app.services.common import audit
 
@@ -59,7 +60,7 @@ def list_workflows(status: str | None = None, _: User = Depends(require("setting
 
 @router.post("/workflows")
 def create(body: WorkflowIn, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    w = WorkflowDefinition(**body.model_dump(), created_by=user.id)
+    w = WorkflowDefinition(**body.model_dump(), created_by=user.id, last_edited_by=user.id)
     db.add(w)
     db.flush()
     audit(db, user, "workflow.create", "workflow", w.id, {"name": w.name})
@@ -80,6 +81,7 @@ def update(wid: str, body: WorkflowIn, user: User = Depends(require("settings.ma
     for k, v in body.model_dump().items():
         setattr(w, k, v)
     w.version += 1  # the live version keeps running until this one is published
+    w.last_edited_by = user.id
     audit(db, user, "workflow.update", "workflow", w.id, {"version": w.version})
     db.commit()
     return out(w)
@@ -95,11 +97,14 @@ def publish(wid: str, user: User = Depends(require("settings.manage")), db: Sess
     check = engine.validate(w.trigger_type, w.trigger_config or {}, w.nodes or [], w.edges or [])
     if check["errors"]:
         raise HTTPException(422, "Fix these first: " + " ".join(check["errors"][:3]))
+    approvals.authorise_workflow_publish(db, w, user)  # a workflow that messages patients is a bulk sender: someone else must authorise it
     if db.scalar(select(WorkflowVersion.id).where(WorkflowVersion.workflow_id == w.id, WorkflowVersion.number == w.version)) is None:
         db.add(WorkflowVersion(workflow_id=w.id, number=w.version, trigger_type=w.trigger_type, trigger_config=w.trigger_config,
                                nodes=w.nodes, edges=w.edges, published_by=user.id))
     w.published_version, w.status = w.version, "published"
     audit(db, user, "workflow.publish", "workflow", w.id, {"version": w.version})
+    if approvals.messages_patients(w.nodes):
+        approvals.record(db, "workflow", w, "publish", user, f"version {w.version}", "draft", "published")
     db.commit()
     return out(w)
 
@@ -141,6 +146,7 @@ def restore(wid: str, number: int, user: User = Depends(require("settings.manage
         raise HTTPException(404, "No such version")
     w.trigger_type, w.trigger_config, w.nodes, w.edges = v.trigger_type, v.trigger_config, v.nodes, v.edges
     w.version += 1
+    w.last_edited_by = user.id
     audit(db, user, "workflow.restore", "workflow", w.id, {"from": number, "draft": w.version})
     db.commit()
     return out(w)

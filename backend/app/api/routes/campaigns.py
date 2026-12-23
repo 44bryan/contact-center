@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import Page, get_or_404, require
+from app.api.deps import Page, current_user, get_or_404, require
 from app.core.security import utcnow
 from app.db.models import (
     Campaign, Delivery, Contact, Newsletter,
@@ -18,6 +18,7 @@ from app.db.models import (
     WhatsAppBroadcast, WhatsAppTemplate,
 )
 from app.db.session import get_db
+from app.services import approvals
 from app.services.common import audit, new_ref
 from app.services.outbound import (MODELS, RUNNING, audience, channel_of, counts, filter_problem, live_allowed)
 
@@ -200,7 +201,7 @@ def update_campaign(campaign_id: str, body: CampaignUpdate,
                     user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
     c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft"}, "campaign")
+    approvals.before_edit(db, "campaign", c, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(c, field, val)
     audit(db, user, "campaign.update", "campaign", c.id, body.model_dump(exclude_none=True))
@@ -209,50 +210,11 @@ def update_campaign(campaign_id: str, body: CampaignUpdate,
     return campaign_out(c)
 
 
-@router.post("/campaigns/{campaign_id}/submit")
-def submit_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
-                    db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft"}, "campaign")
-    c.status = "pending_approval"
-    audit(db, user, "campaign.submit", "campaign", c.id, {"ref": c.ref})
-    db.commit()
-    return campaign_out(c)
-
-
-@router.post("/campaigns/{campaign_id}/approve")
-def approve_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
-                     db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"pending_approval"}, "campaign")
-    c.status = "approved"
-    c.approved_by = user.id
-    audit(db, user, "campaign.approve", "campaign", c.id, {"ref": c.ref})
-    db.commit()
-    return campaign_out(c)
-
-
-@router.post("/campaigns/{campaign_id}/schedule")
-def schedule_campaign(campaign_id: str, body: ScheduleIn,
-                      user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"approved"}, "campaign")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    c.status = "scheduled"
-    c.schedule_at = body.schedule_at
-    audit(db, user, "campaign.schedule", "campaign", c.id,
-          {"ref": c.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
-    return campaign_out(c)
-
-
 @router.post("/campaigns/{campaign_id}/cancel")
 def cancel_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
     c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft", "pending_approval", "approved", "scheduled", "running"}, "campaign")
+    _require_status(c, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "running"}, "campaign")
     c.status = "cancelled"
     audit(db, user, "campaign.cancel", "campaign", c.id, {"ref": c.ref})
     db.commit()
@@ -332,51 +294,12 @@ def update_newsletter(newsletter_id: str, body: NewsletterUpdate,
                       user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
     n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"draft"}, "newsletter")
+    approvals.before_edit(db, "newsletter", n, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(n, field, val)
     audit(db, user, "newsletter.update", "newsletter", n.id, body.model_dump(exclude_none=True))
     db.commit()
     db.refresh(n)
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/submit")
-def submit_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"draft"}, "newsletter")
-    n.status = "review"
-    audit(db, user, "newsletter.submit", "newsletter", n.id, {"ref": n.ref})
-    db.commit()
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/approve")
-def approve_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
-                       db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"review"}, "newsletter")
-    n.status = "approved"
-    n.approved_by = user.id
-    audit(db, user, "newsletter.approve", "newsletter", n.id, {"ref": n.ref})
-    db.commit()
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/schedule")
-def schedule_newsletter(newsletter_id: str, body: ScheduleIn,
-                        user: User = Depends(require("settings.manage")),
-                        db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"approved"}, "newsletter")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    n.status = "scheduled"
-    n.schedule_at = body.schedule_at
-    audit(db, user, "newsletter.schedule", "newsletter", n.id,
-          {"ref": n.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
     return newsletter_out(n)
 
 
@@ -464,10 +387,10 @@ def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
                      user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
     b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft"}, "broadcast")
     updates = body.model_dump(exclude_none=True)
     if "template_id" in updates and updates["template_id"]:
         get_or_404(db, WhatsAppTemplate, updates["template_id"])
+    approvals.before_edit(db, "broadcast", b, user, updates)
     for field, val in updates.items():
         setattr(b, field, val)
     audit(db, user, "broadcast.update", "whatsapp_broadcast", b.id, updates)
@@ -476,39 +399,11 @@ def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
     return broadcast_out(b)
 
 
-@router.post("/whatsapp/broadcasts/{broadcast_id}/approve")
-def approve_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft"}, "broadcast")
-    b.status = "approved"
-    b.approved_by = user.id
-    audit(db, user, "broadcast.approve", "whatsapp_broadcast", b.id, {"ref": b.ref})
-    db.commit()
-    return broadcast_out(b)
-
-
-@router.post("/whatsapp/broadcasts/{broadcast_id}/schedule")
-def schedule_broadcast(broadcast_id: str, body: ScheduleIn,
-                       user: User = Depends(require("settings.manage")),
-                       db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"approved"}, "broadcast")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    b.status = "scheduled"
-    b.schedule_at = body.schedule_at
-    audit(db, user, "broadcast.schedule", "whatsapp_broadcast", b.id,
-          {"ref": b.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
-    return broadcast_out(b)
-
-
 @router.post("/whatsapp/broadcasts/{broadcast_id}/cancel")
 def cancel_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
     b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft", "approved", "scheduled", "sending"}, "broadcast")
+    _require_status(b, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "broadcast")
     b.status = "cancelled"
     audit(db, user, "broadcast.cancel", "whatsapp_broadcast", b.id, {"ref": b.ref})
     db.commit()
@@ -537,8 +432,8 @@ def _delivery_routes(kind: str, base: str) -> None:
                                                  Delivery.status == "failed")).all()
         if not rows:
             raise HTTPException(409, "There are no failed deliveries to try again")
-        if item.status == "cancelled":
-            raise HTTPException(409, "This was cancelled")
+        if item.status not in (RUNNING[kind], "completed", "sent", "partially_sent", "failed"):
+            raise HTTPException(409, "Only something that has already started going out can be retried")
         for row in rows:
             row.status, row.attempts, row.next_attempt_at = "pending", 0, None
         item.status = RUNNING[kind]
@@ -554,11 +449,68 @@ for _kind, _base in PATHS.items():
     _delivery_routes(_kind, _base)
 
 
+# ===================================================================== APPROVAL (all three kinds): maker-checker, enforced here and in the worker
+class CommentIn(BaseModel):
+    comment: str = Field(default="", max_length=2000)
+
+
+def _approval_routes(kind: str, base: str) -> None:
+    model = MODELS[kind]
+    OUT = {"campaign": campaign_out, "newsletter": newsletter_out, "broadcast": broadcast_out}
+    manage = require("campaigns.manage", "settings.manage")
+    see = require("campaigns.view", "campaigns.manage", "settings.manage")
+
+    def status_view(item_id: str, user: User = Depends(see), db: Session = Depends(get_db)):
+        return approvals.view(db, user, kind, get_or_404(db, model, item_id))
+
+    def submit(item_id: str, user: User = Depends(manage), db: Session = Depends(get_db)):
+        item = get_or_404(db, model, item_id)
+        approvals.submit(db, kind, item, user)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def review(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.review(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def approve(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.approve(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def reject(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.reject(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def schedule(item_id: str, body: ScheduleIn, user: User = Depends(manage), db: Session = Depends(get_db)):
+        item = get_or_404(db, model, item_id)
+        approvals.check_for_schedule(db, kind, item, user)
+        if body.schedule_at < utcnow():
+            raise HTTPException(422, "Schedule time must be in the future")
+        item.schedule_at = body.schedule_at
+        approvals.scheduled(db, kind, item, user)
+        db.commit()
+        return {**OUT[kind](item), "approval": approvals.view(db, user, kind, item)}
+
+    for name, fn, method in (("approval", status_view, "GET"), ("submit", submit, "POST"), ("review", review, "POST"), ("approve", approve, "POST"),
+                             ("reject", reject, "POST"), ("schedule", schedule, "POST")):
+        router.add_api_route(f"{base}/{{item_id}}/{name}" if name != "approval" else f"{base}/{{item_id}}/approval", fn, methods=[method], name=f"{kind}_{name}")
+
+
+for _kind, _base in PATHS.items():
+    _approval_routes(_kind, _base)
+
+
 @router.post("/newsletters/{newsletter_id}/cancel")
 def cancel_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
     n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"review", "approved", "scheduled", "sending"}, "newsletter")
+    _require_status(n, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "newsletter")
     n.status = "cancelled"
     audit(db, user, "newsletter.cancel", "newsletter", n.id, {"ref": n.ref})
     db.commit()

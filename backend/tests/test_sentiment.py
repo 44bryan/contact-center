@@ -18,7 +18,7 @@ def test_the_rules_read_the_words_in_both_languages():
     assert "complaint" in a("This is unacceptable, I want to complain about the staff").topics
     assert a("Merci beaucoup, très utile").label == "positive"
     assert a("Je suis furieux, le retard est inacceptable").label == "negative"
-    assert a("Thank you but I am very disappointed with the long wait").label == "mixed"
+    assert a("Thank you but I am very disappointed with the long wait").label == "negative"  # politeness is not praise (Phase 4 review)
     assert a("I am not happy with the bill").label == "negative"  # a negated positive leans negative
     assert a("not bad at all thanks").label == "positive"
     assert a("What time do you open on Saturday please").label == "neutral"

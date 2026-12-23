@@ -1,7 +1,7 @@
 /** Themes. A signed-in person's choice is saved with their account; this browser keeps a copy for the sign-in page. */
 export const THEMES = [
-  { id: "clinical", name: "MICEI Signature", note: "The default. Teal navigation and actions." },
-  { id: "blue", name: "Executive Blue", note: "A familiar corporate blue." },
+  { id: "clinical", name: "MICEI Signature", note: "Teal navigation and actions." },
+  { id: "blue", name: "MICEI Blue", note: "The default. Hospital blue navigation and actions." },
   { id: "ocean", name: "Ocean", note: "Deep sea blue with cyan." },
   { id: "emerald", name: "Emerald", note: "Calm, natural green." },
   { id: "indigo", name: "Royal Indigo", note: "Indigo navigation and actions." },
@@ -18,7 +18,7 @@ export type Mode = "light" | "dark" | "system";
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 export const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* preference not remembered */ } };
 
-export const storedTheme = (): ThemeId => THEMES.find((x) => x.id === get("micei_theme"))?.id ?? "clinical";
+export const storedTheme = (): ThemeId => THEMES.find((x) => x.id === get("micei_theme"))?.id ?? "blue";
 /** `micei_dark` is the key used before themes existed. */
 export const storedMode = (): Mode => {
   const m = get("micei_mode"); if (m === "light" || m === "dark" || m === "system") return m;

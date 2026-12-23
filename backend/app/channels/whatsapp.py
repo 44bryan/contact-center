@@ -93,6 +93,10 @@ class MockWhatsAppSender:
         self.sent.append({"to": to, "body": body})
         return {"ok": True, "external_id": None, "status": "simulated"}
 
+    def send_template(self, to: str, name: str, language_code: str, components: list | None = None) -> dict:
+        self.sent.append({"to": to, "template": name, "language": language_code, "components": components or []})
+        return {"ok": True, "external_id": None, "status": "simulated"}
+
 
 class WhatsAppCloudSender:
     """POST https://graph.facebook.com/{version}/{phone-number-id}/messages (documented Cloud API endpoint)."""
@@ -107,12 +111,17 @@ class WhatsAppCloudSender:
 
     def _post(self, payload: dict) -> dict:
         import httpx
+
+        from app.core import pilot
+        if (stop := pilot.blocked("phone", str(payload.get("to", "")))):
+            return stop
         try:
             resp = httpx.post(self.url, json=payload, headers=self.headers, timeout=self.timeout)
         except httpx.HTTPError as exc:
-            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:300]}
+            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:300], "retryable": True}
         if resp.status_code >= 400:
-            return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:300]}
+            return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:300],
+                    "retryable": resp.status_code >= 500 or resp.status_code == 429}
         ids = resp.json().get("messages") or [{}]
         return {"ok": True, "external_id": ids[0].get("id"), "status": "sent"}
 

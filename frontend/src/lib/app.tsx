@@ -7,7 +7,7 @@ import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark,
 export type User = {
   id: string; email: string; full_name: string; role: string; permissions: string[]; availability: string; mfa_enabled: boolean;
   app_mode: "demo" | "sandbox" | "production"; hospital_name: string; whatsapp_live: boolean;
-  theme: string; color_mode: string; default_theme: string; must_change_password?: boolean;
+  theme: string; color_mode: string; default_theme: string; must_change_password?: boolean; pilot?: { enabled: boolean; banner: string };
 };
 
 type Lang = "en" | "fr";
@@ -70,7 +70,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally { setLoading(false); }
   }, []);
 
-  const logout = useCallback(() => { setToken(null); setUser(null); qc.clear(); }, [qc]);
+  const logout = useCallback(() => {
+    if (getToken()) api("/auth/logout", { method: "POST" }).catch(() => { /* the server forgets it anyway when the token expires */ }).finally(() => setToken(null));
+    setUser(null); qc.clear();
+  }, [qc]);
 
   useEffect(() => { refresh().catch(()=>{ if(getToken()) logout(); }); }, [refresh,logout]);
   useEffect(() => {
@@ -97,11 +100,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let figures: number | undefined;
     // Counts and charts follow the conversations, at most once every 5 seconds.
     const refreshFigures = () => { figures ??= window.setTimeout(() => { figures = undefined; for (const k of ["dashboard", "notif-count", "notifications", "waiting"]) qc.invalidateQueries({ queryKey: [k] }); }, 5000); };
-    const connect = () => {
+    const retry = () => { if (!closed) timer = window.setTimeout(connect, Math.min(60000,2000*2**attempts++)+Math.random()*1000); };
+    const connect = async () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      const session=getToken();
-      if(closed || !session)return;
-      ws = new WebSocket(`${proto}://${location.host}/ws`, ["bearer",session]);
+      if(closed || !getToken())return;
+      let ticket = "";
+      try { ticket = (await api<{ ticket: string }>("/auth/ws-ticket", { method: "POST" })).ticket; } catch { retry(); return; }  // a one-time pass, so the sign-in never appears in the address
+      if (closed) return;
+      ws = new WebSocket(`${proto}://${location.host}/ws`, ["bearer",ticket]);
       ws.onopen=()=>{attempts=0; setLive(true)};
       ws.onmessage = (ev) => {
         try {
@@ -111,7 +117,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           else qc.invalidateQueries({ queryKey: ["governance"] });
         } catch { /* ignore malformed events */ }
       };
-      ws.onclose = () => { setLive(false); if (!closed) timer = window.setTimeout(connect, Math.min(60000,2000*2**attempts++)+Math.random()*1000); };
+      ws.onclose = (ev) => {
+        setLive(false);
+        if (ev.code === 4401) api("/auth/me").catch(() => { /* a revoked session signs the person out here */ });
+        retry();
+      };
     };
     connect();
     return () => { closed = true; window.clearTimeout(timer); window.clearTimeout(figures); ws?.close(); };

@@ -18,7 +18,7 @@ pytest.importorskip("httpx")
 
 _tmp = tempfile.mkdtemp()
 os.environ.update({
-    "APP_MODE": "demo", "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
+    "APP_MODE": "demo", "API_RATE_LIMIT_PER_MINUTE": "0", "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
     "SEED_ADMIN_EMAIL": "admin@test.local", "SEED_ADMIN_PASSWORD": "Test-Admin-2026",
     "WHATSAPP_APP_SECRET": "test-secret", "WHATSAPP_VERIFY_TOKEN": "verify-me",
     "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups", "UPLOAD_DIR": f"{_tmp}/uploads",
@@ -308,11 +308,17 @@ def test_conversation_ownership_and_resolution(client, admin):
 
 
 def test_websocket_protocol(client, admin):
-    with client.websocket_connect("/ws", subprotocols=["bearer", admin["Authorization"].split()[1]]) as socket:
+    from starlette.websockets import WebSocketDisconnect
+    ticket = client.post(f"{API}/auth/ws-ticket", headers=admin).json()["ticket"]
+    with client.websocket_connect("/ws", subprotocols=["bearer", ticket]) as socket:
         assert socket.accepted_subprotocol == "bearer"
-    with client.websocket_connect("/ws?token=" + admin["Authorization"].split()[1]) as legacy:
-        assert legacy.accepted_subprotocol is None
-
+    token = admin["Authorization"].split()[1]
+    # SEC-04: neither the long-lived token in the URL nor as the protocol value opens the feed any more
+    for kwargs in ({"url": "/ws?token=" + token}, {"url": "/ws", "subprotocols": ["bearer", token]}):
+        with pytest.raises(WebSocketDisconnect) as refused:
+            with client.websocket_connect(**kwargs) as socket:
+                socket.receive_text()
+        assert refused.value.code == 4401
 
 
 def test_simultaneous_takeover(client, admin):

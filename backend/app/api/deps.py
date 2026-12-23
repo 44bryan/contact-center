@@ -3,27 +3,29 @@ from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.core.security import decode_token, has_permission, session_mark
+from app.core.security import has_permission
 from app.db.models import User
 from app.db.session import get_db
+from app.services import sessions
 
 bearer = HTTPBearer(auto_error=False)
 
 
 def user_from_token(db: Session, token: str | None) -> User | None:
-    claims = decode_token(token, get_settings().jwt_secret) if token else None
-    user = db.get(User, claims[0]) if claims else None
-    return user if user and user.is_active and claims[1] == session_mark(user.password_hash) else None
+    """The user behind an access token whose session is still valid in the database, else None."""
+    found = sessions.authenticate(db, token)
+    return found[0] if found else None
 
 
-CHANGE_FIRST_OK = ("/api/v1/auth/me", "/api/v1/auth/me/password")
+CHANGE_FIRST_OK = ("/api/v1/auth/me", "/api/v1/auth/me/password", "/api/v1/auth/logout")
 
 
 def current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
-    user = user_from_token(db, creds.credentials if creds else None)
-    if user is None:
+    found = sessions.authenticate(db, creds.credentials if creds else None)
+    if found is None:
         raise HTTPException(401, "Not authenticated")
+    user = found[0]
+    request.state.session_id = found[1].id
     if user.must_change_password and request.url.path not in CHANGE_FIRST_OK:
         raise HTTPException(403, "password_change_required")
     return user

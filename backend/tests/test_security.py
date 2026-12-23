@@ -71,7 +71,8 @@ def test_stored_secret_is_not_readable_and_password_reset_ends_sessions(client, 
     assert client.post(f"{API}/auth/login", json={"email": "session@sec.test", "password": r.json()["temporary_password"]}).status_code == 200
 
 
-PUBLIC = {"/api/v1/auth/login", "/api/v1/health/live", "/api/v1/health/ready", "/api/v1/public/webchat/session",
+PUBLIC = {"/api/v1/auth/login", "/api/v1/auth/refresh",  # refresh is authorised by its own httpOnly cookie, not a bearer token
+           "/api/v1/health/live", "/api/v1/health/ready", "/api/v1/public/webchat/session",
           "/api/v1/public/webchat/message", "/api/v1/public/webchat/messages", "/webhooks/whatsapp", "/",
           "/api/v1/public/unsubscribe"}
 

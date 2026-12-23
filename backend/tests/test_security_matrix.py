@@ -25,6 +25,7 @@ PDF = b"%PDF-1.4\n" + b"x" * 40
 # Routes that can be reached without signing in. Each one is justified; nothing else may be public.
 PUBLIC = {
     ("POST", "/api/v1/auth/login"),                  # this is how a person signs in; rate limited and locked out
+    ("POST", "/api/v1/auth/refresh"),                # authenticated by the httpOnly refresh cookie, which is replaced on every use
     ("GET", "/api/v1/health/live"),                  # load balancer probe, returns a constant
     ("GET", "/api/v1/health/ready"),                 # readiness probe, database ping only
     ("POST", "/api/v1/public/webchat/session"),      # patient website widget; consent required, 10 sessions per IP per hour
@@ -56,6 +57,9 @@ SELF_SERVICE = {
     ("POST", "/api/v1/workflow-runs/{rid}/reject"), ("GET", "/api/v1/workflow-runs/waiting"),
     ("GET", "/api/v1/workforce/me"), ("GET", "/api/v1/workforce/leave"), ("POST", "/api/v1/workforce/leave"),
     ("POST", "/api/v1/workforce/leave/{lid}/cancel"), ("GET", "/api/v1/workforce/holidays"),
+    # sessions: each acts only on the caller's own sessions (another person's session answers 404)
+    ("POST", "/api/v1/auth/logout"), ("POST", "/api/v1/auth/logout-all"), ("GET", "/api/v1/auth/sessions"),
+    ("DELETE", "/api/v1/auth/sessions/{session_id}"), ("POST", "/api/v1/auth/ws-ticket"),
 }
 
 
@@ -153,7 +157,10 @@ def test_every_route_is_either_explicitly_public_or_refuses_an_anonymous_call(cl
 def test_routes_with_no_permission_are_exactly_the_documented_self_service_set(client):  # noqa: F811
     table = route_table()
     no_permission = {k for k, (perms, signed_in) in table.items() if signed_in and perms is None}
-    assert no_permission == SELF_SERVICE
+    # Review, approve and reject need only a sign-in at the route: the role (from Settings, bulk message approval), independence from the author and the
+    # item's state are enforced in the service (app/services/approvals.py) and tested in test_campaign_approval.py.
+    by_role = {(m, f"/api/v1{base}/{{item_id}}/{a}") for m in ("POST",) for base in ("/campaigns", "/newsletters", "/whatsapp/broadcasts") for a in ("review", "approve", "reject")}
+    assert no_permission == SELF_SERVICE | by_role
     # Writes that need only a view permission are a short, justified list. A new one must be reviewed.
     writes = {k for k, (perms, _) in table.items() if k[0] != "GET" and perms and all(p.endswith(".view") for p in perms)}
     assert writes == VIEW_PERMISSION_WRITES
@@ -161,21 +168,18 @@ def test_routes_with_no_permission_are_exactly_the_documented_self_service_set(c
 
 def test_tampered_expired_and_foreign_tokens_are_refused(client, admin, team):  # noqa: F811
     from app.core.config import get_settings
-    from app.core.security import session_mark
     secret = get_settings().jwt_secret
     me = client.get(f"{API}/auth/me", headers=team["agent_a"]).json()
-    from app.db.session import SessionLocal
-    from app.db.models import User
-    with SessionLocal() as db:
-        mark = session_mark(db.get(User, me["id"]).password_hash)
+    sid = client.get(f"{API}/auth/sessions", headers=team["agent_a"]).json()["items"][0]["id"]  # the session the real token belongs to
     now = datetime.now(timezone.utc)
-    good = {"sub": me["id"], "pv": mark, "iat": now, "exp": now + timedelta(minutes=5)}
+    good = {"sub": me["id"], "sid": sid, "typ": "access", "iat": now, "exp": now + timedelta(minutes=5)}
     assert client.get(f"{API}/auth/me", headers=bearer(jwt.encode(good, secret, algorithm="HS256"))).status_code == 200
     bad = {
         "expired": jwt.encode({**good, "exp": now - timedelta(minutes=1)}, secret, algorithm="HS256"),
         "wrong_secret": jwt.encode(good, "another-secret-another-secret-123456", algorithm="HS256"),
-        "no_session_mark": jwt.encode({k: v for k, v in good.items() if k != "pv"}, secret, algorithm="HS256"),
-        "wrong_session_mark": jwt.encode({**good, "pv": "0" * 16}, secret, algorithm="HS256"),
+        "no_session_id": jwt.encode({k: v for k, v in good.items() if k != "sid"}, secret, algorithm="HS256"),
+        "unknown_session_id": jwt.encode({**good, "sid": "no-such-session"}, secret, algorithm="HS256"),
+        "no_token_type": jwt.encode({k: v for k, v in good.items() if k != "typ"}, secret, algorithm="HS256"),
         "webchat_token": jwt.encode({"wc": "abc", "exp": now + timedelta(hours=1)}, secret, algorithm="HS256"),
         "unsubscribe_token": jwt.encode({"cid": me["id"], "use": "unsubscribe"}, secret, algorithm="HS256"),
         "unknown_user": jwt.encode({**good, "sub": "no-such-user"}, secret, algorithm="HS256"),
@@ -323,15 +327,17 @@ def test_a_deactivated_account_stops_working_at_once(client, admin):  # noqa: F8
     assert login(client, "leaver@sec.test", AGENT_PASSWORD).status_code == 401
 
 
-def test_a_role_change_applies_to_the_next_request_without_signing_in_again(client, admin):  # noqa: F811
+def test_a_role_change_ends_the_session_and_the_new_rights_apply_at_the_next_sign_in(client, admin):  # noqa: F811
     head = make_user(client, admin, "Contact Centre Agent", "promoted@sec.test")
     uid = user_id(client, head)
     assert client.get(f"{API}/knowledge/documents", headers=head).status_code == 200
     assert client.get(f"{API}/costs/summary", headers=head).status_code == 403
     r = client.patch(f"{API}/users/{uid}", headers=admin, json={"role_id": role_id(client, admin, "Finance Manager"), "acting_password": ADMIN_PASSWORD})
     assert r.status_code == 200, r.text
-    assert client.get(f"{API}/costs/summary", headers=head).status_code == 200
-    assert client.get(f"{API}/conversations", headers=head).status_code == 403  # and the old rights are gone
+    assert client.get(f"{API}/costs/summary", headers=head).status_code == 401  # sessions end on a role change (SEC-02)
+    again = bearer(login(client, "promoted@sec.test", AGENT_PASSWORD).json()["access_token"])
+    assert client.get(f"{API}/costs/summary", headers=again).status_code == 200
+    assert client.get(f"{API}/conversations", headers=again).status_code == 403  # and the old rights are gone
 
 
 def test_a_password_change_ends_the_old_session_and_issues_a_new_one(client, admin):  # noqa: F811
@@ -373,8 +379,10 @@ def test_lockout_after_repeated_failures_even_for_the_right_password(client, adm
     make_user(client, admin, "Contact Centre Agent", "locked@sec.test")
     for _ in range(5):
         assert login(client, "locked@sec.test", "Wrong-Password-1").status_code == 401
-    assert login(client, "locked@sec.test", AGENT_PASSWORD).status_code == 423
-    assert login(client, "locked@sec.test", "Wrong-Password-1").status_code == 423
+    locked = login(client, "locked@sec.test", AGENT_PASSWORD)  # SEC-03: the same answer as a wrong password, so it reveals nothing
+    wrong = login(client, "nobody-at-all@sec.test", "Wrong-Password-1")
+    assert locked.status_code == 401 and locked.json() == wrong.json()
+    assert login(client, "locked@sec.test", "Wrong-Password-1").status_code == 401
 
 
 def test_sign_in_is_rate_limited_per_address_and_does_not_reveal_which_part_was_wrong(client, admin):  # noqa: F811
@@ -754,11 +762,12 @@ def test_the_live_feed_needs_a_valid_staff_token(client, admin, team):  # noqa: 
     assert odd.value.code == 4401
 
 
-@pytest.mark.xfail(strict=True, reason="FINDING SEC-01: a campaign, newsletter or WhatsApp broadcast can be written, submitted, approved "
-                                       "and scheduled by one person. Knowledge and governance have a second-person rule; these do not.")
-def test_finding_sec01_the_author_of_a_campaign_cannot_approve_it_alone(client, admin):  # noqa: F811
+def test_sec01_the_author_of_a_campaign_cannot_approve_it_alone(client, admin):  # noqa: F811
+    """SEC-01 (fixed): was a strict expected failure. One person could write, submit, approve and schedule a bulk message."""
     made = client.post(f"{API}/campaigns", headers=admin, json={"name": "Self approved", "channel": "email", "content": {"subject": "s", "body": "b"}})
     assert made.status_code in (200, 201), made.text
     cid = made.json()["id"]
     assert client.post(f"{API}/campaigns/{cid}/submit", headers=admin).status_code == 200
-    assert client.post(f"{API}/campaigns/{cid}/approve", headers=admin).status_code in (403, 409)
+    for step in ("review", "approve"):
+        assert client.post(f"{API}/campaigns/{cid}/{step}", headers=admin, json={}).status_code == 403  # the author, even a Super Administrator
+    assert client.post(f"{API}/campaigns/{cid}/schedule", headers=admin, json={"schedule_at": "2030-01-01T10:00:00Z"}).status_code == 409  # and it cannot be scheduled

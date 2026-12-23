@@ -1,7 +1,7 @@
 // Signs in once for each role and keeps the tokens in e2e/.tokens.json (not saved in Git).
 // The server allows 10 sign-ins in 5 minutes for one address, so the script waits when it is refused.
 import { URL_, saveTokens, TOK } from './app.mjs';
-const roles = { admin: 'Super Administrator', agent: 'Contact Centre Agent', supervisor: 'Contact Centre Supervisor', auditor: 'Auditor', executive: 'Read-only Executive', qa: 'Quality Assurance Officer', officer: 'Appointment Officer', kbm: 'Knowledge Base Manager', kba: 'Knowledge Base Approver', finance: 'Finance Manager', it: 'IT Administrator', aiadmin: 'AI Administrator', manager: 'Contact Centre Manager', dept: 'Department Manager' };
+const roles = { admin: 'Super Administrator', agent: 'Contact Centre Agent', director: 'Administrative Director', supervisor: 'Contact Centre Supervisor', auditor: 'Auditor', executive: 'Read-only Executive', qa: 'Quality Assurance Officer', officer: 'Appointment Officer', kbm: 'Knowledge Base Manager', kba: 'Knowledge Base Approver', finance: 'Finance Manager', it: 'IT Administrator', aiadmin: 'AI Administrator', manager: 'Contact Centre Manager', dept: 'Department Manager' };
 const { E2E_ADMIN_EMAIL: mail, E2E_ADMIN_PASSWORD: pass, E2E_TEST_PASSWORD: test } = process.env;
 if (!mail || !pass || !test) throw Error('Set E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD and E2E_TEST_PASSWORD.');
 const call = async (u, body, tok) => { const r = await fetch(URL_ + '/api/v1' + u, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(tok && { Authorization: 'Bearer ' + tok }) }, body: body && JSON.stringify(body) }); return [r.status, await r.json().catch(() => null)]; };

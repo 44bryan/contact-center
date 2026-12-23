@@ -10,7 +10,7 @@ try {
   await p.getByRole('button', { name: 'Take over' }).first().click(); await p.waitForTimeout(700);
   const box = p.getByLabel('Reply to patient');
   await box.fill(`/Greeting ${stamp}`);
-  await p.getByRole('listbox', { name: 'Saved replies' }).waitFor();
+  await p.getByRole('listbox', { name: 'Saved replies' }).waitFor(); await p.getByRole('listbox', { name: 'Saved replies' }).getByRole('option').first().waitFor(); await p.waitForTimeout(300);
   await box.press('Enter');
   const v = await box.inputValue();
   ok(/Hello Amina, this is .+ at Magrabi/.test(v) && !v.includes('{{'), 'the slash menu inserts the saved reply with the patient and agent filled in: ' + v.slice(0, 60));

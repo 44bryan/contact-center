@@ -4,6 +4,7 @@ from datetime import timedelta
 import pytest
 
 from tests.test_api import API, admin, client, make_user  # noqa: F401  (also sets the test environment)
+from tests.approvals_helper import approve
 
 
 @pytest.fixture(scope="module")
@@ -45,8 +46,7 @@ def campaign(client, admin, channel="sms"):  # noqa: F811
         "content": {"text": "Free screening on Friday.", "text_fr": "Dépistage gratuit vendredi."}})
     assert r.status_code == 201, r.text
     cid = r.json()["id"]
-    for step in ("submit", "approve"):
-        assert client.post(f"{API}/campaigns/{cid}/{step}", headers=admin).status_code == 200
+    approve(client, admin, "/campaigns", cid)
     r = client.post(f"{API}/campaigns/{cid}/schedule", headers=admin, json={"schedule_at": "2030-01-01T10:00:00Z"})
     assert r.status_code == 200, r.text
     return cid
@@ -101,8 +101,7 @@ def test_unsubscribe_link_works_only_on_confirmation(client, admin, people, monk
     monkeypatch.setattr(outbound, "transmit", lambda channel, contact, subject, body, *a: mails.append((contact.id, body)) or {"status": "simulated"})
     n = client.post(f"{API}/newsletters", headers=admin, json={
         "name": "News", "subject": "News", "text_content": "Hello", "audience_filter": {"tag": "outbound-test", "language": "en"}}).json()["id"]
-    for step in ("submit", "approve"):
-        assert client.post(f"{API}/newsletters/{n}/{step}", headers=admin).status_code == 200
+    approve(client, admin, "/newsletters", n)
     assert client.post(f"{API}/newsletters/{n}/schedule", headers=admin, json={"schedule_at": "2030-01-01T10:00:00Z"}).status_code == 200
     send_due(n)
     assert [m[0] for m in mails] == [people["yes"]]

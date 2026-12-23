@@ -165,12 +165,15 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
     """The only place that can reach a real provider. Returns {status: simulated|sent|failed, external_id?, error?}."""
     if not live_allowed() or contact.is_synthetic:
         return {"status": "simulated"}
+    from app.core import pilot
+    if not pilot.recipient_ok(channel, contact):  # pilot mode: only the test list is ever written to
+        return {"status": "simulated", "error": "pilot mode: not on the test list"}
     s = get_settings()
     try:
         if channel == "email":
             r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(contact.email, subject, body, html=html_for(kind, item, contact))
         elif channel == "sms":
-            r = HttpSmsSender(s.sms_api_url, s.sms_api_token).send(contact.phone, body)
+            r = HttpSmsSender(s.sms_api_url, s.sms_api_token).send_text(contact.phone, body)
         else:
             if not s.whatsapp_live_enabled:
                 return {"status": "failed", "error": "WhatsApp is not connected"}
@@ -184,6 +187,12 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
 
 
 def _start(db: Session, kind: str, item, now) -> None:
+    from app.services import approvals
+    problem = approvals.send_problem(kind, item)  # the last check before anything is sent: valid approval, from someone else, for this exact content
+    if problem:
+        approvals.invalidate(db, kind, item, None, "Not started: " + problem)
+        db.commit()
+        return
     claimed = db.execute(update(type(item)).where(type(item).id == item.id, type(item).status == "scheduled")
                          .values(status=RUNNING[kind])).rowcount
     if not claimed:

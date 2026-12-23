@@ -1,5 +1,103 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Submitted by|Soumis par
+Scheduled by|Planifié par
+Sent to WhatsApp|Envoyé sur WhatsApp
+Template saved as a local draft|Modèle enregistré comme brouillon local
+Edit template (saved as a new version)|Modifier le modèle (enregistré comme nouvelle version)
+Templates that Meta paused, disabled or no longer lists. Messages using them are blocked|Modèles que Meta a suspendus, désactivés ou ne liste plus. Les messages qui les utilisent sont bloqués
+This template is not usable|Ce modèle n’est pas utilisable
+Approve the wording first|Approuvez d’abord le texte
+Header (optional, text only)|En-tête (facultatif, texte seulement)
+Footer (optional)|Pied de page (facultatif)
+Create the starter drafts?|Créer les brouillons de départ ?
+Approve this wording?|Approuver ce texte ?
+Wording approved|Texte approuvé
+Who approves bulk messages|Qui approuve les envois groupés
+The person who writes or submits a campaign, newsletter or broadcast can never review or approve it. The hospital confirms which roles, for example the Administrative Director and Deputy.|La personne qui rédige ou soumet une campagne, une lettre d’information ou une diffusion ne peut jamais la relire ni l’approuver. L’hôpital confirme les rôles, par exemple le Directeur administratif et son adjoint.
+Reviewers|Relecteurs
+Approvers|Approbateurs
+A review is required before approval|Une relecture est requise avant l’approbation
+The reviewer and the approver must be different people|Le relecteur et l’approbateur doivent être deux personnes différentes
+MICEI Blue|MICEI Bleu
+The default. Hospital blue navigation and actions.|Par défaut. Navigation et actions en bleu hôpital.
+Teal navigation and actions.|Navigation et actions en bleu-vert.
+WhatsApp Templates|Modèles WhatsApp
+Local draft|Brouillon local
+Submitted, waiting for Meta|Soumis, en attente de Meta
+Approved by Meta|Approuvé par Meta
+Rejected by Meta|Refusé par Meta
+Paused by Meta|Suspendu par Meta
+Disabled by Meta|Désactivé par Meta
+Send an approved template|Envoyer un modèle approuvé
+WhatsApp window closed: a template is needed|Fenêtre WhatsApp fermée : un modèle est nécessaire
+WhatsApp window closes in {x}|La fenêtre WhatsApp se ferme dans {x}
+WhatsApp window open, {x} left|Fenêtre WhatsApp ouverte, {x} restantes
+Simulated, nothing is delivered|Simulé, rien n'est remis
+simulated, not delivered|simulé, non remis
+The 24-hour window is closed. WhatsApp only allows a template that Meta has approved.|La fenêtre de 24 heures est fermée. WhatsApp n'autorise qu'un modèle approuvé par Meta.
+The 24-hour WhatsApp window is closed. You cannot type a free message. Send an approved template instead.|La fenêtre WhatsApp de 24 heures est fermée. Vous ne pouvez pas écrire de message libre. Envoyez plutôt un modèle approuvé.
+Search templates|Rechercher des modèles
+All languages|Toutes les langues
+Marketing|Marketing
+No approved template|Aucun modèle approuvé
+Only templates approved by Meta can be sent. Ask a supervisor, or use another channel.|Seuls les modèles approuvés par Meta peuvent être envoyés. Demandez à un superviseur ou utilisez un autre canal.
+Not the patient's language|Pas la langue du patient
+Example|Exemple
+This patient can receive this message.|Ce patient peut recevoir ce message.
+Review and confirm|Vérifier et confirmer
+Record simulated message|Enregistrer le message simulé
+WhatsApp is not connected for patients. This message will be recorded as simulated and will not be delivered.|WhatsApp n'est pas connecté pour les patients. Ce message sera enregistré comme simulé et ne sera pas remis.
+This message will be sent to the patient's WhatsApp now.|Ce message sera envoyé maintenant sur le WhatsApp du patient.
+Recorded as simulated. Nothing was delivered to the patient.|Enregistré comme simulé. Rien n'a été remis au patient.
+Create starter drafts|Créer les brouillons de départ
+Sync from Meta|Synchroniser avec Meta
+Save as local draft|Enregistrer comme brouillon local
+Message text|Texte du message
+Example value|Valeur d'exemple
+Meaning|Signification
+Variables|Variables
+Submit to Meta|Soumettre à Meta
+Approve wording|Approuver le texte
+New version|Nouvelle version
+WhatsApp is not connected for templates.|WhatsApp n'est pas connecté pour les modèles.
+Missing|Manquant
+The hospital must approve this wording before it is sent to Meta.|L'hôpital doit approuver ce texte avant son envoi à Meta.
+The hospital approved this wording.|L'hôpital a approuvé ce texte.
+Never synced|Jamais synchronisé
+Last synced|Dernière synchronisation
+Active sessions|Sessions actives
+The devices where you are signed in. Sign out any you do not recognise.|Les appareils où vous êtes connecté. Déconnectez ceux que vous ne reconnaissez pas.
+Sign out everywhere|Se déconnecter partout
+Every device, including this one, is signed out at once.|Tous les appareils, y compris celui-ci, sont déconnectés immédiatement.
+This device|Cet appareil
+Unknown device|Appareil inconnu
+Last active|Dernière activité
+Signed out|Déconnecté
+Sign out all sessions|Déconnecter toutes les sessions
+Sign this person out everywhere?|Déconnecter cette personne partout ?
+Every device is signed out at once. The account stays active.|Tous les appareils sont déconnectés immédiatement. Le compte reste actif.
+Signed out everywhere|Déconnecté partout
+No active sessions|Aucune session active
+Sign-in security|Sécurité de connexion
+Signing out ends a session on the server at once. These limits apply to everyone.|La déconnexion met fin à la session sur le serveur immédiatement. Ces limites s’appliquent à tous.
+Longest sign-in (hours)|Durée maximale de connexion (heures)
+A person signs in again after this time, whatever they are doing.|La personne se reconnecte après ce délai, quoi qu’elle fasse.
+Sign out after no activity (minutes)|Déconnexion après inactivité (minutes)
+Not more than the longest sign-in.|Pas plus que la durée maximale de connexion.
+Sign-in token life (minutes)|Durée du jeton de connexion (minutes)
+Returned with this comment:|Renvoyé avec ce commentaire :
+You prepared this, so someone else must review and approve it.|Vous l'avez préparé : une autre personne doit le relire et l'approuver.
+Comment (required to send it back)|Commentaire (obligatoire pour le renvoyer)
+Send back|Renvoyer
+Approval history|Historique des approbations
+Returned|Renvoyé
+Approval cancelled|Approbation annulée
+A different person must review and approve it. Changing it afterwards cancels those approvals.|Une autre personne doit le relire et l'approuver. Toute modification ultérieure annule ces approbations.
+Submit this broadcast for approval?|Soumettre cette diffusion pour approbation ?
+Submit|Soumettre
+Submitted for approval|Soumis pour approbation
+Comment|Commentaire
 Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.|Lu d’après les mots écrits par les patients, par des règles bilingues fixes sauf si un modèle est choisi dans les tâches d’IA.
 These are signals in the words patients used. They do not say how a person feels or anything about their health. Read the conversation before you act.|Ce sont des signaux dans les mots employés par les patients. Ils ne disent ni ce que ressent une personne ni rien sur sa santé. Lisez la conversation avant d’agir.
 Only {n} conversations have a result, fewer than {m}. Treat the shares below as a first look, not a trend.|Seules {n} conversations ont un résultat, moins de {m}. Prenez les parts ci-dessous comme un premier aperçu, pas comme une tendance.

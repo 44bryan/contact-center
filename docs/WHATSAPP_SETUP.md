@@ -42,6 +42,7 @@ hospital approves a controlled pilot in writing.
 | Phone number ID | API setup page | `WHATSAPP_PHONE_NUMBER_ID` |
 | App secret | App settings, Basic. The code uses it to check the `X-Hub-Signature-256` header on every webhook | `WHATSAPP_APP_SECRET` |
 | Verify token | A random string you invent. It must match what you type into Meta | `WHATSAPP_VERIFY_TOKEN` |
+| WhatsApp Business Account ID | Business settings, WhatsApp accounts (needed only for templates) | `WHATSAPP_WABA_ID` |
 | Graph API version | App dashboard | `WHATSAPP_GRAPH_VERSION` |
 | Live switch | Your decision | `WHATSAPP_LIVE_ENABLED` (default `false`) |
 
@@ -80,11 +81,12 @@ has approved.
 - Create the template in **WhatsApp Manager** (Meta). Choose the category (utility for reminders and confirmations,
   marketing for promotions) and write one version per language (`en`, `fr`). Meta reviews it; approval can take time and
   can be refused.
-- The application cannot create or copy templates yet:
-  - `POST /whatsapp/templates/sync` is a placeholder that answers "not available yet" and writes an audit entry.
-  - Nothing else in the code inserts rows into the `whatsapp_templates` table, so the Broadcast screen has no approved
-    template to pick until a row is added by hand or a sync is built. A broadcast needs a template whose status is
-    `APPROVED`, otherwise it is skipped as "no content".
+- Templates are now managed in the application (Templates page): drafts, validation, submission to Meta, status sync,
+  versions, availability warnings. See **WHATSAPP_TEMPLATES.md**. It needs `WHATSAPP_WABA_ID` (the WhatsApp Business
+  Account ID, not the phone number ID) in addition to the token and Graph version. Not tried against Meta's real service.
+  - The older `POST /whatsapp/templates/sync` placeholder in the campaigns code still answers "not available yet".
+  - A broadcast still needs a template whose status is `APPROVED` (set only by a sync from Meta), otherwise it is
+    skipped as "no content". Paused or disabled templates are therefore blocked.
 - Reminders use the template named in Automation, `whatsapp_reminder_template` (lowercase letters, digits, underscore).
   The code sends it with language code `fr` or `en` according to the patient's language, and **no variables**. A
   template with placeholders in its body will be refused by Meta. Make the reminder template text fixed, or extend the
@@ -98,11 +100,11 @@ Verified in code (`channels/whatsapp.py`, `services/conversation.py`):
 |---|---|
 | Live mode off | No window check. Everything is recorded as simulated |
 | AI reply to a patient message | Sent as free text. It is always inside the window because it answers a message just received |
-| Agent reply, live mode on, last patient message older than 24 hours | Refused with HTTP 409 "an approved template message is required". The agent cannot send a template from the Inbox, because that control does not exist. The agent must use another channel or a follow-up task |
+| Agent reply to a real contact, last patient message older than 24 hours (live or not live; demo and test conversations are exempt) | Refused with HTTP 409 and code `whatsapp_window_closed`. The Inbox then offers "Send an approved template" (guided flow, server-side checks, audited) |
 | Reminders and ticket notices (`send_notification`) | Outside the window and live: sent only if a template name is configured, otherwise the result is `needs_template` and nothing is sent |
 | Satisfaction survey after resolve | Sent only if inside the window (live mode) |
 | Bulk broadcasts | Always sent as an approved template, never as free text |
-| Staff sees the remaining window | Not shown. The matrix lists this as missing |
+| Staff sees the remaining window | Shown in the conversation header (open, closing soon, closed, time left) |
 
 ## 8. Opt-in and opt-out
 
@@ -148,8 +150,9 @@ error is not. Treat this as a defect to fix before a pilot.
 
 ## 12. Failed delivery and recovery
 
-- A failed single message is stored with `delivery_status=failed` and the error text. There is **no automatic retry** and
-  no "resend" button for single WhatsApp messages.
+- A failed single message is stored with `delivery_status=failed` and the error text. There is **no automatic retry**.
+  For template messages the Inbox offers "Send again" once, only when the failure looks temporary (network, HTTP 5xx
+  or 429). Free-text messages keep the older resend control.
 - Bulk broadcast deliveries retry up to 3 times with growing delay (5, 10 minutes), then stay failed. Receipts
   from Meta can mark a delivery failed.
 - Network failure on send is caught and recorded; it never loses the patient's inbound message.
@@ -168,7 +171,7 @@ and the AI then stays silent until the agent returns the conversation. These par
 - [ ] Meta business verification, hospital number registered, display name approved
 - [ ] Public HTTPS address, certificate renewal planned, webhook verified, `messages` subscribed
 - [ ] Permanent system-user token stored in the secret store, not on a laptop
-- [ ] Templates created in Meta, approved, and their rows available in the application (see section 6)
+- [ ] Templates written, wording approved by the hospital, submitted from the Templates page, approved by Meta and synced (section 6; WHATSAPP_TEMPLATES.md)
 - [ ] Fixed-wording reminder template tested on authorised numbers in English and French
 - [ ] STOP and START tested from an authorised phone; opted-out contact receives nothing
 - [ ] Inbound image, document and voice note tested; storage and access reviewed
@@ -186,12 +189,12 @@ and the AI then stays silent until the agent returns the conversation. These par
 | Inbound media | Downloaded and stored | Yes | Video, stickers; retry of failed downloads |
 | Voice-note transcription | Optional outside service | Yes | Routing through the AI task settings |
 | Send text | Yes | Yes | Interactive buttons and lists |
-| Send template | Reminders, notices, broadcasts | Yes | Template variables for reminders; send from Inbox |
-| Template management | Read-only list, sync placeholder | n/a | Create, copy from Meta, status refresh |
-| 24-hour rule | Enforced for agents, notices, survey | Yes | Window shown to staff |
+| Send template | Reminders, notices, broadcasts, Inbox (with variables) | Yes | Template variables for automated reminders |
+| Template management | Drafts, validation, versions, submit, sync, availability warnings (WHATSAPP_TEMPLATES.md) | Yes | Media headers, authentication templates, scheduled sync |
+| 24-hour rule | Enforced for agents, notices, survey; window shown to staff | Yes | |
 | Opt-out and opt-in keywords | Yes | Yes | First-contact consent message |
 | Delivery and read receipts | Stored, counted for broadcasts | Yes | |
 | Duplicate prevention | By message id | Yes | Safe retry when processing fails |
-| Failed single message | Recorded | Yes | Resend |
+| Failed single message | Recorded; template messages can be retried once when temporary | Yes | |
 | Outbound media | Not sent to real patients | n/a | Upload to Meta |
 | WhatsApp Business Calling, voice calls | Nothing | n/a | See TELEPHONY_INTEGRATION.md |

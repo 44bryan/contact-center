@@ -20,7 +20,9 @@ class Settings(BaseModel):
     currency: str = "XAF"
     database_url: str = "sqlite:///./micei_dev.db"
     jwt_secret: str = DEV_JWT_SECRET
-    jwt_ttl_minutes: int = 480
+    jwt_ttl_minutes: int = 15            # access token life; the refresh token renews it silently
+    session_absolute_hours: int = 8      # default; hospital can change it in Settings (session_policy)
+    session_idle_minutes: int = 30
     ehr_connector: str = "local"         # local | mock_ehr (development only)
     mfa_encryption_key: str = ""         # Fernet key(s), comma-separated, newest first
     cors_origins: list[str] = ["http://localhost:5173"]
@@ -38,6 +40,7 @@ class Settings(BaseModel):
     whatsapp_app_secret: str = ""
     whatsapp_access_token: str = ""
     whatsapp_phone_number_id: str = ""
+    whatsapp_waba_id: str = ""  # WhatsApp Business Account ID (not the phone number ID); only needed for message templates
     whatsapp_graph_version: str = ""  # e.g. the current Graph API version shown in your Meta app dashboard
 
     run_scheduler: bool = True          # in-process automation loop; set false when running `python -m app.worker`
@@ -74,7 +77,8 @@ def get_settings() -> Settings:
         hospital_name=os.getenv("HOSPITAL_NAME", "MICEI"),
         database_url=os.getenv("DATABASE_URL", "sqlite:///./micei_dev.db"),
         jwt_secret=os.getenv("JWT_SECRET", DEV_JWT_SECRET),
-        jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "480")),
+        jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "15")),
+        session_absolute_hours=int(os.getenv("SESSION_ABSOLUTE_HOURS", "8")), session_idle_minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")),
         cors_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
         ehr_connector=os.getenv("EHR_CONNECTOR", "local"),
         mfa_encryption_key=os.getenv("MFA_ENCRYPTION_KEY", ""),
@@ -89,6 +93,7 @@ def get_settings() -> Settings:
         whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", ""),
         whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", ""),
+        whatsapp_waba_id=os.getenv("WHATSAPP_WABA_ID", ""),
         run_scheduler=_bool("RUN_SCHEDULER", True),
         backup_dir=os.getenv("BACKUP_DIR", "./data/backups"),
         backup_key=os.getenv("BACKUP_KEY", ""),

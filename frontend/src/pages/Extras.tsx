@@ -4,6 +4,7 @@ import { AlertTriangle, BarChart3, Bell, CalendarDays, Check, CheckCheck, Copy, 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bars, Columns } from "../components/charts";
+import { ApprovalPanel } from "../components/approval";
 import { Delivery, LANGUAGES } from "../components/outbound";
 import { ask, Badge, Button, Channel, CHANNELS, ErrorNote, failed, Field, Form, FormDrawer, Input, KV, Kpis, LinkButton, Note, PageHead, Pager, Panel, Select, Stars, Status, Steps, Table, Tabs, Textarea, toast, Toggle, Values } from "../components/ui";
 import { api, download } from "../lib/api";
@@ -90,7 +91,7 @@ function Schedule({ title, busy, error, onClose, onSave }: { title: string; busy
 }
 
 /* ---------- Campaigns ---------- */
-const CTYPE: [string, string][] = [["one_time", "One time"], ["recurring", "Recurring"], ["drip", "Series"]], CSTATES = ["draft", "pending_approval", "approved", "scheduled", "running", "completed"];
+const CTYPE: [string, string][] = [["one_time", "One time"], ["recurring", "Recurring"], ["drip", "Series"]], CSTATES = ["draft", "pending_approval", "reviewed", "approved", "scheduled", "running", "completed"];
 const ctype = (k: string) => CTYPE.find((x) => x[0] === k)?.[1] ?? words(k);
 export function Campaigns() {
   const { t } = useApp(); const qc = useQueryClient(); const [status, setStatus] = useState(""); const [sel, setSel] = useState<string | null>(null); const [form, setForm] = useState<"" | "new" | "edit" | "when">(""); const [page, setPage] = useState(0);
@@ -102,31 +103,31 @@ export function Campaigns() {
   return (
     <>
       <Note tone="warn">Only patients who agreed to messages are written to. WhatsApp campaigns reach nobody in live use: use a broadcast with an approved template.</Note>
-      <PageHead left={<Tabs label="Status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} items={[["", "All"], ["draft", "Draft"], ["pending_approval", "Waiting for approval"], ["approved", "Approved"], ["scheduled", "Scheduled"], ["completed", "Completed"], ["failed", "Failed"], ["cancelled", "Cancelled"]]} />}><Button kind="primary" icon={Plus} onClick={() => show("new")}>New campaign</Button></PageHead>
+      <PageHead left={<Tabs label="Status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} items={[["", "All"], ["draft", "Draft"], ["pending_approval", "Waiting for review"], ["reviewed", "Reviewed"], ["approved", "Approved"], ["scheduled", "Scheduled"], ["completed", "Completed"], ["failed", "Failed"], ["cancelled", "Cancelled"]]} />}><Button kind="primary" icon={Plus} onClick={() => show("new")}>New campaign</Button></PageHead>
       <div className="grid main-side">
         <Panel title="Campaigns" flush q={q} empty={!!q.data && !list.length && { icon: Megaphone, title: status ? "No campaigns with this status" : "No campaigns yet", text: "Prepare a message for a group of patients." }}><Table caption="Campaigns" rows={list} rowKey={(x) => x.id} onRow={(x) => setSel(x.id)} isOn={(x) => x.id === id} cols={[{ h: "Name", c: "main", s: (x) => x.name, v: (x) => <LinkButton onClick={() => setSel(x.id)}>{x.name}</LinkButton> }, { h: "Type", s: (x) => t(ctype(x.campaign_type)), v: (x) => t(ctype(x.campaign_type)) }, { h: "Channel", s: (x) => x.channel, v: (x) => <Channel value={x.channel} /> }, { h: "Scheduled", s: (x) => x.schedule_at, v: (x) => (x.schedule_at ? when(utc(x.schedule_at)) : <span className="mut">{t("Not set")}</span>) }, { h: "Status", c: "st", s: (x) => x.status, v: (x) => <Status value={x.status} /> }]} />
           {(page > 0 || list.length === 50) && <Pager page={page} more={list.length === 50} busy={q.isFetching} onPage={setPage} />}</Panel>
         {c && <Panel title={<>{c.name}</>} sub={ctype(c.campaign_type)}><div className="stack g16">
-          {CSTATES.includes(c.status) ? <Steps list={["Draft", "Approval", "Approved", "Scheduled", c.status === "running" ? "Running" : "Done"]} at={Math.min(4, CSTATES.indexOf(c.status))} /> : <div><Status value={c.status} /></div>}
+          {CSTATES.includes(c.status) ? <Steps list={["Draft", "Review", "Reviewed", "Approved", "Scheduled", c.status === "running" ? "Running" : "Done"]} at={Math.min(5, CSTATES.indexOf(c.status))} /> : <div><Status value={c.status} /></div>}
           {c.description && <p>{c.description}</p>}<KV rows={[["Reference", <span className="mono">{c.ref}</span>], ["Channel", <Channel value={c.channel} />], ["Scheduled", c.schedule_at ? when(utc(c.schedule_at)) : t("Not set")], ["Created", date(utc(c.created_at))]]} />
           {c.content?.text ? <p className="bub">{c.content.text}</p> : <Note tone="warn">Write the message before submitting it.</Note>}
+          <ApprovalPanel base="/campaigns" id={c.id} status={c.status} refresh={done} />
           <Delivery base="/campaigns" id={c.id} />
           <div className="row wrap">
-            {c.status === "draft" && <><Button kind="primary" disabled={act.isPending || !c.content?.text} onClick={() => go("submit", { title: "Submit this campaign for approval?", text: "You cannot edit it while it is being checked.", yes: "Submit for approval" })}>Submit for approval</Button><Button onClick={() => show("edit")}>Edit</Button></>}
-            {c.status === "pending_approval" && <Button kind="primary" icon={Check} disabled={act.isPending} onClick={() => go("approve", { title: "Approve this campaign?", text: "Approved campaigns can be scheduled.", yes: "Approve" })}>Approve</Button>}
+            {c.status === "draft" && <><Button kind="primary" disabled={act.isPending || !c.content?.text} onClick={() => go("submit", { title: "Submit this campaign for approval?", text: "A different person must review and approve it. Changing it afterwards cancels those approvals.", yes: "Submit for approval" })}>Submit for approval</Button></>}{["draft", "pending_approval", "reviewed", "approved", "scheduled"].includes(c.status) && <Button onClick={() => show("edit")}>Edit</Button>}
             {c.status === "approved" && <Button kind="primary" icon={CalendarDays} onClick={() => show("when")}>Schedule</Button>}
-            {["draft", "pending_approval", "approved", "scheduled", "running"].includes(c.status) && <Button disabled={act.isPending} onClick={() => go("cancel", { title: "Cancel this campaign?", text: "A cancelled campaign cannot be started again.", yes: "Cancel campaign", danger: true })}>Cancel campaign</Button>}
+            {["draft", "pending_approval", "reviewed", "approved", "scheduled", "running"].includes(c.status) && <Button disabled={act.isPending} onClick={() => go("cancel", { title: "Cancel this campaign?", text: "A cancelled campaign cannot be started again.", yes: "Cancel campaign", danger: true })}>Cancel campaign</Button>}
           </div></div></Panel>}
       </div>
       {form === "when" && <Schedule title="Schedule campaign" busy={act.isPending} error={act.error} onClose={() => setForm("")} onSave={(at) => act.mutate({ to: "schedule", body: { schedule_at: at } })} />}
       {(form === "new" || form === "edit") && <FormDrawer title={form === "new" ? "New campaign" : "Edit campaign"} submit={form === "new" ? "Create campaign" : "Save"} busy={save.isPending} error={save.error} onClose={() => setForm("")} onSubmit={(v) => save.mutate(v)}><div className="form">
-        <Field label="Campaign name" wide><Input name="name" required minLength={2} maxLength={200} defaultValue={form === "edit" ? c.name : ""} /></Field>{form === "new" && <Field label="Type"><Select name="type" opts={CTYPE} /></Field>}<Field label="Channel"><Select name="channel" defaultValue={form === "edit" ? c.channel : "whatsapp"} opts={["whatsapp", "email", "sms"].map((k): [string, string] => [k, CHANNELS[k].label])} /></Field><Field label="Message (English)" wide><Textarea name="message" required maxLength={1500} defaultValue={form === "edit" ? c.content?.text ?? "" : ""} /></Field><Field label="Message (French)" wide hint="Sent to patients who prefer French."><Textarea name="message_fr" maxLength={1500} defaultValue={form === "edit" ? c.content?.text_fr ?? "" : ""} /></Field><Field label="Send to"><Select name="language" opts={LANGUAGES} defaultValue={form === "edit" ? c.audience_filter?.language ?? "" : ""} /></Field><Field label="Description" wide><Textarea name="text" maxLength={4000} defaultValue={form === "edit" ? c.description : ""} /></Field></div></FormDrawer>}
+        <Field label="Campaign name" wide><Input name="name" required minLength={2} maxLength={200} defaultValue={form === "edit" ? c.name : ""} /></Field>{form === "new" && <Field label="Type"><Select name="type" opts={CTYPE} /></Field>}<Field label="Channel"><Select name="channel" defaultValue={form === "edit" ? c.channel : "email"} opts={["email", "sms", "whatsapp"].map((k): [string, string] => [k, CHANNELS[k].label])} /></Field><Field label="Message (English)" wide><Textarea name="message" required maxLength={1500} defaultValue={form === "edit" ? c.content?.text ?? "" : ""} /></Field><Field label="Message (French)" wide hint="Sent to patients who prefer French."><Textarea name="message_fr" maxLength={1500} defaultValue={form === "edit" ? c.content?.text_fr ?? "" : ""} /></Field><Field label="Send to"><Select name="language" opts={LANGUAGES} defaultValue={form === "edit" ? c.audience_filter?.language ?? "" : ""} /></Field><Field label="Description" wide><Textarea name="text" maxLength={4000} defaultValue={form === "edit" ? c.description : ""} /></Field></div></FormDrawer>}
     </>
   );
 }
 
 /* ---------- Email newsletters ---------- */
-const TEMPLATES = ["blank", "hospital_news", "eye_health", "glaucoma", "cataract", "pediatric", "retina", "outreach", "world_sight_day", "events", "new_services", "conferences", "partners", "staff", "research"], NSTATES = ["draft", "review", "approved", "scheduled", "sent"];
+const TEMPLATES = ["blank", "hospital_news", "eye_health", "glaucoma", "cataract", "pediatric", "retina", "outreach", "world_sight_day", "events", "new_services", "conferences", "partners", "staff", "research"], NSTATES = ["draft", "pending_approval", "reviewed", "approved", "scheduled", "sent"];
 function Newsletter({ n, act, when: plan }: { n: any; act: any; when: () => void }) {
   const [studio, setStudio] = useState(false); const { t } = useApp(); const qc = useQueryClient(); const [fr, setFr] = useState(false); const [html, setHtml] = useState(!!n.html_content && !n.text_content); const [live, setLive] = useState({ subject: n.subject, fr: n.subject_fr, text: n.text_content, html: n.html_content }); const [dirty, setDirty] = useState(false); const edit = n.status === "draft";
   const save = useMutation({ mutationFn: (v: Values) => api(`/newsletters/${n.id}`, { method: "PUT", body: { name: v.name.trim(), subject: v.subject.trim(), subject_fr: v.fr.trim(), preheader: v.pre.trim(), template_key: v.template, text_content: v.text, html_content: v.html, audience_filter: v.language ? { language: v.language } : {} } }), onSuccess: () => { toast("Newsletter saved"); setDirty(false); }, onSettled: () => qc.invalidateQueries({ queryKey: ["newsletters"] }) });
@@ -135,7 +136,7 @@ function Newsletter({ n, act, when: plan }: { n: any; act: any; when: () => void
     <div className="grid c2">
       {studio && <Studio id={n.id} onClose={() => { setStudio(false); qc.invalidateQueries({ queryKey: ["newsletters"] }); }} />}
       <Panel title={edit ? "Edit newsletter" : <>{n.name}</>} sub={edit ? <>{n.name}</> : undefined}><div className="stack g16">
-        <Steps list={["Draft", "Review", "Approved", "Scheduled", "Sent"]} at={NSTATES.indexOf(n.status)} />
+        <Steps list={["Draft", "Review", "Reviewed", "Approved", "Scheduled", "Sent"]} at={Math.max(0, NSTATES.indexOf(n.status === "sending" ? "scheduled" : n.status))} />
         {edit ? <Form className="form" guard error={save.error} onEdit={() => { save.reset(); setDirty(true); }} onSubmit={(v) => save.mutate(v)}>
           <Field label="Name"><Input name="name" required minLength={2} maxLength={200} defaultValue={n.name} /></Field><Field label="Template"><Select name="template" opts={TEMPLATES} defaultValue={n.template_key} /></Field>
           <Field label="Subject (English)" wide><Input name="subject" required maxLength={300} defaultValue={n.subject} onChange={set("subject")} /></Field><Field label="Subject (French)" wide><Input name="fr" maxLength={300} defaultValue={n.subject_fr} onChange={set("fr")} /></Field><Field label="Preview text" wide hint="Shown after the subject in the inbox."><Input name="pre" maxLength={300} defaultValue={n.preheader} /></Field><Field label="Send to" wide><Select name="language" opts={LANGUAGES} defaultValue={n.audience_filter?.language ?? ""} /></Field>
@@ -144,8 +145,8 @@ function Newsletter({ n, act, when: plan }: { n: any; act: any; when: () => void
           <div className="row wrap w2"><Button type="submit" kind={dirty ? "primary" : undefined} busy={save.isPending}>Save</Button><Button disabled={dirty} title={dirty ? "Save your changes first" : undefined} onClick={() => setStudio(true)}>{n.has_design ? "Open the studio" : "Design in the studio"}</Button><Button kind={dirty ? undefined : "primary"} disabled={dirty || act.isPending} title={dirty ? "Save your changes first" : undefined} onClick={() => go("submit", { title: "Submit this newsletter for review?", text: "You cannot edit it while it is being checked.", yes: "Submit for review" })}>Submit for review</Button>{!html && <Button kind="quiet" onClick={() => setHtml(true)}>Add HTML version</Button>}
             <Button kind="quiet" disabled={act.isPending} onClick={() => go("delete", { title: "Delete this newsletter?", text: "The draft is removed for good.", yes: "Delete", danger: true })}>Delete</Button></div>
         </Form> : <><KV rows={[["Subject (English)", n.subject], ["Subject (French)", n.subject_fr], ["Preview text", n.preheader], ["Template", t(words(n.template_key))], ["Created", date(utc(n.created_at))], !!n.schedule_at && ["Scheduled", when(utc(n.schedule_at))]]} />
-          {n.status === "review" && <div><Button kind="primary" icon={Check} disabled={act.isPending} onClick={() => go("approve", { title: "Approve this newsletter?", text: "It can then be scheduled.", yes: "Approve" })}>Approve</Button></div>}{n.status === "approved" && <div><Button kind="primary" icon={CalendarDays} onClick={plan}>Schedule</Button></div>}
-          {["review", "approved", "scheduled", "sending"].includes(n.status) && <div><Button disabled={act.isPending} onClick={() => go("cancel", { title: "Cancel this newsletter?", text: "A cancelled newsletter cannot be started again.", yes: "Cancel newsletter", danger: true })}>Cancel newsletter</Button></div>}</>}
+          <ApprovalPanel base="/newsletters" id={n.id} status={n.status} refresh={() => qc.invalidateQueries({ queryKey: ["newsletters"] })} />{n.status === "approved" && <div><Button kind="primary" icon={CalendarDays} onClick={plan}>Schedule</Button></div>}
+          {["draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"].includes(n.status) && <div><Button disabled={act.isPending} onClick={() => go("cancel", { title: "Cancel this newsletter?", text: "A cancelled newsletter cannot be started again.", yes: "Cancel newsletter", danger: true })}>Cancel newsletter</Button></div>}</>}
         <Delivery base="/newsletters" id={n.id} />
       </div></Panel>
       <Panel title="Preview" acts={<Tabs label="Preview language" value={fr ? "fr" : "en"} onChange={(v) => setFr(v === "fr")} items={[["en", "English"], ["fr", "French"]]} />}>
@@ -182,7 +183,7 @@ export function WhatsAppBroadcasts() {
   const T: any[] = tq.data?.items ?? [], B: any[] = bq.data?.items ?? [], x = T.find((k) => k.id === sel) ?? T.find((k) => k.id === B[0]?.template_id) ?? T[0], done = () => qc.invalidateQueries({ queryKey: ["wa"] }), live = set.data?.environment?.whatsapp_live_enabled;
   const usable = T.filter((k) => /^approved$/i.test(k.status));
   const sync = useMutation({ mutationFn: () => api("/whatsapp/templates/sync", { method: "POST" }), onSuccess: (r) => (r.ok ? toast("Templates updated") : toast(r.message ?? "The templates were not updated", true)), onError: failed, onSettled: done });
-  const act = useMutation({ mutationFn: (v: { id: string; to: string; body?: object }) => api(`/whatsapp/broadcasts/${v.id}/${v.to}`, { method: "POST", body: v.body }), onSuccess: (_, v) => { toast(v.to === "approve" ? "Broadcast approved" : v.to === "cancel" ? "Broadcast cancelled" : "Broadcast scheduled"); setForm(""); }, onError: (e, v) => { if (v.to !== "schedule") failed(e); }, onSettled: done });
+  const act = useMutation({ mutationFn: (v: { id: string; to: string; body?: object }) => api(`/whatsapp/broadcasts/${v.id}/${v.to}`, { method: "POST", body: v.body }), onSuccess: (_, v) => { toast(v.to === "submit" ? "Submitted for approval" : v.to === "approve" ? "Broadcast approved" : v.to === "cancel" ? "Broadcast cancelled" : "Broadcast scheduled"); setForm(""); }, onError: (e, v) => { if (v.to !== "schedule") failed(e); }, onSettled: done });
   const add = useMutation({ mutationFn: (v: Values) => api("/whatsapp/broadcasts", { body: { name: v.name.trim(), template_id: v.template } }), onSuccess: (r) => { toast("Broadcast created"); setForm(""); setTab("b"); setSel(r.template_id); }, onSettled: done });
   const go = async (id: string, to: string, a: Parameters<typeof ask>[0]) => { if (await ask(a)) act.mutate({ id, to }); }, n0 = (v: number) => (v ? num(v) : "–");
   return (
@@ -191,9 +192,9 @@ export function WhatsAppBroadcasts() {
       <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["b", "Broadcasts", bq.data ? B.length : null], ["t", "Templates", tq.data ? T.length : null]]} />}><Button icon={RefreshCw} busy={sync.isPending} onClick={() => sync.mutate()}>Update templates</Button><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm("new"); }}>New broadcast</Button></PageHead>
       <div className="grid main-side">
         {tab === "b" ? <Panel title="Broadcasts" flush q={bq} empty={!!bq.data && !B.length && { icon: Send, title: "No broadcasts yet", text: "Send one approved template to a group." }}><Table caption="Broadcasts" rows={B} rowKey={(b) => b.id} isOn={(b) => b.template_id === x?.id} cols={[{ h: "Name", c: "main", s: (b) => b.name, v: (b) => <div><LinkButton onClick={() => setSel(b.template_id)}>{b.name}</LinkButton><div className="cap mut mono" style={{ fontWeight: 400 }}>{b.template_name}</div></div> }, { h: "Recipients", c: "n", s: (b) => b.recipient_count, v: (b) => num(b.recipient_count) }, { h: "Delivered", c: "n", s: (b) => b.delivered_count, v: (b) => n0(b.delivered_count) }, { h: "Read", c: "n", s: (b) => b.read_count, v: (b) => n0(b.read_count) }, { h: "Failed", c: "n", s: (b) => b.failed_count, v: (b) => n0(b.failed_count) }, { h: "Status", c: "st", s: (b) => b.status, v: (b) => <div><Status value={b.status} />{b.schedule_at && <div className="cap mut">{when(utc(b.schedule_at))}</div>}</div> },
-          { h: "", c: "ac", v: (b) => /draft|approved|scheduled/.test(b.status) && <div className="acts">{b.status === "draft" && <Button sm disabled={act.isPending} onClick={() => go(b.id, "approve", { title: "Approve this broadcast?", text: "It can then be scheduled.", yes: "Approve" })}>Approve</Button>}{b.status === "approved" && <Button sm onClick={() => { act.reset(); setForm({ id: b.id }); }}>Schedule</Button>}<Button sm kind="quiet" disabled={act.isPending} onClick={() => go(b.id, "cancel", { title: "Cancel this broadcast?", text: "A cancelled broadcast cannot be started again.", yes: "Cancel broadcast", danger: true })}>Cancel</Button></div> }]} /></Panel>
+          { h: "", c: "ac", v: (b) => /draft|pending_approval|reviewed|approved|scheduled/.test(b.status) && <div className="acts">{b.status === "draft" && <Button sm disabled={act.isPending} onClick={() => go(b.id, "submit", { title: "Submit this broadcast for approval?", text: "A different person must review and approve it. Changing it afterwards cancels those approvals.", yes: "Submit for approval" })}>Submit</Button>}{b.status === "approved" && <Button sm onClick={() => { act.reset(); setForm({ id: b.id }); }}>Schedule</Button>}<Button sm kind="quiet" disabled={act.isPending} onClick={() => go(b.id, "cancel", { title: "Cancel this broadcast?", text: "A cancelled broadcast cannot be started again.", yes: "Cancel broadcast", danger: true })}>Cancel</Button></div> }]} /></Panel>
           : <Panel title="Message templates" sub="Copied from WhatsApp. Templates are written and approved there." flush q={tq} empty={!!tq.data && !T.length && { icon: FileText, title: "No templates copied yet", text: "This needs WhatsApp Business access." }}><Table caption="Message templates" rows={T} rowKey={(k) => k.id} onRow={(k) => setSel(k.id)} isOn={(k) => k.id === x?.id} cols={[{ h: "Name", c: "main", s: (k) => k.name, v: (k) => <LinkButton onClick={() => setSel(k.id)}>{k.name}</LinkButton> }, { h: "Language", s: (k) => k.language, v: (k) => (/^fr/.test(k.language) ? t("French") : /^en/.test(k.language) ? t("English") : k.language) }, { h: "Category", s: (k) => k.category, v: (k) => t(words(String(k.category).toLowerCase())) }, { h: "Copied", s: (k) => k.synced_at, v: (k) => (k.synced_at ? when(utc(k.synced_at)) : "–") }, { h: "Status", c: "st", s: (k) => k.status, v: (k) => <Status value={String(k.status).toLowerCase()} /> }]} /></Panel>}
-        <Panel title="Message preview" sub={x && <span className="mono">{x.name}</span>} q={tq} empty={!!tq.data && !x && { icon: MessageCircle, title: "Nothing to preview", text: "Templates appear here after they are copied from WhatsApp." }}>{x && <div className="phone"><header><span className="mark" style={{ width: 30, height: 30 }}><Eye size={18} aria-hidden="true" /></span><b className="b">MICEI</b></header><div><div className="bub" style={{ fontSize: 14, lineHeight: "20px" }} lang={/^fr/.test(x.language) ? "fr" : lang}>{[x.header, x.body_text, x.footer].filter(Boolean).join("\n\n")}</div></div></div>}{x && B.filter((b) => b.template_id === x.id).slice(0, 1).map((b) => <div key={b.id} className="stack g8" style={{ marginTop: 12 }}><b className="b">{b.name}</b><Delivery base="/whatsapp/broadcasts" id={b.id} /></div>)}</Panel>
+        <Panel title="Message preview" sub={x && <span className="mono">{x.name}</span>} q={tq} empty={!!tq.data && !x && { icon: MessageCircle, title: "Nothing to preview", text: "Templates appear here after they are copied from WhatsApp." }}>{x && <div className="phone"><header><span className="mark" style={{ width: 30, height: 30 }}><Eye size={18} aria-hidden="true" /></span><b className="b">MICEI</b></header><div><div className="bub" style={{ fontSize: 14, lineHeight: "20px" }} lang={/^fr/.test(x.language) ? "fr" : lang}>{[x.header, x.body_text, x.footer].filter(Boolean).join("\n\n")}</div></div></div>}{x && B.filter((b) => b.template_id === x.id).map((b) => <div key={b.id} className="stack g8" style={{ marginTop: 12 }}><b className="b">{b.name}</b><ApprovalPanel base="/whatsapp/broadcasts" id={b.id} status={b.status} refresh={done} /><Delivery base="/whatsapp/broadcasts" id={b.id} /></div>)}</Panel>
       </div>
       {typeof form === "object" && <Schedule title="Schedule broadcast" busy={act.isPending} error={act.error} onClose={() => setForm("")} onSave={(at) => act.mutate({ id: form.id, to: "schedule", body: { schedule_at: at } })} />}
       {form === "new" && <FormDrawer title="New broadcast" submit="Create broadcast" busy={add.isPending} error={add.error} onClose={() => setForm("")} onSubmit={(v) => add.mutate(v)}><Field label="Broadcast name"><Input name="name" required minLength={2} maxLength={200} /></Field><Field label="Template" hint="Only approved templates can be used."><Select name="template" raw required opts={[["", t(usable.length ? "Select a template" : "No approved template yet")], ...usable.map((k): [string, string] => [k.id, `${k.name} (${k.language})`])]} /></Field></FormDrawer>}
@@ -284,6 +285,32 @@ export function Backups() {
 }
 
 /* ---------- My account ---------- */
+/** A short device name from the browser's own description, e.g. "Chrome on Windows". */
+function deviceOf(ua: string): string {
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  const system = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
+  return browser && system ? `${browser} / ${system}` : browser || system || "";
+}
+
+function ActiveSessions() {
+  const { t, logout } = useApp(); const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["my-sessions"], queryFn: () => api("/auth/sessions") }), rows: any[] = q.data?.items ?? [];
+  const end = useMutation({ mutationFn: (id: string) => api(`/auth/sessions/${id}`, { method: "DELETE" }), onSuccess: () => { toast("Signed out"); qc.invalidateQueries({ queryKey: ["my-sessions"] }); }, onError: failed });
+  const everywhere = useMutation({ mutationFn: () => api("/auth/logout-all", { method: "POST" }), onSuccess: () => logout(), onError: failed });
+  return (
+    <Panel title="Active sessions" sub="The devices where you are signed in. Sign out any you do not recognise." flush q={q}
+      acts={<Button sm kind="danger" busy={everywhere.isPending} onClick={async () => { if (await ask({ title: "Sign out everywhere?", text: "Every device, including this one, is signed out at once.", yes: "Sign out everywhere", danger: true })) everywhere.mutate(); }}>Sign out everywhere</Button>}>
+      <Table caption="Active sessions" rows={rows} rowKey={(x) => x.id} cols={[
+        { h: "Device", s: (x) => deviceOf(x.user_agent), v: (x) => <span>{deviceOf(x.user_agent) || t("Unknown device")} {x.current && <Badge tone="ok">This device</Badge>}</span> },
+        { h: "Address", s: (x) => x.ip, v: (x) => x.ip || "-" },
+        { h: "Signed in", s: (x) => x.created_at, v: (x) => when(utc(x.created_at)) },
+        { h: "Last active", s: (x) => x.last_seen_at, v: (x) => when(utc(x.last_seen_at)) },
+        { h: "", c: "ac", v: (x) => (x.current ? null : <Button sm busy={end.isPending && end.variables === x.id} onClick={() => end.mutate(x.id)}>Sign out</Button>) },
+      ]} />
+    </Panel>
+  );
+}
+
 export function Account() {
   const { t, user, refresh, logout } = useApp(); const [setup, setSetup] = useState<any>(null), again = () => refresh().catch(() => window.location.reload());
   const begin = useMutation({ mutationFn: () => api("/auth/mfa/setup", { method: "POST" }), onSuccess: setSetup, onError: failed });
@@ -300,6 +327,7 @@ export function Account() {
         </Panel>
       </div>
       <Panel title="Password" sub="Change it whenever you wish. Other devices are signed out."><ChangePasswordForm /></Panel>
+      <ActiveSessions />
       <div><Button icon={LogOut} onClick={logout}>Sign out</Button></div>
     </>
   );

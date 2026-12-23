@@ -266,8 +266,8 @@ def cost_summary(days: int = Query(30, ge=1, le=366), _: User = Depends(require(
 
 
 # ---------------------------------------------------------------- settings / audit
-EDITABLE_SETTINGS = {"ai_limits", "routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
-                     "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent", "default_theme", "delegated_roles"}
+EDITABLE_SETTINGS = {"campaign_approval", "ai_limits", "routing", "opening_hours", "out_of_hours_message", "confidence_threshold", "default_language", "emergency_message", "emergency_patterns",
+                     "complaint_sla_hours", "hospital_contact", "webchat_enabled", "monthly_budget_usd", "budget_alert_percent", "default_theme", "delegated_roles", "session_policy"}
 
 
 class BudgetIn(BaseModel):
@@ -291,6 +291,8 @@ def settings(_: User = Depends(require("settings.manage")), db: Session = Depend
     return {"values": {k: get_setting(db, k) for k in sorted(EDITABLE_SETTINGS)},
             "environment": {"app_mode": s.app_mode, "hospital_name": s.hospital_name, "timezone": s.timezone, "currency": s.currency,
                             "whatsapp_live_enabled": s.whatsapp_live_enabled,
+                            "access_token_minutes": s.jwt_ttl_minutes, "session_absolute_hours": s.session_absolute_hours,
+                            "session_idle_minutes": s.session_idle_minutes,
                             "whatsapp_configured": bool(s.whatsapp_app_secret and s.whatsapp_access_token and s.whatsapp_phone_number_id)}}
 
 
@@ -316,6 +318,21 @@ def update_setting(key: str, body: SettingIn, user: User = Depends(require("sett
         problem = delegation_problem(db, v)
         if problem:
             raise HTTPException(422, problem)
+    elif key == "campaign_approval":
+        if "*" not in (user.role.permissions or []):
+            raise HTTPException(403, "Only a Super Administrator can change who approves bulk messages")
+        from app.services import approvals as _ap
+        problem = _ap.validate_policy(v)
+        if problem:
+            raise HTTPException(422, problem)
+        v = {**_ap.DEFAULT_POLICY, **v}
+    elif key == "session_policy":
+        def whole(x, low, high):
+            return isinstance(x, int) and not isinstance(x, bool) and low <= x <= high
+
+        if not isinstance(v, dict) or set(v) != {"absolute_hours", "idle_minutes"} or not whole(v["absolute_hours"], 1, 24) \
+                or not whole(v["idle_minutes"], 5, 480) or v["idle_minutes"] > v["absolute_hours"] * 60:
+            raise HTTPException(422, "session_policy needs absolute_hours (1 to 24) and idle_minutes (5 to 480, not longer than the absolute time)")
     elif key == "default_theme":
         if v not in ("", *THEME_IDS):
             raise HTTPException(422, "Unknown theme")

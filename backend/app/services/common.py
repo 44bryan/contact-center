@@ -31,6 +31,9 @@ SETTING_DEFAULTS: dict = {
     "webchat_enabled": True,
     "routing": {"auto_assign": False, "max_open_per_agent": 8, "reassign_minutes": 0},
     "workforce": {"enforce": False, "min_coverage": 1},
+    "campaign_approval": {"require_review": True, "distinct_reviewer_and_approver": False,
+                          "reviewer_roles": ["Super Administrator", "Contact Centre Manager", "Administrative Director", "Deputy Administrative Director"],
+                          "approver_roles": ["Super Administrator", "Administrative Director", "Deputy Administrative Director"]},
     # days: 0 = Monday. Times are hospital local time. The hospital must confirm these before switching them on.
     "opening_hours": {"enabled": False, "days": [0, 1, 2, 3, 4], "start": "07:30", "end": "17:00"},
     "out_of_hours_message": {
@@ -42,6 +45,9 @@ SETTING_DEFAULTS: dict = {
     # 0 = no limit. external_assist: may staff send conversation text to an outside model to draft with.
     "ai_limits": {"daily_requests": 0, "daily_tokens": 0, "stop_at_budget": False, "max_replies_per_conversation": 0,
                   "external_assist": False},
+    # How long a sign-in lasts: absolute_hours whatever the activity, idle_minutes without any request. Takes effect for new sign-ins
+    # (idle applies at once). The defaults come from SESSION_ABSOLUTE_HOURS / SESSION_IDLE_MINUTES.
+    "session_policy": {"absolute_hours": None, "idle_minutes": None},
     "monthly_budget_usd": 0,            # 0 = no budget set
     "budget_alert_percent": 80,
 }

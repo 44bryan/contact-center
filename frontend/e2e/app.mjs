@@ -22,3 +22,11 @@ export async function open(b, { role = 'admin', w = 1440, h = 900, lang = 'en', 
 }
 export const settle = async p => { await p.waitForFunction(() => document.querySelector('main') && !document.querySelector('.sk'), null, { timeout: 12000 }).catch(() => p.errs.push('STILL LOADING')); await p.waitForTimeout(250); };
 export const go = async (p, r) => { await p.evaluate(r => { history.pushState(null, '', r); dispatchEvent(new PopStateEvent('popstate', { state: null })); }, r); await p.waitForTimeout(80); await settle(p); };
+
+/** A second person (an Administrative Director) reviews and approves what the signed-in admin submitted. The two-person rule applies to every bulk message. */
+export async function approveAsDirector(base, name) {
+  const get = async (u, tok, body) => { const r = await fetch(URL_ + '/api/v1' + u, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); if (!r.ok) throw Error(`${u}: ${r.status} ${await r.text()}`); return r.json(); };
+  const item = (await get(base + '?limit=100', TOK.admin)).items.find((x) => x.name === name); if (!item) throw Error('not found: ' + name);
+  for (const step of ['review', 'approve']) await get(`${base}/${item.id}/${step}`, TOK.director, { comment: '' });
+  return item.id;
+}

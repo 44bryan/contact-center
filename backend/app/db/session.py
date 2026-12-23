@@ -19,6 +19,8 @@ _url = normalise_url(get_settings().database_url)
 _kwargs: dict = {"pool_pre_ping": True}
 if _url.startswith("sqlite"):
     _kwargs["connect_args"] = {"check_same_thread": False}
+    # The API runs endpoints on 40 worker threads; the SQLAlchemy default of 5 + 10 connections made the 41st wait up to 30 s and then fail (load test, 200 conversations).
+    _kwargs.update(pool_size=int(os.getenv("DB_POOL_SIZE", "20")), max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "25")))
 else:  # PostgreSQL: a bounded pool, so API processes plus the worker never use more connections than the server allows
     _kwargs.update(pool_size=int(os.getenv("DB_POOL_SIZE", "10")), max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "10")),
                    pool_timeout=int(os.getenv("DB_POOL_TIMEOUT", "30")), pool_recycle=int(os.getenv("DB_POOL_RECYCLE", "1800")))

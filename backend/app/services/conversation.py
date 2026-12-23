@@ -370,9 +370,10 @@ def release_to_ai(db: Session, conv: Conversation, user: User) -> None:
 def agent_reply(db: Session, conv: Conversation, user: User, body: str) -> Message:
     if conv.control != "human" or conv.assigned_user_id != user.id:
         raise HTTPException(409, "Take over the conversation before replying (the AI assistant is currently in control)")
-    s = get_settings()
-    if conv.channel == "whatsapp" and s.whatsapp_live_enabled and not within_service_window(conv.last_inbound_at, utcnow()):
-        raise HTTPException(409, "Outside WhatsApp's 24-hour customer service window: an approved template message is required")
+    from app.services import whatsapp_templates as wat  # the window rule and its error code live with the templates
+    refusal = wat.free_text_refusal(conv)
+    if refusal:  # `code` lets the Inbox switch to the template flow; the window applies to real contacts even when not live
+        raise HTTPException(409, detail=refusal)
     m = _add_out(db, conv, body, "agent", user)
     conv.status, conv.unread = "in_progress", 0
     return m
@@ -414,6 +415,10 @@ def send_notification(db: Session, contact: Contact, body: str, kind: str, templ
         db.add(conv)
         db.flush()
     s = get_settings()
+    if template:
+        from app.services import whatsapp_templates as wat
+        if wat.blocked_reason(db, template, "fr" if contact.preferred_language == "fr" else "en"):
+            return "template_unavailable"  # paused, disabled, missing at Meta or not approved: never sent
     if not contact.is_synthetic and s.whatsapp_live_enabled and not within_service_window(conv.last_inbound_at, utcnow()):
         if not template:
             return "needs_template"

@@ -23,13 +23,13 @@ MIN_WORDS = 3
 
 NEG = {  # cue -> weight
     "en": {"angry": 2, "terrible": 2, "awful": 2, "unacceptable": 2, "disappointed": 1.5, "disappointing": 1.5, "complaint": 2, "complain": 2, "waiting": 0.5, "waited": 1, "rude": 2,
-           "worst": 2, "never": 0.5, "unhappy": 1.5, "frustrated": 1.5, "frustrating": 1.5, "refund": 1, "wrong": 1, "mistake": 1, "late": 1, "ignored": 2, "cancelled": 0.5, "again": 0.3, "problem": 1, "bad": 1.5, "slow": 1, "still no": 1.5},
+           "worst": 2, "never": 0.5, "unhappy": 1.5, "frustrated": 1.5, "frustrating": 1.5, "refund": 1, "wrong": 1, "mistake": 1, "late": 1, "ignored": 2, "cancelled": 0.5, "again": 0.3, "problem": 1, "bad": 1.5, "slow": 1, "still no": 1.5, "mess": 1.5, "overcharged": 2, "horrible": 2, "disorganised": 1.5, "disorganized": 1.5, "confusing": 1.2, "poor": 1.5, "nobody": 1, "no one": 1, "disrespect": 2, "lack of respect": 2, "never coming back": 2, "never got": 1.5, "unhelpful": 1.5, "disgusting": 2},
     "fr": {"colère": 2, "fâché": 2, "furieux": 2, "terrible": 2, "inacceptable": 2, "déçu": 1.5, "décevant": 1.5, "plainte": 2, "réclamation": 2, "attendu": 1, "attente": 0.5, "impoli": 2,
-           "pire": 2, "mécontent": 1.5, "énervé": 1.5, "remboursement": 1, "erreur": 1, "retard": 1, "ignoré": 2, "problème": 1, "mauvais": 1.5, "lent": 1, "toujours pas": 1.5, "honte": 2, "scandaleux": 2},
+           "pire": 2, "mécontent": 1.5, "énervé": 1.5, "remboursement": 1, "erreur": 1, "retard": 1, "ignoré": 2, "problème": 1, "mauvais": 1.5, "lent": 1, "toujours pas": 1.5, "honte": 2, "scandaleux": 2, "désordre": 1.5, "surfactur": 2, "horrible": 2, "désorganisé": 1.5, "confus": 1.2, "médiocre": 1.5, "personne": 1, "manque de respect": 2, "ne reviendrai pas": 2, "peu serviable": 1.5, "décu": 1.5, "colere": 2, "decu": 1.5, "mecontent": 1.5},
 }
 POS = {
-    "en": {"thank": 1.5, "thanks": 1.5, "great": 1.5, "excellent": 2, "perfect": 2, "helpful": 1.5, "happy": 1.5, "grateful": 2, "appreciate": 1.5, "wonderful": 2, "good": 1, "pleased": 1.5, "kind": 1.5, "satisfied": 1.5, "resolved": 1},
-    "fr": {"merci": 1.5, "super": 1.5, "excellent": 2, "parfait": 2, "utile": 1.5, "content": 1.5, "reconnaissant": 2, "apprécie": 1.5, "formidable": 2, "bien": 1, "satisfait": 1.5, "gentil": 1.5, "résolu": 1},
+    "en": {"thank": 0.6, "thanks": 0.6, "kindly": 0.3, "great": 1.5, "excellent": 2, "perfect": 2, "helpful": 1.5, "happy": 1.5, "grateful": 2, "appreciate": 1.5, "wonderful": 2, "good": 1, "pleased": 1.5, "kind": 1.5, "satisfied": 1.5, "resolved": 1, "loved": 2, "love": 1.5, "friendly": 1.5, "efficient": 1.5, "clean": 1, "organised": 1, "organized": 1, "smooth": 1.5, "smoothly": 1.5, "quick": 1, "caring": 1.5, "well looked after": 1.5, "nothing to complain": 1},
+    "fr": {"merci": 0.6, "super": 1.5, "excellent": 2, "parfait": 2, "utile": 1.5, "content": 1.5, "reconnaissant": 2, "apprécie": 1.5, "formidable": 2, "bien": 1, "satisfait": 1.5, "gentil": 1.5, "résolu": 1, "aimable": 1.5, "propre": 1, "organisé": 1, "rapide": 1, "efficace": 1.5, "aimé": 2, "formidables": 2, "bonnes": 1, "bons soins": 1.5, "reconnaissant": 2, "rien à redire": 2, "aucun problème": 1.5, "pris en charge": 1.5},
 }
 NEGATORS = {"not", "no", "never", "n't", "pas", "jamais", "aucun", "ne"}
 COMPLAINT = re.compile(r"\b(complain\w*|complaint|unacceptable|plainte|réclamation|inacceptable|scandaleux|honte|refund|remboursement|rude|impoli)\b", re.I)
@@ -61,10 +61,13 @@ def _score(toks: list[str]) -> tuple[float, float]:
     for cue, w in neg.items():
         if " " in cue and cue in low:
             n += w
+    for cue, w in pos.items():
+        if " " in cue and cue in low:
+            p += w
     for i, tok in enumerate(toks):
         flipped = any(t in NEGATORS or t.endswith("n't") or t.endswith("n’t") for t in toks[max(0, i - 2):i])
         for table, side in ((neg, "n"), (pos, "p")):
-            hit = next((w for cue, w in table.items() if " " not in cue and tok.startswith(cue)), None)
+            hit = next((w for cue, w in table.items() if " " not in cue and (tok == cue or (len(cue) >= 6 and tok.startswith(cue)))), None)
             if hit is None:
                 continue
             if flipped:
@@ -88,7 +91,7 @@ def analyse_rules(text: str) -> Signal | None:
     topics = sorted(t for t, pat in TOPICS.items() if re.search(pat, text or "", re.I))
     total = neg + pos
     if total < 0.7:
-        return Signal("neutral" if len(toks) >= 6 else "uncertain", 0.4 if len(toks) >= 6 else 0.25, 0.0, topics)
+        return Signal("neutral" if len(toks) >= 4 else "uncertain", 0.4 if len(toks) >= 4 else 0.25, 0.0, topics)
     share = max(neg, pos) / total
     if min(neg, pos) >= 1.5 and share < 0.75:
         return Signal("mixed", round(min(0.85, 0.45 + total / 12), 2), round(min(1, total / 10), 2), topics)

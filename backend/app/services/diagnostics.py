@@ -125,6 +125,7 @@ def test_whatsapp(db: Session) -> list[dict]:
         out.append(_step("Meta accepts the token for this number", ok, "answered" if ok else f"Meta answered {r.status_code}: {r.json().get('error', {}).get('message', '')[:160]}"))
     except Exception as exc:  # noqa: BLE001
         out.append(_step("Reach the Meta Graph API", False, _explain(exc)))
+    out.append(_step("WHATSAPP_WABA_ID is set (needed only for message templates)", bool(s.whatsapp_waba_id), "set" if s.whatsapp_waba_id else "missing: templates cannot be sent to Meta or synced"))
     out.append(_step("Sending to patients", s.whatsapp_live_enabled, "Live sending is switched on" if s.whatsapp_live_enabled else "Live sending is OFF (WHATSAPP_LIVE_ENABLED). Messages are simulated."))
     return out
 

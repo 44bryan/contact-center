@@ -68,6 +68,7 @@ class User(Base):
     mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)  # encrypted, see core/crypto.py
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # after a reset
+    auth_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # raised to end every session of this user
     theme: Mapped[str] = mapped_column(String(20), default="", server_default="")  # "" = hospital default
     color_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")  # light|dark|system
     created_at: Mapped[datetime] = created()
@@ -494,6 +495,13 @@ class Campaign(Base):
     estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    submitted_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    scheduled_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    last_edited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # last person to change the material content
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_hash: Mapped[str] = mapped_column(String(64), default="")  # fingerprint of the content that was approved
+    rejection_comment: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -545,6 +553,13 @@ class Newsletter(Base):
     unsubscribed_count: Mapped[int] = mapped_column(Integer, default=0)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    submitted_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    scheduled_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    last_edited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # last person to change the material content
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_hash: Mapped[str] = mapped_column(String(64), default="")  # fingerprint of the content that was approved
+    rejection_comment: Mapped[str] = mapped_column(Text, default="")
     blocks: Mapped[list] = mapped_column(JSON, default=list)   # the studio's design: header, text, image, button ...
     design: Mapped[dict] = mapped_column(JSON, default=dict)   # brand colours, hospital name, address
     created_at: Mapped[datetime] = created()
@@ -577,6 +592,25 @@ class WhatsAppTemplate(Base):
     external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = created()
+    # Template management (migration 0023). `status` is kept as the older mirror that broadcasts read (APPROVED or not);
+    # `origin_status` is the truth: LOCAL_DRAFT | SUBMITTED | APPROVED | REJECTED | PAUSED | DISABLED.
+    origin_status: Mapped[str] = mapped_column(String(20), default="LOCAL_DRAFT", server_default="LOCAL_DRAFT", index=True)
+    meta_status: Mapped[str | None] = mapped_column(String(40), nullable=True)  # the word Meta last used, unmapped
+    rejected_reason: Mapped[str] = mapped_column(Text, default="", server_default="")
+    buttons: Mapped[list] = mapped_column(JSON, default=list)
+    variable_spec: Mapped[list] = mapped_column(JSON, default=list)  # [{index, name, example}]
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    wording_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    wording_approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    wording_approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    seed_key: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    submitted_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    missing_at_meta: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    availability_flag: Mapped[str] = mapped_column(String(20), default="", server_default="")  # paused | disabled | missing
+    supersedes_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=True)
     meta_template_id = synonym("external_id")
     synced_at = synonym("last_synced_at")
 
@@ -600,6 +634,20 @@ class WhatsAppTemplate(Base):
         return sorted(set(re.findall(r"\{\{(\w+)\}\}", self.body_text)))
 
 
+class WhatsAppTemplateVersion(Base):
+    """One row per saved edit of a template. A snapshot, never changed afterwards."""
+    __tablename__ = "whatsapp_template_versions"
+    __table_args__ = (UniqueConstraint("template_id", "version", name="uq_wa_template_version"),)
+    id: Mapped[str] = pk()
+    template_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_templates.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+    state: Mapped[str] = mapped_column(String(20), default="LOCAL_DRAFT")  # origin_status when the snapshot was taken
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 class WhatsAppBroadcast(Base):
     __tablename__ = "whatsapp_broadcasts"
     id: Mapped[str] = pk()
@@ -618,6 +666,13 @@ class WhatsAppBroadcast(Base):
     estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    submitted_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    scheduled_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    last_edited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # last person to change the material content
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_hash: Mapped[str] = mapped_column(String(64), default="")  # fingerprint of the content that was approved
+    rejection_comment: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
     recipient_count = synonym("total_recipients")
@@ -806,6 +861,7 @@ class WorkflowDefinition(Base):
     total_runs: Mapped[int] = mapped_column(Integer, default=0)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    last_edited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -1188,3 +1244,59 @@ class CostEntry(Base):
     note: Mapped[str] = mapped_column(String(300), default="")
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = created()
+
+
+class ApprovalEvent(Base):
+    """Every step of a bulk message's approval: who did what, to which version of the content, with what comment. Never edited or deleted."""
+    __tablename__ = "approval_events"
+    id: Mapped[str] = pk()
+    entity_type: Mapped[str] = mapped_column(String(20), index=True)  # campaign|newsletter|broadcast|workflow
+    entity_id: Mapped[str] = mapped_column(String(32), index=True)
+    action: Mapped[str] = mapped_column(String(30))  # submit|review|approve|reject|schedule|invalidate|cancel|publish
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    from_status: Mapped[str] = mapped_column(String(30), default="")
+    to_status: Mapped[str] = mapped_column(String(30), default="")
+    created_at: Mapped[datetime] = created()
+
+
+class AuthSession(Base):
+    """One sign-in on one device. The access token carries `sid` and every request checks this row, so a session can be ended
+    at once and the answer is the same in every API process and in the worker (the database is the shared truth)."""
+    __tablename__ = "sessions"
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)  # random; this is the `sid` claim
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)  # idle timeout counts from here
+    expires_at: Mapped[datetime] = mapped_column(DateTime)  # absolute end, whatever the activity
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    user_agent: Mapped[str] = mapped_column(String(200), default="")
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    revoked_by: Mapped[str | None] = mapped_column(String(32), nullable=True)  # user id, or null when the system did it
+    revoke_reason: Mapped[str] = mapped_column(String(60), default="")
+    mfa_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    auth_version: Mapped[int] = mapped_column(Integer, default=0)  # snapshot of users.auth_version at sign-in
+    refresh_hash: Mapped[str] = mapped_column(String(64), default="")  # sha256 of the current refresh token
+    prev_refresh_hash: Mapped[str] = mapped_column(String(64), default="")  # the one before; presenting it again means theft
+    refresh_rotated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class LoginAttempt(Base):
+    """A failed sign-in, kept in the database so limits survive restarts and are shared by every process.
+    kind is `ip` or `account`; key is a hash, so no email address is stored here."""
+    __tablename__ = "login_attempts"
+    id: Mapped[str] = pk()
+    kind: Mapped[str] = mapped_column(String(8))
+    key: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (Index("ix_login_attempts_kind_key_created", "kind", "key", "created_at"),)
+
+
+class WsTicket(Base):
+    """A 30-second, single-use pass to open the live-feed socket. Only its hash is stored."""
+    __tablename__ = "ws_tickets"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 of the ticket
+    session_id: Mapped[str] = mapped_column(String(48), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
