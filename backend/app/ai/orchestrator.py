@@ -98,6 +98,7 @@ class TurnContext:
     preferred_language: str | None = None
     identity_verified: bool = False
     first_turn: bool = False
+    names: tuple[str, ...] = ()  # masked before text goes to a model
 
 
 @dataclass
@@ -162,6 +163,12 @@ class Orchestrator:
             state.pop("flow", None)
             text = (self.cfg.emergency_message or {}).get(lang) or msg("emergency", lang)
             return self._escalate(r, "medical_emergency", "urgent", text)
+        # The pilot has no approved autonomous patient-facing scope.
+        from app.core import pilot
+        if pilot.enabled():
+            state.pop("flow", None)
+            r.intent, r.agent = "human", "escalation"
+            return self._escalate(r, "pilot_human_review", "normal", msg("handoff", lang))
         if screen.injection:
             r.intent = "blocked"
             r.flags.append("prompt_injection")
@@ -330,7 +337,7 @@ class Orchestrator:
         profile = self._profile(r.agent)
         system = (profile.system_instructions + "\n" + POLICY.format(
             hospital=self.cfg.hospital_name, language=LANG_NAMES.get(lang, "English"))).strip()
-        user = f"<sources>\n{sources_text}\n</sources>\n<patient_message>\n{guardrails.redact(ctx.text)}\n</patient_message>"
+        user = f"<sources>\n{sources_text}\n</sources>\n<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
         try:
             res = self.provider.chat(system, self._history(ctx) + [ChatMessage("user", user)],
                                      model=profile.model or None, temperature=profile.temperature, max_tokens=profile.max_tokens)
@@ -352,7 +359,7 @@ class Orchestrator:
         for m in ctx.history[-self.cfg.history_turns:]:
             if not out and m.role != "user":
                 continue
-            text = guardrails.redact(m.content)[:600]
+            text = guardrails.mask_names(guardrails.redact(m.content), ctx.names)[:600]
             if out and out[-1].role == m.role:
                 out[-1] = ChatMessage(m.role, out[-1].content + "\n" + text)
             else:

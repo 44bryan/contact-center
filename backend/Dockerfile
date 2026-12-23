@@ -1,8 +1,9 @@
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock ./
+# Constrain core versions while retaining the PostgreSQL binary and WebSocket extras.
+RUN pip install --no-cache-dir -c requirements.lock -r requirements.txt
 COPY . .
 RUN useradd --create-home appuser && mkdir -p /app/data && chown -R appuser /app
 USER appuser

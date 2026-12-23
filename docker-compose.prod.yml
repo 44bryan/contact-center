@@ -1,0 +1,120 @@
+# Single-server deployment. NOT YET RUN: rehearse on a test server first (docs/DEPLOYMENT.md).
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+name: micei-prod
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: micei
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: micei
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [internal]          # no published port and no route to the outside
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U micei -d micei"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    logging: *logging
+    env_file: [.env.production]
+    environment:
+      APP_MODE: ${APP_MODE:-production}
+      SEED_DEMO_DATA: "false"
+      DATABASE_URL: postgresql+psycopg://micei:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/micei
+      UPLOAD_DIR: /app/data/uploads
+      BACKUP_DIR: /app/data/backups
+      # Only the proxy can reach this container, so its forwarded client address is trusted.
+      FORWARDED_ALLOW_IPS: "*"
+      RUN_SCHEDULER: "false"          # the worker below runs reminders, bulk sending and the other timed jobs
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: ["appdata:/app/data"]
+    networks: [internal, outbound]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Timed jobs: reminders, bulk sending, retries, sentiment batches. Same image, no migration step (the backend does that first).
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    logging: *logging
+    command: ["python", "-m", "app.worker"]
+    env_file: [.env.production]
+    environment:
+      APP_MODE: ${APP_MODE:-production}
+      DATABASE_URL: postgresql+psycopg://micei:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/micei
+      UPLOAD_DIR: /app/data/uploads
+    depends_on:
+      backend: {condition: service_healthy}
+    volumes: ["appdata:/app/data"]
+    networks: [internal, outbound]
+    # The worker writes a heartbeat to the database; the System health page and the setup centre show when it stops.
+
+  # Optional language model on this server (CPU or GPU):  docker compose --profile ai up -d
+  # Register http://ai:11434/v1 as a provider in Settings. Pull a model once:  docker compose exec ai ollama pull <model>
+  ai:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    restart: unless-stopped
+    logging: *logging
+    volumes: ["aimodels:/root/.ollama"]
+    networks: [internal]
+    # For an NVIDIA GPU add:  deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+
+  # Daily database backup into the dbbackups volume (written as .partial and renamed only when pg_dump succeeds). It never deletes: the operator prunes old dumps and copies the volume off the server.  docker compose --profile backup up -d
+  backup:
+    image: pgvector/pgvector:pg16
+    profiles: ["backup"]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    entrypoint: ["sh", "-c", "while true; do f=/backups/db-$$(date -u +%Y%m%dT%H%M%SZ).dump; if pg_dump -h db -U micei -d micei -Fc > $$f.partial; then mv $$f.partial $$f; else echo backup failed; fi; sleep 86400; done"]
+    volumes: ["dbbackups:/backups"]
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+
+  web:
+    build: {context: ., dockerfile: deploy/web.Dockerfile}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SERVER_NAME: ${SERVER_NAME:?set SERVER_NAME}
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["80:80", "443:443"]
+    volumes: ["./deploy/certs:/etc/nginx/certs:ro"]
+    networks: [internal, outbound]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# One API instance and one worker. Sessions, login limits and socket tickets are in the database, so a second API instance becomes possible;
+# the live-update feed and the general request limit are still held per process. Redis would be added only if the hospital needs several instances.
+networks:
+  internal: {internal: true}
+  outbound: {}
+
+volumes:
+  pgdata:
+  appdata:
+  aimodels:
+  dbbackups:

@@ -1,0 +1,41 @@
+"""Staff email: templates, signature, who can be written to, and who can read what was written."""
+from tests.test_api import API, admin, client, make_user  # noqa: F401  (also sets the test environment)
+
+
+def test_compose_sign_and_read_back(client, admin):  # noqa: F811
+    from app.db.models import Contact
+    from app.db.session import SessionLocal
+
+    one = make_user(client, admin, "Contact Centre Agent", "one@mail.test")
+    two = make_user(client, admin, "Contact Centre Agent", "two@mail.test")
+    boss = make_user(client, admin, "Contact Centre Supervisor", "boss@mail.test")
+    executive = make_user(client, admin, "Read-only Executive", "exec@mail.test")
+    with SessionLocal() as db:
+        ok = Contact(phone="+237633000001", display_name="Mail Patient", email="p@mail.test")
+        refused = Contact(phone="+237633000002", display_name="Mail Refused", email="r@mail.test", email_consent="opted_out")
+        db.add_all([ok, refused])
+        db.commit()
+        ok_id, refused_id = ok.id, refused.id
+
+    template = {"name": "Visit", "subject": "Your visit", "body": "Dear {name},"}
+    assert client.post(f"{API}/email/templates", headers=one, json=template).status_code == 403
+    assert client.post(f"{API}/email/templates", headers=admin, json=template).status_code == 201
+    assert client.post(f"{API}/email/templates", headers=admin, json=template).status_code == 409
+    assert client.post(f"{API}/email/templates", headers=admin, json={**template, "name": "X2", "subject": "a\r\nBcc: x@y.z"}).status_code == 422
+    assert [t["name"] for t in client.get(f"{API}/email/templates", headers=one).json()["items"]] == ["Visit"]
+
+    found = client.get(f"{API}/email/recipients", headers=one, params={"q": "Mail"}).json()["items"]
+    assert [x["id"] for x in found] == [ok_id]
+    assert client.get(f"{API}/email/recipients", headers=executive).status_code == 403
+
+    client.put(f"{API}/email/signature", headers=one, json={"body": "Reception"})
+    msg = {"contact_id": ok_id, "subject": "Your visit", "body": "See you Friday.", "idempotency_key": "compose-0001"}
+    r = client.post(f"{API}/email/messages", headers=one, json=msg)
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "simulated" and r.json()["body"].endswith("-- \nReception")
+    assert client.post(f"{API}/email/messages", headers=one, json=msg).json()["id"] == r.json()["id"]
+    assert client.post(f"{API}/email/messages", headers=two, json=msg).status_code == 409
+    assert client.post(f"{API}/email/messages", headers=one, json={**msg, "contact_id": refused_id, "idempotency_key": "compose-0002"}).status_code == 409
+
+    count = lambda h: client.get(f"{API}/email/messages", headers=h).json()["total"]  # noqa: E731
+    assert (count(one), count(two), count(boss)) == (1, 0, 1)

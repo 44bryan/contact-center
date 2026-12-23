@@ -1,4 +1,142 @@
-# Implementation status · 16 December 2026
+# Implementation status · 21 December 2026
+
+## Master directive pass, 21 December 2026 (branch `feature/master-directive`)
+
+Ten themes (and High Contrast) with saved personal choice and a hospital default; wall display; morning briefing;
+delivery receipts reach broadcast figures. Run `alembic upgrade head` (now 0010). Details, the full matrix of what is
+still missing and the test results: [docs/MASTER_DIRECTIVE_MATRIX.md](docs/MASTER_DIRECTIVE_MATRIX.md).
+Backend 212 passed; every browser suite passed. Still not production ready (see docs/READINESS_REPORT.md).
+
+## Stabilisation, 21 December 2026
+
+Current state, test results and open items: [docs/READINESS_REPORT.md](docs/READINESS_REPORT.md). Backend 208 passed;
+31 of 31 browser flows. Not production ready. Sections further down are the history of each phase; the module tracker
+under "v0.2.0" is out of date.
+
+Master prompt work is on branch `feature/agent-workspace`. Local demonstration only: synthetic data, mock AI, simulated channels.
+
+## Latest: communication, routing, AI management, deployment files
+
+| Item | Status |
+|---|---|
+| Shared mailboxes by department, inbox and folders, threading, assignment, category, tags, search | **Tested** |
+| Drafts with autosave, scheduled sending, CC/BCC (staff and patients only), light formatting sent as safe HTML | **Tested**, sending **Simulated** |
+| Attachments (PDF, PNG, JPG, DOCX, TXT; 5 MB; type checked). Not scanned for viruses | **Tested** |
+| Retry, bounce reading, figures (volume, unanswered, reply time). No open or click tracking | **Tested** |
+| Incoming mail over IMAP | **Tested with a stand-in only**; never run against a mail server |
+| Microsoft Graph connector; AI email drafting; approval of outgoing email | Not Started |
+| Routing by department, language, skill, priority and workload; reassignment; supervisor notice | **Tested**; off by default |
+| Opening hours and out-of-hours notice | **Tested**; off by default, hours and wording need hospital approval |
+| SLA alerts to supervisors | Implemented earlier, **Tested** |
+| AI limits (requests, tokens, budget stop, replies per conversation) with daily alert | **Tested** |
+| Summaries and reply drafts for staff, never sent automatically | **Tested** with the mock (rules and documents). Outside-model path tested with a stand-in, off unless authorised |
+| Staff ratings of AI replies and governance report | **Tested** |
+| Offline evaluation set of questions with expected answers | Not Started |
+| Production compose, HTTPS proxy, backup and monitoring scripts, DEPLOYMENT.md, INTEGRATIONS.md | **Written, not run** (no Docker here) |
+| Redis | Not used by the application; one instance only |
+
+Database: migrations up to `0009_ai_feedback` (run `alembic upgrade head`), rehearsed on a copy of the development
+database with no rows lost. A production-mode start from an empty SQLite database succeeded.
+
+Checks: backend 201 passed; type check and build passed; all 31 browser flows passed (`backups` on a rerun, after the
+test script had omitted its key); 228 page views without layout or accessibility errors; role, live, email, routing and
+AI browser checks passed. PostgreSQL, Docker, Nginx and every external provider remain untested.
+
+## Phase 4: appointments and patient engagement (partly done)
+
+| Item | Status |
+|---|---|
+| Record attended / did not attend, with 30-day no-show rate | **Tested** |
+| Waiting list with next free place; booking staff alerted when a place is freed by a cancellation | **Tested** (no automatic patient message) |
+| Reminders and surveys | Implemented earlier, **Simulated** |
+| Follow-up and referral messages, specialist calendars | Not Started |
+| Records connector layer (named operations, read retries, no write retries, circuit breaker) | **Tested** |
+| Mock records connector `EHR_CONNECTOR=mock_ehr`, refused in production; outage hands the patient to staff | **Tested**, **Simulated** |
+| Real EHR connector | **Blocked** (supplier documents and access) |
+
+Database: migration `0005_waiting_list` (run `alembic upgrade head`). Checks: backend 192 passed; 31 of 31 browser flows;
+`e2e/waiting.mjs`, `e2e/attendance.mjs` and role checks passed.
+
+## Phase 3: conversation management (partly done)
+
+| Item | Status |
+|---|---|
+| Automatic assignment (available, least busy, department, per-agent limit); queue picked up by the worker | **Tested**; off by default |
+| Routing settings screen; supervisor team workload panel | **Tested** |
+| Fixed: a patient writing "agent" (as the greeting instructs) was not passed to staff | **Tested** (English and French) |
+| Assignment, priority, summaries, suggested replies, internal notes, SLA targets, quality reviews | Implemented earlier |
+| Skill-based routing, reassignment, out-of-hours rules | **Tested** (see above) |
+| Patient follow-up tasks | Not Started |
+
+Checks: backend 191 passed; 31 of 31 browser flows; 228 page views without errors; role checks and
+`e2e/routing.mjs` passed.
+
+## Phase 2: communication and marketing (partly done)
+
+| Item | Status |
+|---|---|
+| Campaign, newsletter and broadcast sending by the background worker | **Tested**, **Simulated** |
+| Only opted-in people; consent checked again when sending; audience by language | **Tested** |
+| Email address and consent on the patient record; unsubscribe link with confirmation page | **Tested** |
+| Retry with back-off, cancel while sending, one message per person | **Tested** (retry button not exercised in a browser) |
+| Delivery numbers per item (simulated, sent, failed, skipped) | **Tested** |
+| Real email, SMS or WhatsApp delivery | **Blocked** (credentials); off unless `OUTBOUND_BULK_ENABLED=true` |
+| Open and click tracking, delivery receipts | Not Started |
+| Email composer to one patient, templates (EN/FR), personal signatures, sent list | **Tested**, **Simulated** |
+| Shared mailbox, threading, attachments | See above; a real mailbox is still needed |
+| Segmentation beyond language and tag; second-person approval rule | Not Started (approval rule needs a hospital decision) |
+| Communication analytics page | Email figures only |
+
+Database: migration `0004_outbound` (two columns on `contacts`, new `deliveries` table). **Run `alembic upgrade head`
+before restarting an existing installation**; start-up alone does not add columns.
+Access change: marketing items need `campaigns.view`/`campaigns.manage` or `settings.manage` (was also `dashboard.view`);
+recipient names need `contacts.view` or `settings.manage`.
+
+Checks: backend 178 passed; build passed; 228 page views without errors; 30 of 31 flows, the remaining `campaigns` flow
+passed after adding the now-required message; `e2e/outbound.mjs` and role checks passed.
+
+## Phase 1: security and stabilisation
+
+| Item | Status |
+|---|---|
+| Two-step secrets encrypted with their own key; migration `0003_mfa_secret`; rotation and reset commands | **Tested** (SQLite only) |
+| Password change or reset ends existing sessions | **Tested** |
+| Every endpoint except the public ones requires sign-in (automated test) | **Tested** |
+| Notification task flow creates its own test alert | **Tested** |
+| Server-side sign-out list, shared rate limiting | Not Started |
+| Migration on PostgreSQL | Blocked (not installed here) |
+
+Full browser run: 28 of 31; `users`, `calls` and `agents` failed with pages still loading and passed when rerun alone
+(intermittent, cause not established).
+
+## Earlier checkpoint: human agent workspace
+
+| Item | Status |
+|---|---|
+| Assign, transfer, return to queue; notification to the new owner | **Tested** |
+| Priority and department on a conversation | **Tested** |
+| Handover summary built from the record (no AI model) | **Tested** |
+| Suggested replies from published documents, edited by staff before sending (no AI model) | **Tested** |
+| AI-written summaries and replies | Not Started (needs a real AI provider) |
+| Attachments, archiving, reopening | Not Started |
+
+No database migration: the columns already existed. New endpoints: `GET /assignees`, `POST /conversations/{id}/route`, `GET /conversations/{id}/assist`.
+An agent can route only unowned conversations or their own; `sla.supervise` can route any.
+
+Checks: backend 171 passed; type check and build passed; `e2e/workspace.mjs`, `live.mjs` and role checks passed;
+30 of 31 flows (`notifications` had no alert to open).
+
+## Next, in order (none needs outside credentials)
+
+1. Patient follow-up tasks and appointment/referral messages.
+2. Evaluation set for AI answers.
+3. Segmentation for bulk messages.
+
+Cannot be verified on this machine: Docker, PostgreSQL, Redis (not installed).
+
+---
+
+## Earlier record (16 December 2026)
 
 Local demonstration only. The backend suite passed 133 tests with one Starlette TestClient dependency warning. TypeScript and the Vite production build passed. The Chrome checks covered 22 staff routes, synthetic agent messaging, booking and rescheduling. See [test evidence](UI_UX_TEST_REPORT.md), [frontend changes](FRONTEND_CHANGELOG.md) and [release blockers](KNOWN_ISSUES.md). No live integrations or production deployment were verified.
 

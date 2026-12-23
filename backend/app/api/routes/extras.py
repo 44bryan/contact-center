@@ -8,7 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai.messages import msg
-from app.api.deps import Page, client_ip, get_or_404, require
+from app.api.deps import Page, client_ip, current_user, get_or_404, require
 from app.channels.voice import dtmf_to_text, to_speech
 from app.core.automation import SlidingWindowLimiter
 from app.core.config import get_settings
@@ -26,7 +26,7 @@ router = APIRouter()
 # ---------------------------------------------------------------- notifications
 @router.get("/notifications")
 def list_notifications(unread_only: bool = False, page: Page = Depends(),
-                       user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
     stmt = select(Notification).where(Notification.user_id == user.id)
     if unread_only:
         stmt = stmt.where(Notification.is_read.is_(False))
@@ -41,7 +41,7 @@ def list_notifications(unread_only: bool = False, page: Page = Depends(),
 
 
 @router.post("/notifications/{notification_id}/read")
-def mark_notification_read(notification_id: str, user: User = Depends(require("conversations.view")),
+def mark_notification_read(notification_id: str, user: User = Depends(current_user),
                            db: Session = Depends(get_db)):
     n = db.get(Notification, notification_id)
     if not n or n.user_id != user.id:
@@ -52,7 +52,7 @@ def mark_notification_read(notification_id: str, user: User = Depends(require("c
 
 
 @router.post("/notifications/read-all")
-def mark_all_read(user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+def mark_all_read(user: User = Depends(current_user), db: Session = Depends(get_db)):
     for n in db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.is_read.is_(False))).all():
         n.is_read = True
     db.commit()
@@ -255,10 +255,10 @@ def saved_reply_out(r: SavedReply) -> dict:
 
 
 class SavedReplyIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=120)
     body_en: str = Field(default="", max_length=4000)
     body_fr: str = Field(default="", max_length=4000)
-    category: str = Field(default="General", max_length=80)
+    category: str = Field(default="General", max_length=60)
     scope: str = Field(default="personal", pattern="^(personal|department|organization)$")
     department_id: str | None = None
 
@@ -360,144 +360,6 @@ def use_saved_reply(reply_id: str, user: User = Depends(require("conversations.r
     r.usage_count += 1
     db.commit()
     return {"ok": True, "usage_count": r.usage_count}
-
-
-# ---------------------------------------------------------------- Workflow Builder
-def workflow_out(w: WorkflowDefinition) -> dict:
-    return {"id": w.id, "name": w.name, "description": w.description,
-            "trigger_type": w.trigger_type, "trigger_config": w.trigger_config,
-            "nodes": w.nodes, "edges": w.edges,
-            "status": w.status, "version": w.version,
-            "total_runs": w.total_runs, "last_run_at": w.last_run_at.isoformat() if w.last_run_at else None,
-            "created_by": w.created_by,
-            "created_at": w.created_at.isoformat(), "updated_at": w.updated_at.isoformat()}
-
-
-def workflow_run_out(r: WorkflowRun) -> dict:
-    return {"id": r.id, "workflow_id": r.workflow_id, "status": r.status,
-            "trigger_data": r.trigger_data, "execution_log": r.execution_log,
-            "error": r.error,
-            "started_at": r.started_at.isoformat(),
-            "completed_at": r.completed_at.isoformat() if r.completed_at else None}
-
-
-class WorkflowIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    description: str = Field(default="", max_length=1000)
-    trigger_type: str = Field(pattern="^(event|schedule|webhook|manual)$")
-    trigger_config: dict = Field(default_factory=dict)
-    nodes: list = Field(default_factory=list)
-    edges: list = Field(default_factory=list)
-
-
-@router.get("/workflows")
-def list_workflows(status: str | None = None,
-                   user: User = Depends(require("settings.manage")),
-                   db: Session = Depends(get_db)):
-    stmt = select(WorkflowDefinition).order_by(WorkflowDefinition.created_at.desc())
-    if status:
-        stmt = stmt.where(WorkflowDefinition.status == status)
-    rows = db.scalars(stmt).all()
-    return {"items": [workflow_out(w) for w in rows]}
-
-
-@router.post("/workflows")
-def create_workflow(body: WorkflowIn, user: User = Depends(require("settings.manage")),
-                    db: Session = Depends(get_db)):
-    w = WorkflowDefinition(**body.model_dump(), created_by=user.id)
-    db.add(w)
-    db.flush()
-    audit(db, user, "workflow.create", "workflow", w.id, {"name": w.name})
-    db.commit()
-    return workflow_out(w)
-
-
-@router.get("/workflows/{workflow_id}")
-def get_workflow(workflow_id: str, user: User = Depends(require("settings.manage")),
-                 db: Session = Depends(get_db)):
-    return workflow_out(get_or_404(db, WorkflowDefinition, workflow_id))
-
-
-@router.put("/workflows/{workflow_id}")
-def update_workflow(workflow_id: str, body: WorkflowIn,
-                    user: User = Depends(require("settings.manage")),
-                    db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, workflow_id)
-    for k, v in body.model_dump().items():
-        setattr(w, k, v)
-    w.version += 1
-    audit(db, user, "workflow.update", "workflow", w.id, {"version": w.version})
-    db.commit()
-    db.refresh(w)
-    return workflow_out(w)
-
-
-@router.post("/workflows/{workflow_id}/publish")
-def publish_workflow(workflow_id: str, user: User = Depends(require("settings.manage")),
-                     db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, workflow_id)
-    if w.status not in ("draft", "paused"):
-        raise HTTPException(400, f"Cannot publish a workflow in '{w.status}' state")
-    w.status = "published"
-    audit(db, user, "workflow.publish", "workflow", w.id, {})
-    db.commit()
-    return workflow_out(w)
-
-
-@router.post("/workflows/{workflow_id}/pause")
-def pause_workflow(workflow_id: str, user: User = Depends(require("settings.manage")),
-                   db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, workflow_id)
-    if w.status != "published":
-        raise HTTPException(400, "Only published workflows can be paused")
-    w.status = "paused"
-    audit(db, user, "workflow.pause", "workflow", w.id, {})
-    db.commit()
-    return workflow_out(w)
-
-
-@router.post("/workflows/{workflow_id}/archive")
-def archive_workflow(workflow_id: str, user: User = Depends(require("settings.manage")),
-                     db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, workflow_id)
-    w.status = "archived"
-    audit(db, user, "workflow.archive", "workflow", w.id, {})
-    db.commit()
-    return workflow_out(w)
-
-
-@router.get("/workflows/{workflow_id}/runs")
-def list_workflow_runs(workflow_id: str, page: Page = Depends(),
-                       user: User = Depends(require("settings.manage")),
-                       db: Session = Depends(get_db)):
-    get_or_404(db, WorkflowDefinition, workflow_id)
-    stmt = (select(WorkflowRun)
-            .where(WorkflowRun.workflow_id == workflow_id)
-            .order_by(WorkflowRun.started_at.desc()))
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.offset(page.offset).limit(page.limit)).all()
-    return {"total": total, "items": [workflow_run_out(r) for r in rows]}
-
-
-@router.post("/workflows/{workflow_id}/run")
-def trigger_workflow_run(workflow_id: str, user: User = Depends(require("settings.manage")),
-                         db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, workflow_id)
-    if w.status != "published":
-        raise HTTPException(400, "Only published workflows can be triggered")
-    run = WorkflowRun(workflow_id=w.id, trigger_data={"triggered_by": user.id, "type": "manual"})
-    db.add(run)
-    w.total_runs += 1
-    w.last_run_at = utcnow()
-    # Simulate instant completion for now
-    run.status = "completed"
-    run.completed_at = utcnow()
-    run.execution_log = [{"step": "start", "ts": utcnow().isoformat()},
-                         {"step": "complete", "ts": utcnow().isoformat(), "note": "Simulated execution"}]
-    db.flush()
-    audit(db, user, "workflow.run", "workflow_run", run.id, {"workflow_id": w.id, "simulated": True})
-    db.commit()
-    return workflow_run_out(run)
 
 
 # ---------------------------------------------------------------- public website chat (no staff login)

@@ -1,0 +1,15 @@
+# Local data and secrets must never be copied into an image.
+.env
+.env.*
+*.db
+*.db-journal
+data/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+
+*.db-wal
+*.db-shm

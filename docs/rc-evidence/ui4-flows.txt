@@ -1,0 +1,31 @@
+PASS referrals: picker, required fields, create, move stage
+PASS qa: pickers, staff limited to the conversation, score 36 of 45
+PASS notifications: opened /inbox?id=77ed0df2404c4d9280ff8ba655df1eb8; an outside address is not offered as a link
+PASS slots: add times
+PASS services: add service, add draft price
+PASS tickets: create, assign, resolve
+PASS bi: answers match the API; typed HTML is shown as text
+PASS newsletters: create, write, preview, submit
+PASS broadcasts: Copying templates from Meta is not available yet. It needs a WhatsApp Business account and the settings WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.
+PASS outreach: create event, register through the picker
+PASS playground: answer and emergency path
+PASS appointments: book, reschedule, cancel
+PASS workflows: opens (the editor, tests, versions and approvals are covered by workflows.mjs)
+PASS knowledge: draft, review, search; author approving: Document updated
+PASS agents: edit, new version
+PASS campaigns: create, submit, approve, schedule
+PASS governance: off with a reason, banner, on
+PASS costs: budget, simulator
+PASS reports: micei-weekly-report.csv 233B, micei-weekly-report.xlsx 5385B, micei-weekly-report.pdf 2481B, micei-dashboard-all-30d.csv
+PASS automation: send, save
+PASS sla: create, delete
+PASS users: create, deactivate
+PASS settings: save, reload, reject a wrong value
+PASS providers: test the demo provider
+PASS webchat: copy
+PASS contacts: search, open record
+PASS calls: start, say, hang up, history
+PASS sentiment: analyse, open the conversation
+PASS backups: create, verify (test copy only)
+PASS readonly: no refused buttons for Executive and Auditor
+PASS find: search, language, theme kept after reload

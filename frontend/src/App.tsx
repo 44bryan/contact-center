@@ -1,17 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
-  PanelLeft, Phone, RefreshCw, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
-  UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle,
+  PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
+  UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle, FileText,
 } from "lucide-react";
+import { ChangePasswordForm } from "./components/password";
 import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { createBrowserRouter, Link, Navigate, NavLink, Route, RouterProvider, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Badge, Button, Dialog, failed, Field, Form, IconButton, Input, Note, Overlays, Select, Skeleton, State, toast, useDebounced, Values } from "./components/ui";
+import { Institution, Mark, Wordmark } from "./components/brand";
 import { api } from "./lib/api";
 import { useApp } from "./lib/app";
 
 /* ── Lazy page chunks ── */
+const Appearance         = lazy(() => import("./pages/Appearance").then(m => ({ default: m.Appearance })));
+const Wallboard         = lazy(() => import("./pages/Wallboard").then(m => ({ default: m.Wallboard })));
+const CommandCentre      = lazy(() => import("./pages/Command").then(m => ({ default: m.CommandCentre })));
 const Agents             = lazy(() => import("./pages/AI").then(m => ({ default: m.Agents })));
 const Governance         = lazy(() => import("./pages/AI").then(m => ({ default: m.Governance })));
 const Playground         = lazy(() => import("./pages/AI").then(m => ({ default: m.Playground })));
@@ -24,7 +29,9 @@ const Costs              = lazy(() => import("./pages/Analytics").then(m => ({ d
 const Dashboard          = lazy(() => import("./pages/Analytics").then(m => ({ default: m.Dashboard })));
 const SentimentPage      = lazy(() => import("./pages/Analytics").then(m => ({ default: m.Sentiment })));
 const BIAssistantPage    = lazy(() => import("./pages/Analytics").then(m => ({ default: m.BIAssistant })));
+const Tasks              = lazy(() => import("./pages/Tasks").then(m => ({ default: m.Tasks })));
 const Contacts           = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Contacts })));
+const EmailPage          = lazy(() => import("./pages/Email").then(m => ({ default: m.EmailPage })));
 const Inbox              = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Inbox })));
 const Knowledge          = lazy(() => import("./pages/Knowledge").then(m => ({ default: m.Knowledge })));
 const Account            = lazy(() => import("./pages/Extras").then(m => ({ default: m.Account })));
@@ -36,6 +43,7 @@ const WebChat            = lazy(() => import("./pages/Extras").then(m => ({ defa
 const NotificationsPage  = lazy(() => import("./pages/Extras").then(m => ({ default: m.Notifications })));
 const CampaignsPage      = lazy(() => import("./pages/Extras").then(m => ({ default: m.Campaigns })));
 const EmailNewsletterPage= lazy(() => import("./pages/Extras").then(m => ({ default: m.EmailNewsletter })));
+const WhatsAppTemplatesPage=lazy(()=> import("./pages/WhatsAppTemplates").then(m => ({ default: m.WhatsAppTemplates })));
 const WhatsAppBroadcastPage=lazy(()=> import("./pages/Extras").then(m => ({ default: m.WhatsAppBroadcasts })));
 const Appointments       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Appointments })));
 const Services           = lazy(() => import("./pages/Operations").then(m => ({ default: m.Services })));
@@ -44,8 +52,10 @@ const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ 
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
-const WorkforcePage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkforceManagement })));
-const WorkflowBuilderPage= lazy(() => import("./pages/Engagement").then(m => ({ default: m.WorkflowBuilder })));
+const MySchedulePage    = lazy(() => import("./pages/Workforce").then(m => ({ default: m.MySchedule })));
+const GovernancePage     = lazy(() => import("./pages/Governance").then(m => ({ default: m.Governance })));
+const WorkforcePage      = lazy(() => import("./pages/Workforce").then(m => ({ default: m.WorkforceManagement })));
+const WorkflowBuilderPage= lazy(() => import("./pages/Workflows").then(m => ({ default: m.WorkflowBuilder })));
 const IntegrationsPage   = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Integrations })));
 const SLAPoliciesPage    = lazy(() => import("./pages/Targets").then(m => ({ default: m.SLAPolicies })));
 
@@ -55,10 +65,13 @@ type NavItem = { path: string; label: string; icon: LucideIcon; perms: string[];
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: "Workspace", items: [
     { path: "/",               label: "Overview",            icon: LayoutDashboard, perms: ["dashboard.view"],              element: <Dashboard /> },
+    { path: "/command",        label: "Command Centre",      icon: RadioTower,      perms: ["conversations.view"], element: <CommandCentre /> },
     { path: "/inbox",          label: "Inbox",               icon: InboxIcon,       perms: ["conversations.view"],          element: <Inbox /> },
+    { path: "/email",          label: "Email",               icon: Mail,            perms: ["conversations.reply"],         element: <EmailPage /> },
     { path: "/calls",          label: "Calls",               icon: Phone,           perms: ["conversations.view"],          element: <Calls /> },
     { path: "/tickets",        label: "Tickets",             icon: Ticket,          perms: ["tickets.view"],                element: <Tickets /> },
-    { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: ["conversations.view"],          element: <NotificationsPage /> }] },
+    { path: "/tasks",          label: "Follow-ups",          icon: ClipboardCheck,  perms: ["tasks.view"],                  element: <Tasks /> },
+    { path: "/notifications",  label: "Notifications",       icon: Bell,            perms: [],          element: <NotificationsPage /> }] },
   { section: "Patient Engagement", items: [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },
     { path: "/appointments",   label: "Appointments",        icon: CalendarDays,    perms: ["appointments.view"],           element: <Appointments /> },
@@ -69,6 +82,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/campaigns",      label: "Campaigns",           icon: Megaphone,       perms: ["settings.manage"],             element: <CampaignsPage /> },
     { path: "/newsletters/email",label:"Newsletters",        icon: Mail,            perms: ["settings.manage"],             element: <EmailNewsletterPage /> },
     { path: "/newsletters/whatsapp",label:"WhatsApp",        icon:Send,             perms: ["settings.manage"],             element: <WhatsAppBroadcastPage /> },
+    { path: "/whatsapp-templates", label: "WhatsApp Templates", icon: FileText, perms: ["whatsapp_templates.view","whatsapp_templates.manage","settings.manage"], element: <WhatsAppTemplatesPage /> },
     { path: "/webchat",        label: "Web Chat",            icon: MessageCircle,   perms: ["settings.manage"],             element: <WebChat /> }] },
   { section: "AI & Automation", items: [
     { path: "/ai/agents",      label: "AI Agents",           icon: Bot,             perms: ["ai.view"],                     element: <Agents /> },
@@ -82,7 +96,8 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/reports",        label: "Reports",             icon: BarChart3,       perms: ["dashboard.view"],              element: <Reports /> },
     { path: "/costs",          label: "Costs",               icon: Wallet,          perms: ["costs.view"],                  element: <Costs /> },
     { path: "/sentiment",      label: "Sentiment",           icon: HeartPulse,      perms: ["dashboard.view"],              element: <SentimentPage /> },
-    { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["users.manage"],                element: <WorkforcePage /> },
+    { path: "/workforce",      label: "Workforce",           icon: Briefcase,       perms: ["workforce.view"],              element: <WorkforcePage /> },
+    { path: "/my-schedule",   label: "My schedule",         icon: CalendarDays,    perms: ["conversations.reply"],         element: <MySchedulePage /> },
     { path: "/qa",             label: "QA",                  icon: Award,           perms: ["qa.view","qa.view_own","qa.manage"], element: <QAScorecardsPage /> },
     { path: "/bi-assistant",   label: "BI Assistant",        icon: Sparkles,        perms: ["dashboard.view"],              element: <BIAssistantPage /> }] },
   { section: "Administration", items: [
@@ -90,10 +105,12 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/sla",            label: "SLA Policies",        icon: Timer,           perms: ["settings.manage","sla.supervise","dashboard.view"], element: <SLAPoliciesPage /> },
     { path: "/users",          label: "Users & Roles",       icon: UserCog,         perms: ["users.manage"],                element: <Users /> },
     { path: "/integrations",   label: "Integrations",        icon: Link2,           perms: ["settings.manage"],             element: <IntegrationsPage /> },
+    { path: "/data-governance", label: "Data governance",   icon: FileLock2,       perms: ["governance.manage"],           element: <GovernancePage /> },
     { path: "/audit",          label: "Audit Logs",          icon: ScrollText,      perms: ["audit.view"],                  element: <AuditLogs /> },
     { path: "/health",         label: "System Health",       icon: Activity,        perms: ["health.view"],                 element: <Health /> },
     { path: "/backups",        label: "Backups",             icon: DatabaseBackup,  perms: ["settings.manage"],             element: <Backups /> },
     { path: "/settings",       label: "Settings",            icon: SettingsIcon,    perms: ["settings.manage"],             element: <SettingsPage /> },
+    { path: "/appearance",     label: "Appearance",          icon: Palette,         perms: [],                              element: <Appearance /> },
     { path: "/account",        label: "My Account",          icon: UserCircle,      perms: [],                              element: <Account /> }] },
 ];
 
@@ -101,7 +118,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
 const FLAT = NAV.flatMap((s) => s.items.map((i) => ({ ...i, section: s.section })));
 const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* preference not remembered */ } };
-const Mark = () => <span className="mark"><Eye size={22} strokeWidth={1.75} aria-hidden="true" /></span>;
 const initials = (n: string) => { const p = n.split(" ").filter(Boolean); return [p[0], p.length > 1 ? p[p.length - 1] : ""].map((x) => x?.[0] ?? "").join("").toUpperCase(); };
 
 class RouteBoundary extends Component<{ children: ReactNode }> {
@@ -123,7 +139,7 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
   useEffect(() => { const n = nav.current, c = n?.querySelector<HTMLElement>("[aria-current]"); if (n && c && c.getBoundingClientRect().bottom > n.getBoundingClientRect().bottom) n.scrollTop = c.offsetTop - n.clientHeight / 2; }, [pathname]);
   return (
     <div className="rail">
-      <div className="brand"><Mark /><span><b>MICEI</b><small>{t("Contact Centre")}</small></span></div>
+      <div className="brand"><Mark /><span><Wordmark /><small>{t("Contact Centre")}</small></span></div>
       <nav ref={nav} aria-label={t("Main")}>
         {sections.map((s) => (
           <div key={s.section} className="navgroup">
@@ -139,6 +155,7 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
           </div>
         ))}
       </nav>
+      <div className="railfoot"><Institution /></div>
     </div>
   );
 }
@@ -174,7 +191,7 @@ function Shell() {
   const [online, setOnline] = useState(navigator.onLine); const [saving, setSaving] = useState(false);
 
   const gov = useQuery({ queryKey: ["governance"], queryFn: () => api("/ai/governance"), enabled: can("ai.view", "governance.manage"), refetchInterval: 30000 });
-  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: can("conversations.view"), refetchInterval: 30000 });
+  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: !!user, refetchInterval: 30000 });
   const waiting = useQuery({ queryKey: ["waiting", "count"], queryFn: () => api("/conversations?status=needs_human&limit=1"), enabled: can("conversations.view"), refetchInterval: 30000 });
   const counts: Counts = { "/inbox": waiting.data?.total, "/notifications": notif.data?.unread };
 
@@ -183,7 +200,7 @@ function Shell() {
   const known = FLAT.find((i) => i.path === location.pathname), current = allowed.find((i) => i.path === location.pathname);
   const title = t(known?.label ?? "Page not found");
 
-  useEffect(() => { document.title = `${title} · MICEI`; }, [title]);
+  useEffect(() => { document.title = `${title} · MICEI Connect AI`; }, [title]);
   useEffect(() => {
     setPanel(""); setMenu(false);
     if (first.current) { first.current = false; return; }
@@ -212,6 +229,7 @@ function Shell() {
       <div className={compact ? "app compact" : "app"}>
         <Rail counts={counts} sections={sections} />
         <div className="col">
+          {user.pilot?.enabled && <div className="pilotbar" role="status">{user.pilot.banner}</div>}
           <header className="bar">
             <span className="only-m"><IconButton icon={Menu} label="Open menu" onClick={() => setPanel("nav")} /></span>
             <span className="hide-m"><IconButton icon={PanelLeft} label={compact ? "Expand menu" : "Collapse menu"} onClick={() => { const c = !compact; setCompact(c); try { localStorage.setItem("micei_sidebar", c ? "0" : "1"); } catch { /* not remembered */ } }} /></span>
@@ -224,10 +242,11 @@ function Shell() {
               <span className="hide-m"><Select fit opts={AVAILABILITY} label="Your availability" value={user.availability} disabled={saving || !online} onChange={(e) => setAvailability(e.target.value)} /></span>
               <span className="lang hide-m" role="group" aria-label={t("Language")}>{(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === "en" ? "EN, English" : "FR, Français"} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span>
               <span className="hide-m"><IconButton icon={dark ? Sun : Moon} label={dark ? "Use light theme" : "Use dark theme"} onClick={toggleDark} /></span>
-              {can("conversations.view") && <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>}
+              <span className="hide-s"><IconButton icon={Palette} label="Appearance" onClick={() => go("/appearance")} /></span>
+              <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>
               <span className="pop hide-m" ref={pop}>
                 <button type="button" className="row" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.full_name)}</span><span className="username b trunc">{user.full_name}</span><span className="sr">{t("Your account")}</span></button>
-                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
+                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={() => go("/appearance")}>{t("Appearance")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
               </span>
             </span>
           </header>
@@ -268,7 +287,7 @@ function Login() {
   const [creds, setCreds] = useState<{ email: string; password: string } | null>(null); const [show, setShow] = useState(false);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(() => { try { return sessionStorage.getItem("micei_expired") === "1"; } catch { return false; } });
-  useEffect(() => { document.title = `${t("Sign in")} · MICEI`; }, [t]);
+  useEffect(() => { document.title = `${t("Sign in")} · MICEI Connect AI`; }, [t]);
   const submit = async (v: Values) => {
     const c = creds ?? { email: v.email, password: v.password };
     setBusy(true); setError(""); setExpired(false);
@@ -280,9 +299,9 @@ function Login() {
   return (
     <main className="login">
       <section className="lbrand">
-        <div className="row" style={{ gap: 12 }}><Mark /><div><b style={{ fontSize: 17, fontWeight: 600, display: "block" }}>MICEI</b><span style={{ color: "#C3D0DE" }}>{t("Contact Centre")}</span></div></div>
+        <div className="row brand" style={{ padding: 0, gap: 12, height: "auto" }}><Mark size={44} /><div><Wordmark /><span style={{ color: "var(--rail-ink)" }}>{t("Contact Centre")}</span></div></div>
         <div className="chart" aria-hidden="true">{([["E", 104], ["F P", 74], ["T O Z", 54], ["L P E D", 39], ["P E C F D", 28], ["E D F C Z P", 20]] as const).map(([s, n]) => <span key={s} style={{ fontSize: n }}>{s}</span>)}</div>
-        <div className="lfoot" style={{ color: "#C3D0DE" }}>Magrabi ICO Cameroon Eye Institute</div>
+        <div className="lfoot" style={{ color: "var(--rail-ink)" }}><Institution /></div>
       </section>
       <section className="lform"><div className="stack g20">
         <div className="row"><h1 className="grow" style={{ fontSize: 28, lineHeight: "34px" }}>{t(creds ? "Enter your code" : "Sign in")}</h1><Button sm kind="quiet" lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>Français</> : <>English</>}</Button></div>
@@ -308,9 +327,23 @@ function Login() {
   );
 }
 
+function ForcedPassword() {
+  const { t, logout } = useApp();
+  return (
+    <main className="login" id="main"><section className="lform"><div style={{ maxWidth: 420, margin: "auto", padding: 24 }} className="stack g16">
+      <h1>{t("Choose your own password")}</h1>
+      <p className="sec">{t("An administrator gave you a temporary password. Choose a new one to continue. Nobody else will know it.")}</p>
+      <ChangePasswordForm forced />
+      <Button kind="quiet" onClick={logout}>Sign out</Button>
+    </div></section></main>
+  );
+}
+
 function Root() {
-  const { user, loading } = useApp();
-  if (loading) return <div className="boot" role="status"><Mark /> MICEI</div>;
+  const { user, loading, can } = useApp(); const here = useLocation();
+  if (user && here.pathname === "/wallboard" && can("sla.supervise", "dashboard.view")) return <Suspense fallback={null}><Wallboard /></Suspense>;
+  if (user?.must_change_password) return <><ForcedPassword /><Overlays /></>;
+  if (loading) return <div className="boot" role="status"><Mark /> MICEI Connect AI</div>;
   return <>{user ? <Shell /> : <Login />}<Overlays /></>;
 }
 // A data router is needed to ask before unsaved changes are lost. The paths are unchanged.

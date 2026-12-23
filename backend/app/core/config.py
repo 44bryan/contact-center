@@ -20,9 +20,16 @@ class Settings(BaseModel):
     currency: str = "XAF"
     database_url: str = "sqlite:///./micei_dev.db"
     jwt_secret: str = DEV_JWT_SECRET
-    jwt_ttl_minutes: int = 480
+    jwt_ttl_minutes: int = 15            # access token life; the refresh token renews it silently
+    session_absolute_hours: int = 8      # default; hospital can change it in Settings (session_policy)
+    session_idle_minutes: int = 30
+    ehr_connector: str = "local"         # local | mock_ehr (development only)
+    mfa_encryption_key: str = ""         # Fernet key(s), comma-separated, newest first
     cors_origins: list[str] = ["http://localhost:5173"]
     upload_dir: str = "./data/uploads"
+    stt_api_url: str = ""    # speech-to-text endpoint; empty keeps voice notes inside the hospital
+    stt_api_key: str = ""
+    stt_model: str = "whisper-1"
     seed_demo_data: bool = True
     seed_admin_email: str = "admin@micei.local"
     seed_admin_password: str = "ChangeMe-Demo-2026"
@@ -33,6 +40,7 @@ class Settings(BaseModel):
     whatsapp_app_secret: str = ""
     whatsapp_access_token: str = ""
     whatsapp_phone_number_id: str = ""
+    whatsapp_waba_id: str = ""  # WhatsApp Business Account ID (not the phone number ID); only needed for message templates
     whatsapp_graph_version: str = ""  # e.g. the current Graph API version shown in your Meta app dashboard
 
     run_scheduler: bool = True          # in-process automation loop; set false when running `python -m app.worker`
@@ -43,8 +51,16 @@ class Settings(BaseModel):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    smtp_security: str = "starttls"      # starttls | ssl | none (none only for a mail server on this machine)
+    imap_host: str = ""                  # incoming mail; the address must match one shared mailbox
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_address: str = ""
     sms_api_url: str = ""
     sms_api_token: str = ""
+    outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
+    public_base_url: str = "http://localhost:8000"  # address patients reach, used in unsubscribe links
     sms_field_to: str = "to"
     sms_field_text: str = "text"
     sms_sender_id: str = ""
@@ -61,9 +77,13 @@ def get_settings() -> Settings:
         hospital_name=os.getenv("HOSPITAL_NAME", "MICEI"),
         database_url=os.getenv("DATABASE_URL", "sqlite:///./micei_dev.db"),
         jwt_secret=os.getenv("JWT_SECRET", DEV_JWT_SECRET),
-        jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "480")),
+        jwt_ttl_minutes=int(os.getenv("JWT_TTL_MINUTES", "15")),
+        session_absolute_hours=int(os.getenv("SESSION_ABSOLUTE_HOURS", "8")), session_idle_minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")),
         cors_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
+        ehr_connector=os.getenv("EHR_CONNECTOR", "local"),
+        mfa_encryption_key=os.getenv("MFA_ENCRYPTION_KEY", ""),
         upload_dir=os.getenv("UPLOAD_DIR", "./data/uploads"),
+        stt_api_url=os.getenv("STT_API_URL", ""), stt_api_key=os.getenv("STT_API_KEY", ""), stt_model=os.getenv("STT_MODEL", "whisper-1"),
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
         seed_admin_email=os.getenv("SEED_ADMIN_EMAIL", "admin@micei.local"),
         seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD", "ChangeMe-Demo-2026"),
@@ -73,12 +93,17 @@ def get_settings() -> Settings:
         whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", ""),
         whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", ""),
         whatsapp_graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", ""),
+        whatsapp_waba_id=os.getenv("WHATSAPP_WABA_ID", ""),
         run_scheduler=_bool("RUN_SCHEDULER", True),
         backup_dir=os.getenv("BACKUP_DIR", "./data/backups"),
         backup_key=os.getenv("BACKUP_KEY", ""),
         smtp_host=os.getenv("SMTP_HOST", ""), smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", ""), smtp_password=os.getenv("SMTP_PASSWORD", ""),
-        smtp_from=os.getenv("SMTP_FROM", ""),
+        smtp_from=os.getenv("SMTP_FROM", ""), smtp_security=os.getenv("SMTP_SECURITY", "starttls").lower(),
+        outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
+        public_base_url=os.getenv("PUBLIC_BASE_URL", "http://localhost:8000"),
+        imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),
+        imap_password=os.getenv("IMAP_PASSWORD", ""), imap_address=os.getenv("IMAP_ADDRESS", ""),
         sms_api_url=os.getenv("SMS_API_URL", ""), sms_api_token=os.getenv("SMS_API_TOKEN", ""),
         sms_field_to=os.getenv("SMS_FIELD_TO", "to"), sms_field_text=os.getenv("SMS_FIELD_TEXT", "text"),
         sms_sender_id=os.getenv("SMS_SENDER_ID", ""),
@@ -88,6 +113,10 @@ def get_settings() -> Settings:
     if s.is_production:
         if s.jwt_secret == DEV_JWT_SECRET or len(s.jwt_secret) < 32:
             raise RuntimeError("Refusing to start in production with the development JWT secret")
+        if s.ehr_connector == "mock_ehr":
+            raise RuntimeError("Refusing to start in production with the mock records connector")
+        if not s.mfa_encryption_key:
+            raise RuntimeError("Refusing to start in production without MFA_ENCRYPTION_KEY")
         if s.seed_demo_data:
             raise RuntimeError("Refusing to start in production with SEED_DEMO_DATA enabled")
     return s

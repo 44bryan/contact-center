@@ -2,8 +2,15 @@ import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, use
 import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Subscription } from "../components/outbound";
+import { SavedSummary } from "../components/summary";
+import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
-import { ask, Badge, Button, channelLabel, CHANNELS, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
+import { MediaTools, MediaView } from "../components/media";
+import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
+import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
+import { TaskDrawer, TaskList } from "./Tasks";
+import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -13,8 +20,16 @@ const LANG: Record<string, string> = { en: "English", fr: "French" };
 const CONSENT: Record<string, [string, "" | "ok" | "bad"]> = { opted_in: ["Given", "ok"], opted_out: ["Refused", "bad"], unknown: ["Not asked yet", ""] };
 export const Consent = ({ value }: { value: string }) => { const [l, tone] = CONSENT[value] ?? [words(value), ""]; return <Badge tone={tone}>{l}</Badge>; };
 const short = (iso: string) => { const d = utc(iso); return isToday(d) ? time(d) : date(d, DM); };
-// Unsent text stays when the user opens another conversation or page. It is never stored outside this tab.
-const drafts = new Map<string, string>();
+// Unsent text stays when the user opens another conversation, another page, or reloads. It lives in this tab only (session storage)
+// and is gone when the tab closes or the person signs out.
+const DRAFTS = "micei.drafts";
+const drafts = {
+  get: (k: string): string | undefined => { try { return JSON.parse(sessionStorage.getItem(DRAFTS) || "{}")[k]; } catch { return undefined; } },
+  set: (k: string, v: string) => { try { const all = JSON.parse(sessionStorage.getItem(DRAFTS) || "{}"); all[k] = v; sessionStorage.setItem(DRAFTS, JSON.stringify(all)); } catch { /* storage full or blocked: the draft stays on screen only */ } },
+  delete: (k: string) => { try { const all = JSON.parse(sessionStorage.getItem(DRAFTS) || "{}"); delete all[k]; sessionStorage.setItem(DRAFTS, JSON.stringify(all)); } catch { /* nothing to do */ } },
+};
+/** Fills the placeholders a saved reply may contain. */
+const fillReply = (s: string, patient: string, agent: string) => s.replace(/\{\{\s*first_name\s*\}\}/g, patient.split(/\s+/)[0] || "").replace(/\{\{\s*name\s*\}\}/g, patient).replace(/\{\{\s*agent\s*\}\}/g, agent).replace(/\{\{\s*hospital\s*\}\}/g, "Magrabi ICO Cameroon Eye Institute");
 
 /* ---------- Simulator (demo and test modes) ---------- */
 /** Text messages the demo adapter "sent", such as one-time codes, so that demo flows can be completed. */
@@ -70,18 +85,27 @@ function SavedReplies({ french, onPick }: { french: boolean; onPick: (text: stri
   );
 }
 
-function Message({ m, name, staff, resend }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void }) {
-  const { t } = useApp();
+function Rate({ id }: { id: string }) {
+  const { t, can } = useApp(); const [done, setDone] = useState("");
+  if (!can("conversations.reply")) return null;
+  const rate = (verdict: string) => api(`/messages/${id}/feedback`, { body: { verdict } }).then(() => { setDone(verdict); toast("Rating saved"); }, failed);
+  return <div className="row wrap g4" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
+}
+
+function Message({ m, name, staff, resend, retry }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void; retry?: () => void }) {
+  const { t, can } = useApp();
   const kind = m.direction === "note" ? "note-m" : m.direction === "in" ? "" : m.sender_type === "ai" ? "ai" : "staff";
   const facts = [m.meta?.intent && t("Subject: {x}", { x: t(words(m.meta.intent)) }), m.meta?.sources?.length && t("Source: {x}", { x: m.meta.sources.map((s: any) => s.title).join(", ") }), m.meta?.provider === "mock" && t("Example AI model"), ...(m.meta?.flags ?? []).map((f: string) => t(words(f)))].filter(Boolean);
   return (
     <article className={cx("msg", m.direction !== "in" && "out", kind)}>
       <header>
         {kind === "ai" ? <><Bot size={13} aria-hidden="true" /><b>{t("AI assistant")}</b></> : kind === "staff" ? <><User size={13} aria-hidden="true" /><b>{m.sender_user_id ? staff(m.sender_user_id) : t("Automatic message")}</b></> : kind === "note-m" ? <><Lock size={13} aria-hidden="true" /><b>{t("Internal note")}{m.sender_user_id && `, ${staff(m.sender_user_id)}`}</b></> : <b>{name}</b>}
-        <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${t(words(m.delivery_status)).toLowerCase()}`}</span>
+        <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${m.delivery_status === "simulated" ? t("simulated, not delivered") : t(words(m.delivery_status)).toLowerCase()}`}</span>
       </header>
-      <div className="bub">{m.body}</div>
-      {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
+      {(!m.media?.length || m.body !== m.meta?.media_label) && <div className="bub">{m.body}</div>}
+      {!!m.media?.length && <MediaView items={m.media} edit={can("conversations.reply")} />}
+      {kind === "ai" && <Rate id={m.id} />}
+      {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{m.meta?.delivery_error && <span className="small"> {m.meta.delivery_error.slice(0, 160)}</span>}{m.meta?.kind === "template" ? (retry && m.meta.retryable && !m.meta.retried_by && <LinkButton onClick={retry}>{t("Send again")}</LinkButton>) : resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
   );
 }
@@ -93,10 +117,22 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const [note, setNote] = useState(false); const key = `${user!.id}:${id}:${note ? "note" : "reply"}`;
   const [body, setBody] = useState(() => drafts.get(key) ?? ""); const log = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null);
   const write = (s: string) => { if (s) drafts.set(key, s); else drafts.delete(key); setBody(s); };
+  const slash = body.startsWith("/") && !body.includes("\n") ? body.slice(1).trim().toLowerCase() : null;
+  const sr = useQuery({ queryKey: ["saved-replies"], queryFn: () => api("/saved-replies?limit=100"), enabled: slash !== null && !note });
+  const cv: any = q.data, fr = (cv?.language || cv?.contact?.preferred_language) === "fr", pickText = (r: any) => (fr && r.body_fr ? r.body_fr : r.body_en || r.body_fr);
+  const found: any[] = slash === null ? [] : ((sr.data?.items ?? []) as any[]).filter((r) => `${r.title} ${r.category}`.toLowerCase().includes(slash)).slice(0, 6);
+  const insert = (r: any) => { write(fillReply(pickText(r), cv?.contact?.display_name || "", user!.full_name)); api(`/saved-replies/${r.id}/use`, { method: "POST" }).catch(() => undefined); box.current?.focus(); };
   const mode = (n: boolean) => { setNote(n); setBody(drafts.get(`${user!.id}:${id}:${n ? "note" : "reply"}`) ?? ""); send.reset(); };
   const done = () => { for (const k of [["conversations"], ["conversation", id], ["waiting"], ["dashboard"]]) qc.invalidateQueries({ queryKey: k }); };
   const act = useMutation({ mutationFn: (name: string) => api(`/conversations/${id}/${name}`, { method: "POST" }), onSuccess: (_, n) => { toast(({ takeover: "You are now answering this patient", release: "Returned to the AI assistant", resolve: "Conversation resolved" } as any)[n]); }, onError: failed, onSettled: done });
-  const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note } }), onSuccess: (_, m) => { if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
+  const request = useRef({ id, body: "", token: newKey() });
+  const replyToken = (text: string) => {
+    if (request.current.id !== id || request.current.body !== text) request.current = { id, body: text, token: newKey() };
+    return request.current.token;
+  };
+  const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note, idempotency_key: m.note ? undefined : replyToken(m.body) } }), onSuccess: (_, m) => { if (!m.note) request.current = { id, body: "", token: newKey() }; if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
+  const [tpl, setTpl] = useState(false);
+  const retryTpl = useMutation({ mutationFn: (mid: string) => api(`/conversations/${id}/messages/${mid}/template-retry`, { method: "POST" }), onError: failed, onSettled: done });
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
   const c = q.data, last = c?.messages?.at(-1)?.id;
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight); }, [last]);
@@ -112,7 +148,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
       <header className="phd row wrap">
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <div className="row wrap">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
@@ -126,20 +162,31 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
         {c.has_older && <Note>Only the latest 500 messages are shown.</Note>}
         {c.messages.map((m: any) => {
           const d = date(utc(m.created_at), { weekday: "long", day: "numeric", month: "long" }), first = d !== day; day = d;
-          return <Fragment key={m.id}>{first && <p className="event">{d}</p>}<Message m={m} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} /></Fragment>;
+          return <Fragment key={m.id}>{first && <p className="event">{d}</p>}<Message m={m} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} retry={mine && !closed && !busy ? () => retryTpl.mutate(m.id) : undefined} /></Fragment>;
         })}
         {closed && <p className="event">{t("Resolved")}</p>}
       </div>
-      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : (
+      {tpl && <TemplateSender id={id} onClose={() => setTpl(false)} onSent={done} />}
+      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : !note && !closed && c.whatsapp_window?.applies && c.whatsapp_window.enforced && c.whatsapp_window.state === "closed" ? (
+        <div className="composer stack g8">
+          <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
+          <Note tone="warn" icon={AlertTriangle}>{t("The 24-hour WhatsApp window is closed. You cannot type a free message. Send an approved template instead.")}</Note>
+          {!mine ? <p className="small sec">{t(why)}</p> : null}
+          <div className="row"><Button kind="primary" icon={Send} disabled={!mine} onClick={() => setTpl(true)}>{t("Send an approved template")}</Button></div>
+        </div>
+      ) : (
         <form className="composer stack g8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           {!canSend && <p className="small sec">{t(why)}</p>}
           <Textarea ref={box} rows={2} maxLength={4000} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
-            onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } }} />
+            onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
+          {slash !== null && !note && canSend && <div className="popbox" role="listbox" aria-label={t("Saved replies")} style={{ position: "static", maxHeight: 220, overflow: "auto" }}>{found.length ? found.map((r) => <button key={r.id} type="button" role="option" aria-selected={false} onClick={() => insert(r)}><b className="b">{r.title}</b>{r.category && <span className="cap mut"> {r.category}</span>}<span className="small sec trunc" style={{ display: "block" }}>{fillReply(pickText(r), c?.contact?.display_name || "", user!.full_name)}</span></button>) : <p className="small sec" style={{ padding: 12 }}>{t(sr.isLoading ? "Loading…" : "No saved reply matches. Press Escape to write freely.")}</p>}<p className="cap mut" style={{ padding: "4px 12px" }}>{t("Enter picks the first one.")}</p></div>}
           <ErrorNote error={send.error} />
           <div className="row">
-            {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
-            <span className="end cap mut hide-m">{t("Ctrl + Enter to send")}</span>
+            {canSend && (note || c.can_send_media) && <MediaTools id={id} note={note} disabled={busy} onSent={done} />}
+            {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { const f = fillReply(s, c.contact.display_name || "", user!.full_name); write(body.trim() ? `${body}\n${f}` : f); box.current?.focus(); }} />}
+            {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
+            <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
             <Button type="submit" kind="primary" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}>{note ? "Add note" : SEND[c.channel] ?? "Send reply"}</Button>
           </div>
         </form>
@@ -185,6 +232,11 @@ function QuickBook({ contact }: { contact: any }) {
     </section>
   );
 }
+function ConversationTasks({ id, contactId }: { id: string; contactId: string }) {
+  const { t, can } = useApp(); const [add, setAdd] = useState(false);
+  return <section className="sect"><div className="row"><h3 className="grow">{t("Follow-ups")}</h3>{can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}</div><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</section>;
+}
+
 function Details({ id, back }: { id: string; back: () => void }) {
   const { t, can } = useApp();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }) });
@@ -201,7 +253,10 @@ function Details({ id, back }: { id: string; back: () => void }) {
           <Tags id={id} edit={can("conversations.reply") && !closed} />
           {seeContact && <p style={{ marginTop: 12 }}><Link className="link small" to={`/contacts?id=${c.contact.id}`}>{t("Open full record")}</Link></p>}
         </section>
+        {can("conversations.reply") && <Handover c={c} />}
+        <SavedSummary id={id} />
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
+        {can("tasks.view") && <ConversationTasks id={id} contactId={c.contact.id} />}
         {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}
       </>}</div>
     </aside>
@@ -215,12 +270,13 @@ export function Inbox() {
   const { user, can, t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
   const [view, setView] = useState<View>(() => (params.get("view") === "waiting" ? "waiting" : "open")); const [channel, setChannel] = useState(""); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim());
   const [page, setPage] = useState(0); const [details, setDetails] = useState(false); const [simulate, setSimulate] = useState(false);
+  const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
-  const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}`;
+  const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
   const counts = useQueries({ queries: (["open", "waiting", "mine"] as View[]).map((v) => ({ queryKey: ["conversations", "count", v], queryFn: () => api(`/conversations?limit=1&${FILTER[v]}`), refetchInterval: 30000 })) }).map((x) => (x.data as any)?.total ?? null);
-  const items: any[] = q.data?.items ?? [], total = q.data?.total ?? 0, filtered = !!(channel || find);
+  const items: any[] = q.data?.items ?? [], total = q.data?.total ?? 0, filtered = !!(channel || find || Object.keys(more).length);
   const row = (c: any) => {
     const I = CHANNELS[c.channel]?.icon ?? MessageCircle, urgent = c.priority === "urgent" && !/resolved|closed/.test(c.status);
     return (
@@ -240,10 +296,18 @@ export function Inbox() {
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
           <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} /></div>
+          <div className="row wrap" style={{ gap: 6 }}>
+            <Select fit label="Assigned to" value={more.assigned ?? ""} opts={[["", "Anyone"], ["me", "Me"], ["none", "Unassigned"]]} onChange={(e) => setOne("assigned", e.target.value)} />
+            <Select fit label="Handled by" value={more.control ?? ""} opts={[["", "AI or staff"], ["ai", "AI"], ["human", "Staff"]]} onChange={(e) => setOne("control", e.target.value)} />
+            <Select fit label="Priority" value={more.priority ?? ""} opts={[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]]} onChange={(e) => setOne("priority", e.target.value)} />
+            <CheckBox label="Unread" checked={more.unread === "true"} onChange={(e) => setOne("unread", e.target.checked ? "true" : "")} />
+            <CheckBox label="Waiting for a person" checked={more.handover === "true"} onChange={(e) => setOne("handover", e.target.checked ? "true" : "")} />
+            <CheckBox label="Search message text" checked={more.in_messages === "true"} onChange={(e) => setOne("in_messages", e.target.checked ? "true" : "")} />
+        </div>
         </div>
         <div className="scroll" style={{ padding: 6 }}>
           {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? <ul>{items.map(row)}</ul>
-            : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); })}>Clear filters</Button>} />
+            : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); setMore({}); })}>Clear filters</Button>} />
             : <State icon={InboxIcon} title={view === "waiting" ? "No one is waiting" : "No conversations"} text={view === "mine" ? "Conversations you take over appear here." : "New messages from patients will appear here."} />}
         </div>
         {total > 30 && <Pager page={page} pages={Math.ceil(total / 30)} onPage={setPage} busy={q.isFetching} />}
@@ -276,6 +340,8 @@ function Record({ id, back }: { id: string; back: () => void }) {
       <Panel q={q} n={5}>{c && <div className="stack g16">
         <div className="row wrap"><span className="only-m"><Button sm icon={ChevronLeft} onClick={back}>Back</Button></span><span className="avatar lg" aria-hidden="true">{patientName(c).slice(0, 1)}</span><div className="grow"><h2 style={{ fontSize: 20 }}>{patientName(c)}</h2><p className="sec num">{c.phone}</p></div>{c.is_synthetic && <Badge>Demo patient</Badge>}{last && can("conversations.view") && <Button icon={MessageCircle} onClick={() => open(last.id)}>Open conversation</Button>}</div>
         <div className="grid c2"><KV rows={[["Language", t(LANG[c.preferred_language] ?? "Not known")], ["Identity", c.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], ["Consent", <Consent value={c.consent_status} />]]} /><KV rows={[["Added", date(utc(c.created_at))], ["Hospital number", c.patient_ref || "–"], ["Tags", c.tags.length ? <span className="row wrap g4">{c.tags.map((x: string) => <span key={x} className="chip">{x}</span>)}</span> : t("None")]]} /></div>
+        <Subscription id={c.id} />
+        <ProfileExtras id={c.id} />
       </div>}</Panel>
       {c && <><Kpis small items={[{ label: "Conversations", value: most(c.stats.conversations, 20) }, { label: "Appointments", value: most(c.stats.appointments, 10) }, { label: "Tickets", value: most(c.stats.tickets, 10) }]} />
         <Panel title="Everything so far" sub="Conversations, appointments and tickets, newest first." empty={!c.timeline.length && { icon: History, title: "Nothing yet", text: "Activity for this patient appears here." }}><Timeline items={c.timeline} /></Panel></>}
@@ -284,13 +350,17 @@ function Record({ id, back }: { id: string; back: () => void }) {
 }
 export function Contacts() {
   const { t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
-  const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0);
-  const q = useQuery<any>({ queryKey: ["contacts", find, page], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}`, { signal }), placeholderData: keepPreviousData });
+  const { can } = useApp(); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0); const [segment, setSegment] = useState(""); const [adding, setAdding] = useState(false); const [dups, setDups] = useState(false);
+  const seg = useQuery<any>({ queryKey: ["contacts", "segments"], queryFn: () => api("/segments"), staleTime: 60000 });
+  const q = useQuery<any>({ queryKey: ["contacts", find, page, segment], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}${segment ? `&segment=${segment}` : ""}`, { signal }), placeholderData: keepPreviousData });
   const items: any[] = q.data?.items ?? [];
   return (
     <div className="grid side-main split" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
-        <div className="row" style={{ padding: "2px 14px 12px" }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} /></div>
+        <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
+          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
+          {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
+        {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />
           : <ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{items.map((x) => <li key={x.id}><button type="button" aria-current={x.id === id} onClick={() => setParams({ id: x.id })}><span className="row"><span className="avatar" aria-hidden="true">{patientName(x).slice(0, 1)}</span><span className="grow"><b className="b trunc" style={{ display: "block" }}>{patientName(x)}</b><span className="small mut num">{x.phone}</span></span>{x.consent_status === "opted_out" && <Badge tone="bad">Refused consent</Badge>}<span className="cap mut">{(x.preferred_language ?? "").toUpperCase()}</span></span></button></li>)}</ul>}
         {(page > 0 || items.length === 50) && <Pager page={page} more={items.length === 50} onPage={setPage} busy={q.isFetching} />}

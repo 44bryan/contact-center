@@ -1,4 +1,5 @@
 /** AI agents, playground, providers and governance. */
+import { AiTasks } from "../components/aitasks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Clock, Cloud, CircleCheck, History, KeyRound, Plus, Power, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -89,6 +90,7 @@ export function Providers() {
         { h: "Name", c: "main", s: (p) => p.name, v: (p) => <div>{p.name} {p.is_default && <Badge tone="ok">Default</Badge>}<div className="cap mut" style={{ fontWeight: 400 }}>{t(PK[p.kind] ?? words(p.kind))}</div></div> }, { h: "Model", s: (p) => p.model, v: (p) => <span className="mono">{p.model || "–"}</span> }, { h: "Region or address", s: (p) => p.region || p.base_url, v: (p) => p.region || p.base_url || "–" }, { h: "Price per 1M tokens, in / out", s: (p) => p.usd_per_million_input, v: (p) => (p.usd_per_million_input || p.usd_per_million_output ? <span className="num">{usd(p.usd_per_million_input)} / {usd(p.usd_per_million_output)}</span> : t(p.kind === "mock" ? "Free" : "Not set")) },
         { h: "Key", s: (p) => p.secret_env, v: (p) => (p.kind === "mock" ? t("Not needed") : p.secret_env ? <div><span className="mono">{p.secret_env}</span><div><Badge tone={p.secret_present ? "ok" : "bad"}>{p.secret_present ? "Key found" : "Key missing"}</Badge></div></div> : t("Server account")) }, { h: "Last test", s: (p) => p.last_health?.checked_at, v: (p) => (p.last_health?.checked_at ? <div><Badge tone={p.last_health.ok ? "ok" : "bad"}>{p.last_health.ok ? "Working" : "No answer"}</Badge><div className="cap mut">{when(utc(p.last_health.checked_at))}{p.last_health.latency_ms != null && `, ${p.last_health.latency_ms} ms`}</div>{p.last_health.error && <div className="cap" style={{ color: "var(--urgent-ink)", overflowWrap: "anywhere", maxWidth: 260 }}>{p.last_health.error}</div>}</div> : t("Not tested")) },
         { h: "", c: "ac", v: (p) => man && <div className="acts"><Button sm disabled={test.isPending || def.isPending} onClick={() => test.mutate(p.id)}>Test</Button>{!p.is_default && <Button sm kind="quiet" disabled={def.isPending} onClick={async () => { if (await ask({ title: "Make this the default provider?", text: "All patient messages will be processed by this provider. Confirm that it is approved for the hospital’s data.", yes: "Make default" })) def.mutate(p.id); }}>Make default</Button>}</div> }]} /></Panel>
+      <AiTasks providers={list} />
       <Note icon={KeyRound}>Keys stay on the server. Only the name of the setting is shown here.</Note>
       {!real && <Note tone="warn">No real AI provider has been used yet. After adding one, run a test before making it the default.</Note>}
       {form && <FormDrawer title="Add provider" submit="Add provider" busy={add.isPending} error={add.error} onClose={() => setForm(false)} onSubmit={(v) => add.mutate(v)}><div className="form"><Field label="Name"><Input name="name" required minLength={2} maxLength={80} /></Field><Field label="Type"><Select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} opts={(q.data?.kinds ?? []).map((k: any): [string, string] => [k.kind, PK[k.kind] ?? words(k.kind)])} /></Field>
@@ -100,6 +102,37 @@ export function Providers() {
 }
 
 /* ---------- Governance ---------- */
+function Limits({ g }: { g: any }) {
+  const { t, can } = useApp(); const qc = useQueryClient(); const l = g.limits;
+  const save = useMutation({ mutationFn: (v: Values) => api("/settings/ai_limits", { method: "PUT", body: { value: { daily_requests: Number(v.requests), daily_tokens: Number(v.tokens), max_replies_per_conversation: Number(v.replies), stop_at_budget: v.budget === "yes", external_assist: v.outside === "yes" } } }), onSuccess: () => toast("Limits saved"), onSettled: () => qc.invalidateQueries({ queryKey: ["governance"] }) });
+  const whole = (name: string, label: string, value: number, hint?: string) => <Field label={label} hint={hint}><Input name={name} type="number" min={0} step={1} required defaultValue={value} /></Field>;
+  return (
+    <Panel title="Usage limits" sub="0 means no limit. When a limit is reached, patients receive approved document text instead of a model answer.">
+      <div className="stack g16">
+        {g.limit_reached && <Note tone="bad">A limit is reached now. No model is being called.</Note>}
+        {!can("settings.manage") ? <KV rows={[["Model requests per day", l.daily_requests], ["Tokens per day", l.daily_tokens], ["AI replies per conversation", l.max_replies_per_conversation]]} />
+          : <Form guard key={JSON.stringify(l)} error={save.error} onEdit={save.reset} onSubmit={(v) => save.mutate(v)}>
+            <div className="form">{whole("requests", "Model requests per day", l.daily_requests)}{whole("tokens", "Tokens per day", l.daily_tokens)}{whole("replies", "AI replies per conversation", l.max_replies_per_conversation, "After this many, the patient goes to staff.")}</div>
+            <div className="form"><Field label="Stop at the monthly budget" hint="The budget is set on the Costs page. Amounts are estimates."><Select name="budget" opts={[["no", "No, only warn"], ["yes", "Yes"]]} defaultValue={l.stop_at_budget ? "yes" : "no"} /></Field>
+              <Field label="Staff drafts with an outside model" hint="Sends conversation text, with names, phone numbers and emails masked, to the provider. Needs hospital authorisation."><Select name="outside" opts={[["no", "Not authorised"], ["yes", "Authorised"]]} defaultValue={l.external_assist ? "yes" : "no"} /></Field></div>
+            <div><Button type="submit" kind="primary" busy={save.isPending}>Save</Button></div>
+          </Form>}
+      </div>
+    </Panel>
+  );
+}
+
+function Evaluation() {
+  const { t } = useApp(); const go = useNavigate();
+  const q = useQuery({ queryKey: ["evaluation"], queryFn: () => api("/ai/evaluation") }); const d = q.data;
+  return (
+    <Panel title="Staff ratings of AI replies" sub="Last 30 days." q={q} n={3}>{d && <div className="stack g16">
+      <KV rows={[["AI replies", d.ai_replies], ["Rated", d.rated], ["Helpful", d.good], ["Wrong", d.wrong], ["Unsafe", d.unsafe]]} />
+      {!d.flagged.length ? <p className="small sec">{t("No reply has been marked wrong or unsafe.")}</p> : <ul className="divide">{d.flagged.map((f: any) => <li key={f.message_id + f.created_at} className="row top" style={{ padding: "8px 0" }}><Badge tone={f.verdict === "unsafe" ? "bad" : "warn"}>{words(f.verdict)}</Badge><span className="grow small">{f.reply}</span><Button sm onClick={() => go(`/inbox?id=${f.conversation_id}`)}>Open</Button></li>)}</ul>}
+    </div>}</Panel>
+  );
+}
+
 export function Governance() {
   const { t, can } = useApp(); const qc = useQueryClient(); const go = useNavigate(); const q = useQuery({ queryKey: ["governance"], queryFn: () => api("/ai/governance") }), g = q.data, on = !!g?.ai_enabled;
   const flip = useMutation({ mutationFn: (v: { enabled: boolean; reason: string }) => api("/ai/governance/kill-switch", { body: v }), onSuccess: (_, v) => toast(v.enabled ? "AI replies are on" : "AI replies are off"), onSettled: () => { qc.invalidateQueries({ queryKey: ["governance"] }); qc.invalidateQueries({ queryKey: ["health"] }); } });
@@ -112,6 +145,8 @@ export function Governance() {
           {!can("governance.manage") ? <p className="small mut">{t("Your role can read this but not change it.")}</p> : on ? <Form className="stack" error={flip.error} onSubmit={off}><Field label="Reason for turning AI off" hint="This is kept in the audit log."><Input name="reason" required minLength={3} maxLength={300} placeholder="Example: wrong answers reported" /></Field><div><Button type="submit" kind="danger" icon={Power} busy={flip.isPending}>Turn off AI replies</Button></div></Form> : <><ErrorNote error={flip.error} /><div><Button kind="primary" icon={Power} busy={flip.isPending} onClick={start}>Turn on AI replies</Button></div></>}</div></Panel>
         <Panel title="Rules that always apply"><ul className="stack">{["Patients are told in the first message that they are talking to an AI assistant.", "Emergencies, medical questions and requests for a person always go to staff.", "Prices come only from the approved list. Answers come only from published documents.", "The emergency words are standard ones. MICEI clinicians still need to approve them."].map((x, i) => { const I = i === 3 ? Clock : ShieldCheck; return <li key={x} className="row top"><I size={18} aria-hidden="true" style={{ color: `var(${i === 3 ? "--wait" : "--staff"})`, marginTop: 1 }} /><span>{t(x)}</span></li>; })}</ul></Panel>
       </div>
+      {g && <Limits g={g} />}
+      <Evaluation />
       <Panel title="Current settings" q={q} n={3} acts={can("settings.manage") && <Button sm onClick={() => go("/settings")}>Open settings</Button>}>{g && <div className="grid c3"><KV rows={[["Mode", t(words(g.app_mode))]]} /><KV rows={[["Default provider", g.default_provider.name]]} /><KV rows={[["Lowest confidence", pct(g.confidence_threshold * 100)]]} /></div>}</Panel>
     </>
   );

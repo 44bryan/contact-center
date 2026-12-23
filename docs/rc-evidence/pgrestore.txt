@@ -1,0 +1,5 @@
+     version_num      | marker | count 
+----------------------+--------+-------
+ 0025_template_claims |    716 |    76
+(1 row)
+

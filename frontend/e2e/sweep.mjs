@@ -33,4 +33,4 @@ const bad = o => o.wide > 1 || o.over.length || o.small.length || o.axe.length |
 console.log('views', out.length, 'with problems', f.length); const agg = {};
 for (const x of f) for (const [t, L] of [['over', x.over], ['small', x.small], ['axe', x.axe], ['err', x.errs], ['wide', x.wide > 1 ? [`${x.wide}px`] : []], ['h1', x.h1 !== 1 ? [String(x.h1)] : []]]) for (const s of L) (agg[`${t} | ${x.r} | ${s}`] ||= []).push(x.k);
 for (const [k, v] of Object.entries(agg).slice(0, 60)) console.log(k, '->', v.length > 3 ? v.length + ' views' : v.join(' '));
-console.log('untranslated', miss.size);
+console.log('untranslated', miss.size); fs.writeFileSync(dir + '/untranslated.txt', [...miss].join('\n'));

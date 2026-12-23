@@ -60,6 +60,11 @@ class SlidingWindowLimiter:
         self.max, self.window = max_events, window_seconds
         self._events: dict[str, deque] = defaultdict(deque)
 
+    def blocked(self, key: str, now: float | None = None) -> bool:
+        """Has this key used up its events? Records nothing."""
+        now = time.monotonic() if now is None else now
+        return sum(1 for t in self._events.get(key, ()) if now - t <= self.window) >= self.max
+
     def allow(self, key: str, now: float | None = None) -> bool:
         now = time.monotonic() if now is None else now
         q = self._events[key]

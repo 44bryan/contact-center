@@ -2,10 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { setLocale } from "./format";
+import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark, ThemeId, THEMES } from "../theme";
 
 export type User = {
   id: string; email: string; full_name: string; role: string; permissions: string[]; availability: string; mfa_enabled: boolean;
   app_mode: "demo" | "sandbox" | "production"; hospital_name: string; whatsapp_live: boolean;
+  theme: string; color_mode: string; default_theme: string; must_change_password?: boolean; pilot?: { enabled: boolean; banner: string };
 };
 
 type Lang = "en" | "fr";
@@ -28,6 +30,7 @@ type Ctx = {
   user: User | null; loading: boolean; live: boolean; lang: Lang; dark: boolean;
   login: (email: string, password: string, otp?: string) => Promise<void>; logout: () => void; refresh: () => Promise<void>;
   can: (...perms: string[]) => boolean; t: (s: string, v?: Vars) => string; setLang: (l: Lang) => void; toggleDark: () => void;
+  theme: ThemeId; mode: Mode; setTheme: (t: ThemeId) => void; setMode: (m: Mode) => void;
 };
 const AppContext = createContext<Ctx | null>(null);
 
@@ -46,7 +49,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [startFr] = useState(lang === "fr"); // wait for French only at the start, never while someone is working
   const [dict, setDict] = useState<Dict | null>(null);
   const [live, setLive] = useState(false);
-  const [dark, setDark] = useState(stored("micei_dark") === "1");
+  const [localTheme, setThemeState] = useState(storedTheme);
+  const [localMode, setModeState] = useState(storedMode);
+  // Own saved choice first, then the hospital default, then what this browser last used.
+  const theme = THEMES.find((x) => x.id === (user?.theme || user?.default_theme))?.id ?? localTheme;
+  const mode = (user?.color_mode as Mode) || localMode;
+  const saveLook = useCallback((look: { theme?: ThemeId; color_mode?: Mode }) => {
+    setUser((u) => u && { ...u, ...look });
+    if (getToken()) api("/auth/me/appearance", { method: "PUT", body: look }).catch(() => { /* kept in this browser only */ });
+  }, []);
+  const [system, setSystem] = useState(systemDark);
+  const dark = mode === "dark" || (mode === "system" && system);
 
   const refresh = useCallback(async () => {
     const session=getToken();
@@ -57,14 +70,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally { setLoading(false); }
   }, []);
 
-  const logout = useCallback(() => { setToken(null); setUser(null); qc.clear(); }, [qc]);
+  const logout = useCallback(() => {
+    if (getToken()) api("/auth/logout", { method: "POST" }).catch(() => { /* the server forgets it anyway when the token expires */ }).finally(() => setToken(null));
+    setUser(null); qc.clear();
+  }, [qc]);
 
   useEffect(() => { refresh().catch(()=>{ if(getToken()) logout(); }); }, [refresh,logout]);
   useEffect(() => {
     window.addEventListener("micei-logout", logout);
     return () => window.removeEventListener("micei-logout", logout);
   }, [logout]);
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+  useEffect(() => { applyTheme(theme, dark); }, [theme, dark]);
+  useEffect(() => {
+    const m = matchMedia("(prefers-color-scheme: dark)"), f = () => setSystem(m.matches);
+    m.addEventListener("change", f); return () => m.removeEventListener("change", f);
+  }, []);
   useEffect(() => { if (lang === "fr" && !dict) import("./fr").then((m) => setDict(m.FR)).catch(() => setLangState("en")); }, [lang, dict]);
   const shown: Lang = lang === "fr" && dict ? "fr" : "en";
   setLocale(shown);
@@ -80,11 +100,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let figures: number | undefined;
     // Counts and charts follow the conversations, at most once every 5 seconds.
     const refreshFigures = () => { figures ??= window.setTimeout(() => { figures = undefined; for (const k of ["dashboard", "notif-count", "notifications", "waiting"]) qc.invalidateQueries({ queryKey: [k] }); }, 5000); };
-    const connect = () => {
+    const retry = () => { if (!closed) timer = window.setTimeout(connect, Math.min(60000,2000*2**attempts++)+Math.random()*1000); };
+    const connect = async () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      const session=getToken();
-      if(closed || !session)return;
-      ws = new WebSocket(`${proto}://${location.host}/ws`, ["bearer",session]);
+      if(closed || !getToken())return;
+      let ticket = "";
+      try { ticket = (await api<{ ticket: string }>("/auth/ws-ticket", { method: "POST" })).ticket; } catch { retry(); return; }  // a one-time pass, so the sign-in never appears in the address
+      if (closed) return;
+      ws = new WebSocket(`${proto}://${location.host}/ws`, ["bearer",ticket]);
       ws.onopen=()=>{attempts=0; setLive(true)};
       ws.onmessage = (ev) => {
         try {
@@ -94,7 +117,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           else qc.invalidateQueries({ queryKey: ["governance"] });
         } catch { /* ignore malformed events */ }
       };
-      ws.onclose = () => { setLive(false); if (!closed) timer = window.setTimeout(connect, Math.min(60000,2000*2**attempts++)+Math.random()*1000); };
+      ws.onclose = (ev) => {
+        setLive(false);
+        if (ev.code === 4401) api("/auth/me").catch(() => { /* a revoked session signs the person out here */ });
+        retry();
+      };
     };
     connect();
     return () => { closed = true; window.clearTimeout(timer); window.clearTimeout(figures); ws?.close(); };
@@ -110,8 +137,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     can: (...perms) => !!user && (user.permissions.includes("*") || perms.some((p) => user.permissions.includes(p))),
     t: (s, v) => translate(shown === "fr" ? dict : null, s, v),
     setLang: (l) => { setLangState(l); store("micei_lang", l); },
-    toggleDark: () => setDark((d) => { store("micei_dark", d ? "0" : "1"); return !d; }),
-  }), [user, loading, live, lang, shown, dict, dark, refresh, logout]);
+    theme, mode,
+    setTheme: (v) => { setThemeState(v); remember("micei_theme", v); saveLook({ theme: v }); },
+    setMode: (v) => { setModeState(v); remember("micei_mode", v); saveLook({ color_mode: v }); },
+    toggleDark: () => { const v: Mode = dark ? "light" : "dark"; setModeState(v); remember("micei_mode", v); saveLook({ color_mode: v }); },
+  }), [user, loading, live, lang, shown, dict, dark, theme, mode, refresh, logout, saveLook]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

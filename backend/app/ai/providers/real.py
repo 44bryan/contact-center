@@ -33,7 +33,7 @@ class AnthropicProvider(LLMProvider):
 
     def chat(self, system, messages, *, model=None, temperature=0.2, max_tokens=500) -> LLMResult:
         anthropic = _sdk("anthropic")
-        client = anthropic.Anthropic(api_key=_need(self.config.api_key, "Anthropic API key"))
+        client = anthropic.Anthropic(api_key=_need(self.config.api_key, "Anthropic API key"), timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)
         mdl = _need(model or self.config.model, "Anthropic model id")
         t0 = time.monotonic()
         try:
@@ -53,11 +53,17 @@ class OpenAICompatibleProvider(LLMProvider):
     capabilities = Capabilities(native_tools=True, embeddings=True, streaming=True,
                                 notes="Tool-calling and embeddings depend on the specific endpoint/model.")
 
+    def _extra_body(self) -> dict:
+        """Local "thinking" models (for example gemma on Ollama) are several times slower unless reasoning is switched off. Set extra.reasoning_effort to none, low, medium or high."""
+        eff = (self.config.extra or {}).get("reasoning_effort")
+        return {"extra_body": {"reasoning_effort": eff}} if eff in ("none", "low", "medium", "high") else {}
+
     def _client(self):
         openai = _sdk("openai")
         kwargs = {"api_key": self.config.api_key or "not-needed-for-local"}
         if self.config.base_url:
             kwargs["base_url"] = self.config.base_url
+        kwargs.update(timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)  # the task layer owns retries and fallback
         return openai.OpenAI(**kwargs)
 
     def chat(self, system, messages, *, model=None, temperature=0.2, max_tokens=500) -> LLMResult:
@@ -67,7 +73,8 @@ class OpenAICompatibleProvider(LLMProvider):
         try:
             resp = client.chat.completions.create(
                 model=mdl, temperature=temperature, max_tokens=max_tokens,
-                messages=[{"role": "system", "content": system}] + [{"role": m.role, "content": m.content} for m in messages])
+                messages=[{"role": "system", "content": system}] + [{"role": m.role, "content": m.content} for m in messages],
+                **self._extra_body())
         except Exception as exc:  # noqa: BLE001
             raise ProviderError(f"{self.kind} call failed: {exc}") from exc
         usage = resp.usage
@@ -84,7 +91,8 @@ class AzureOpenAIProvider(OpenAICompatibleProvider):
         return openai.AzureOpenAI(
             api_key=_need(self.config.api_key, "Azure OpenAI key"),
             azure_endpoint=_need(self.config.base_url, "Azure endpoint"),
-            api_version=_need(self.config.extra.get("api_version", ""), "Azure api_version"))
+            api_version=_need(self.config.extra.get("api_version", ""), "Azure api_version"),
+            timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)
 
 
 class BedrockProvider(LLMProvider):

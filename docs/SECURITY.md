@@ -43,7 +43,20 @@ dependency scanning in CI, security alerting, network segmentation templates.
    transfers to the chosen cloud region, Meta WhatsApp Business policies, provider data-processing terms.
 2. Clinical governance sign-off on emergency rules, emergency message, clinical-question handling
    and the escalation protocol (who is alerted, how fast, out of hours).
-3. Change the seeded administrator password; set a random `JWT_SECRET`; `SEED_DEMO_DATA=false`.
+3. Change the seeded administrator password; set a random `JWT_SECRET` and a separate
+   `MFA_ENCRYPTION_KEY`; `SEED_DEMO_DATA=false`.
 4. TLS everywhere; database not reachable from the internet; least-privilege database user.
 5. Decide retention periods for messages and audit logs and implement deletion.
 6. Run the test suite, a penetration test and a prompt red-team exercise; record results.
+
+## Two-step sign-in secrets and sessions
+
+- Secrets are stored encrypted with `MFA_ENCRYPTION_KEY` (required in production, never in the database or Git).
+- First deployment: set the key, back up, then `alembic upgrade head` (re-encrypts existing secrets; nobody re-enrols).
+  Only after that may `JWT_SECRET` be changed.
+- Rotation: set `MFA_ENCRYPTION_KEY=NEW,OLD`, restart, run `python -m scripts.rotate_secrets`, then remove `OLD`.
+- Lost phone or key: after confirming identity, `python -m scripts.reset_mfa EMAIL` on the server (audited).
+- A password change or reset ends that account's existing sessions.
+
+Still open: sessions have no server-side sign-out list; the browser keeps the token in `sessionStorage`;
+sign-in rate limits are held in memory and are per server process.

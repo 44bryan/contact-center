@@ -1,0 +1,12 @@
+== agent: 18 pages, blocked 24
+  errs []
+  blocked sample / -> /command: Updating as messages arrive. Updated at 13:47. /  / All channels / WhatsApp / Web chat / V
+== supervisor: 25 pages, blocked 17
+  errs []
+  blocked sample /campaigns -> /campaigns: You cannot open this page /  / Ask an administrator if you need access. /  / Go to My Ac
+== executive: 10 pages, blocked 28
+  errs []
+  blocked sample /command -> /command: You cannot open this page /  / Ask an administrator if you need access. /  / Go to My Ac
+== auditor: 29 pages, blocked 11
+  errs []
+  blocked sample /campaigns -> /campaigns: You cannot open this page /  / Ask an administrator if you need access. /  / Go to My Ac

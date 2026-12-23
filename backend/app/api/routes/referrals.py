@@ -123,7 +123,7 @@ def update_referral(referral_id: str, body: ReferralUpdate,
         changes[field] = value
     if not changes:
         raise HTTPException(422, "No fields to update")
-    audit(db, user, "referral.update", "referral", r.id, changes)
+    audit(db, user, "referral.update", "referral", r.id, {"fields": sorted(changes), "status": changes.get("status")})
     db.commit()
     db.refresh(r)
     return referral_out(r)

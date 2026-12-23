@@ -32,6 +32,18 @@ def _item(key: str, name: str, needs: list[str], built: bool, simulated: bool, *
     return {"key": key, "name": name, "status": status, "needs": needs_out, "optional": list(optional), "missing": gaps, "remaining": list(remaining)}
 
 
+def wa_templates_remaining(db: Session) -> list[str]:
+    """Template notes for the WhatsApp card: the account ID that templates need, and any template Meta has paused or removed."""
+    from app.services import whatsapp_templates as wat
+    notes = []
+    if not os.getenv("WHATSAPP_WABA_ID"):
+        notes.append("WHATSAPP_WABA_ID is needed to send templates to Meta and read their status.")
+    flagged = wat.availability(db)["flagged"]
+    if flagged:
+        notes.append("WARNING: " + ", ".join(f"{f['name']} ({f['language']}) is {f['flag']}" for f in flagged[:5]) + ". Messages using them are blocked.")
+    return notes
+
+
 def connector_status(db: Session) -> list[dict]:
     s = get_settings()
     row = db.scalar(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True)))
@@ -44,15 +56,17 @@ def connector_status(db: Session) -> list[dict]:
     return [
         _item("ai", "AI provider", [secret] if secret else [], True, True, missing=ai_missing,
               remaining=["Test with real questions in English and French before patients use it."]),
-        _item("whatsapp", "WhatsApp Business", wa, True, True, optional=["WHATSAPP_LIVE_ENABLED"], live=s.whatsapp_live_enabled,
-              remaining=["A public HTTPS address for the webhook.", "Copying templates from Meta is not built yet."]),
+        _item("whatsapp", "WhatsApp Business", wa, True, True, optional=["WHATSAPP_LIVE_ENABLED", "WHATSAPP_WABA_ID"], live=s.whatsapp_live_enabled,
+              remaining=["A public HTTPS address for the webhook.", *wa_templates_remaining(db)]),
         _item("email", "Email", ["SMTP_HOST", "SMTP_FROM", "SMTP_USER", "SMTP_PASSWORD"], True, False, optional=["SMTP_PORT"],
-              remaining=["Sending newsletters is not built yet.", "Patient records have no email address field."]),
+              live=s.outbound_bulk_enabled and s.app_mode != "demo",
+              remaining=["Sending stays simulated until OUTBOUND_BULK_ENABLED is true.", "Bounces and delivery receipts are not processed."]),
         _item("sms", "SMS gateway", ["SMS_API_URL", "SMS_API_TOKEN"], True, True, optional=["SMS_FIELD_TO", "SMS_FIELD_TEXT", "SMS_SENDER_ID"],
               live=s.app_mode != "demo", remaining=["Check the message format in the provider's documentation."]),
         _item("voice", "Issabel telephone system", [], False, True,
               remaining=["The Asterisk version and access to the telephone system are needed to choose the connection method."]),
         _item("webchat", "Website chat", [], True, False, live=True, remaining=["Add the website's address to CORS_ORIGINS."]),
-        _item("ehr", "Patient records (EHR)", [], False, False, remaining=["The supplier's technical documents are needed."]),
+        _item("ehr", "Patient records (EHR)", [], s.ehr_connector == "mock_ehr", True, missing=["A real records connector"],
+              remaining=["Only a development stand-in exists. The supplier's technical documents are needed."]),
         _item("backup", "Backup", ["BACKUP_KEY"], True, False, optional=["BACKUP_DIR"], live=True, remaining=["Keep a copy of the key outside the server."]),
     ]

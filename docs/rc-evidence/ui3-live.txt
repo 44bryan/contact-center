@@ -1,0 +1,4 @@
+PASS offline: banner shown and removed
+PASS serverdown: All / Open / In progress / Resolved / Closed / New ticket / Tickets / Next due first. / This did not load / The server had a problem. Try again in a moment. / T
+PASS signin: required fields, wrong password, sign in, two-step on, wrong and right code, two-step off, invalid session returns to sign-in
+PASS messaging: new message seen live in 251 ms, reply seen by another person in 170 ms, note, tag, draft kept, second person blocked; alert /inbox?id=ca7b352b893e43dbb2e80cccef971114 opened /inbox?id=ca7b352b893e43dbb2e80cccef971114; errors none

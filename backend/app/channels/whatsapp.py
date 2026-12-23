@@ -93,6 +93,10 @@ class MockWhatsAppSender:
         self.sent.append({"to": to, "body": body})
         return {"ok": True, "external_id": None, "status": "simulated"}
 
+    def send_template(self, to: str, name: str, language_code: str, components: list | None = None) -> dict:
+        self.sent.append({"to": to, "template": name, "language": language_code, "components": components or []})
+        return {"ok": True, "external_id": None, "status": "simulated"}
+
 
 class WhatsAppCloudSender:
     """POST https://graph.facebook.com/{version}/{phone-number-id}/messages (documented Cloud API endpoint)."""
@@ -107,13 +111,25 @@ class WhatsAppCloudSender:
 
     def _post(self, payload: dict) -> dict:
         import httpx
+
+        from app.core import pilot
+        if (stop := pilot.blocked("phone", str(payload.get("to", "")))):
+            return stop
         try:
             resp = httpx.post(self.url, json=payload, headers=self.headers, timeout=self.timeout)
         except httpx.HTTPError as exc:
-            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:300]}
+            return {"ok": False, "external_id": None, "status": "unknown", "error": "Network outcome unknown", "retryable": False}
+        if resp.status_code >= 500 or resp.status_code == 408:
+            return {"ok": False, "status": "unknown", "error": "Provider outcome unknown", "retryable": False}
         if resp.status_code >= 400:
-            return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:300]}
-        ids = resp.json().get("messages") or [{}]
+            return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:300],
+                    "retryable": resp.status_code >= 500 or resp.status_code == 429}
+        try:
+            ids = resp.json().get("messages") or [{}]
+            if not ids[0].get("id"):
+                raise ValueError
+        except (ValueError, AttributeError, TypeError, KeyError):
+            return {"ok": False, "status": "unknown", "error": "Missing provider receipt", "retryable": False}
         return {"ok": True, "external_id": ids[0].get("id"), "status": "sent"}
 
     def send_text(self, to: str, body: str) -> dict:
@@ -124,3 +140,31 @@ class WhatsAppCloudSender:
         if components:
             template["components"] = components
         return self._post({"messaging_product": "whatsapp", "to": to, "type": "template", "template": template})
+
+
+def download_media(media_id: str, access_token: str, graph_version: str, max_bytes: int, client=None) -> bytes:
+    """Fetch a patient's file from the Cloud API: first the temporary URL for the id, then the bytes (documented flow).
+
+    Written to the published API and tested against a stand-in; it has not run against Meta's service because no
+    credentials are available. Raises ValueError for anything unexpected, so the caller can hand over to a person.
+    """
+    import httpx
+    headers = {"Authorization": f"Bearer {access_token}"}
+    own = client is None
+    client = client or httpx.Client(timeout=30)
+    try:
+        meta = client.get(f"https://graph.facebook.com/{graph_version}/{media_id}", headers=headers)
+        meta.raise_for_status()
+        url = meta.json().get("url", "")
+        if not url.startswith("https://"):
+            raise ValueError("no download address")
+        r = client.get(url, headers=headers)
+        r.raise_for_status()
+        if len(r.content) > max_bytes:
+            raise ValueError("file too large")
+        return r.content
+    except httpx.HTTPError as exc:
+        raise ValueError(f"download failed: {exc}") from exc
+    finally:
+        if own:
+            client.close()

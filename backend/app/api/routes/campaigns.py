@@ -10,15 +10,17 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import Page, get_or_404, require
+from app.api.deps import Page, current_user, get_or_404, require
 from app.core.security import utcnow
 from app.db.models import (
-    Campaign, CampaignRecipient, Contact, Newsletter,
+    Campaign, Delivery, Contact, Newsletter,
     OutreachEvent, OutreachParticipant, User,
     WhatsAppBroadcast, WhatsAppTemplate,
 )
 from app.db.session import get_db
+from app.services import approvals
 from app.services.common import audit, new_ref
+from app.services.outbound import (MODELS, RUNNING, audience, channel_of, counts, filter_problem, live_allowed)
 
 router = APIRouter(tags=["campaigns"])
 log = logging.getLogger(__name__)
@@ -28,6 +30,13 @@ log = logging.getLogger(__name__)
 def _require_status(obj, allowed: set[str], label: str = "object"):
     if obj.status not in allowed:
         raise HTTPException(409, f"This {label} is '{obj.status}' and cannot be modified in this way")
+
+
+def _checked_filter(cls, v: dict | None) -> dict | None:
+    problem = filter_problem(v) if v else None
+    if problem:
+        raise ValueError(problem)
+    return v
 
 
 # ===================================================================== Campaign serialisers
@@ -62,7 +71,7 @@ def newsletter_out(n: Newsletter) -> dict:
         "id": n.id, "ref": n.ref, "name": n.name, "subject": n.subject,
         "subject_fr": n.subject_fr, "preheader": n.preheader,
         "html_content": n.html_content, "text_content": n.text_content,
-        "template_key": n.template_key, "status": n.status,
+        "template_key": n.template_key, "status": n.status, "has_design": bool(n.blocks),
         "audience_filter": n.audience_filter,
         "schedule_at": n.schedule_at.isoformat() if n.schedule_at else None,
         "sent_at": n.sent_at.isoformat() if n.sent_at else None,
@@ -130,6 +139,7 @@ class CampaignIn(BaseModel):
     campaign_type: str = Field(default="one_time", pattern="^(one_time|recurring|drip)$")
     channel: str = Field(default="whatsapp", pattern="^(whatsapp|sms|email)$")
     audience_filter: dict = Field(default_factory=dict)
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
     content: dict = Field(default_factory=dict)
 
 
@@ -139,6 +149,7 @@ class CampaignUpdate(BaseModel):
     campaign_type: str | None = Field(default=None, pattern="^(one_time|recurring|drip)$")
     channel: str | None = Field(default=None, pattern="^(whatsapp|sms|email)$")
     audience_filter: dict | None = None
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
     content: dict | None = None
 
 
@@ -154,7 +165,7 @@ class ScheduleIn(BaseModel):
 
 @router.get("/campaigns")
 def list_campaigns(status: str | None = None, page: Page = Depends(),
-                   _: User = Depends(require("dashboard.view", "settings.manage")),
+                   _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                    db: Session = Depends(get_db)):
     stmt = select(Campaign)
     if status:
@@ -166,15 +177,11 @@ def list_campaigns(status: str | None = None, page: Page = Depends(),
 
 @router.get("/campaigns/{campaign_id}")
 def get_campaign(campaign_id: str,
-                 _: User = Depends(require("dashboard.view", "settings.manage")),
+                 _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                  db: Session = Depends(get_db)):
     c = get_or_404(db, Campaign, campaign_id)
-    # recipient stats
-    sub = select(CampaignRecipient.status, func.count()).where(
-        CampaignRecipient.campaign_id == c.id).group_by(CampaignRecipient.status)
-    stats = dict(db.execute(sub).all())
-    total_recipients = sum(stats.values())
-    return {**campaign_out(c), "recipient_stats": stats, "total_recipients": total_recipients}
+    stats = counts(db, "campaign", c.id)
+    return {**campaign_out(c), "recipient_stats": stats, "total_recipients": sum(stats.values())}
 
 
 @router.post("/campaigns", status_code=201)
@@ -194,7 +201,7 @@ def update_campaign(campaign_id: str, body: CampaignUpdate,
                     user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
     c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft"}, "campaign")
+    approvals.before_edit(db, "campaign", c, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(c, field, val)
     audit(db, user, "campaign.update", "campaign", c.id, body.model_dump(exclude_none=True))
@@ -203,50 +210,11 @@ def update_campaign(campaign_id: str, body: CampaignUpdate,
     return campaign_out(c)
 
 
-@router.post("/campaigns/{campaign_id}/submit")
-def submit_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
-                    db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft"}, "campaign")
-    c.status = "pending_approval"
-    audit(db, user, "campaign.submit", "campaign", c.id, {"ref": c.ref})
-    db.commit()
-    return campaign_out(c)
-
-
-@router.post("/campaigns/{campaign_id}/approve")
-def approve_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
-                     db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"pending_approval"}, "campaign")
-    c.status = "approved"
-    c.approved_by = user.id
-    audit(db, user, "campaign.approve", "campaign", c.id, {"ref": c.ref})
-    db.commit()
-    return campaign_out(c)
-
-
-@router.post("/campaigns/{campaign_id}/schedule")
-def schedule_campaign(campaign_id: str, body: ScheduleIn,
-                      user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"approved"}, "campaign")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    c.status = "scheduled"
-    c.schedule_at = body.schedule_at
-    audit(db, user, "campaign.schedule", "campaign", c.id,
-          {"ref": c.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
-    return campaign_out(c)
-
-
 @router.post("/campaigns/{campaign_id}/cancel")
 def cancel_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
     c = get_or_404(db, Campaign, campaign_id)
-    _require_status(c, {"draft", "pending_approval", "approved", "scheduled"}, "campaign")
+    _require_status(c, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "running"}, "campaign")
     c.status = "cancelled"
     audit(db, user, "campaign.cancel", "campaign", c.id, {"ref": c.ref})
     db.commit()
@@ -255,14 +223,14 @@ def cancel_campaign(campaign_id: str, user: User = Depends(require("settings.man
 
 @router.get("/campaigns/{campaign_id}/recipients")
 def list_campaign_recipients(campaign_id: str, page: Page = Depends(),
-                             _: User = Depends(require("dashboard.view", "settings.manage")),
+                             _: User = Depends(require("contacts.view", "settings.manage")),
                              db: Session = Depends(get_db)):
     get_or_404(db, Campaign, campaign_id)
-    stmt = select(CampaignRecipient).where(CampaignRecipient.campaign_id == campaign_id)
+    stmt = select(Delivery).where(Delivery.kind == "campaign", Delivery.target_id == campaign_id)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.order_by(CampaignRecipient.created_at.desc())
-                      .limit(page.limit).offset(page.offset)).all()
-    return {"items": [recipient_out(r) for r in rows], "total": total}
+    rows = db.scalars(stmt.order_by(Delivery.created_at.desc()).limit(page.limit).offset(page.offset)).all()
+    return {"items": [{"id": r.id, "contact_id": r.contact_id, "contact_name": r.contact.display_name,
+                       "status": r.status, "attempts": r.attempts, "error": r.error} for r in rows], "total": total}
 
 
 # ===================================================================== NEWSLETTERS
@@ -271,27 +239,29 @@ class NewsletterIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     subject: str = Field(default="", max_length=300)
     subject_fr: str = Field(default="", max_length=300)
-    preheader: str = Field(default="", max_length=300)
+    preheader: str = Field(default="", max_length=200)
     html_content: str = Field(default="", max_length=200_000)
     text_content: str = Field(default="", max_length=100_000)
-    template_key: str = Field(default="", max_length=80)
+    template_key: str = Field(default="", max_length=60)
     audience_filter: dict = Field(default_factory=dict)
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
 
 class NewsletterUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     subject: str | None = Field(default=None, max_length=300)
     subject_fr: str | None = Field(default=None, max_length=300)
-    preheader: str | None = Field(default=None, max_length=300)
+    preheader: str | None = Field(default=None, max_length=200)
     html_content: str | None = Field(default=None, max_length=200_000)
     text_content: str | None = Field(default=None, max_length=100_000)
-    template_key: str | None = Field(default=None, max_length=80)
+    template_key: str | None = Field(default=None, max_length=60)
     audience_filter: dict | None = None
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
 
 @router.get("/newsletters")
 def list_newsletters(page: Page = Depends(),
-                     _: User = Depends(require("dashboard.view", "settings.manage")),
+                     _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                      db: Session = Depends(get_db)):
     stmt = select(Newsletter)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
@@ -302,7 +272,7 @@ def list_newsletters(page: Page = Depends(),
 
 @router.get("/newsletters/{newsletter_id}")
 def get_newsletter(newsletter_id: str,
-                   _: User = Depends(require("dashboard.view", "settings.manage")),
+                   _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                    db: Session = Depends(get_db)):
     return newsletter_out(get_or_404(db, Newsletter, newsletter_id))
 
@@ -324,51 +294,12 @@ def update_newsletter(newsletter_id: str, body: NewsletterUpdate,
                       user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
     n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"draft"}, "newsletter")
+    approvals.before_edit(db, "newsletter", n, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(n, field, val)
     audit(db, user, "newsletter.update", "newsletter", n.id, body.model_dump(exclude_none=True))
     db.commit()
     db.refresh(n)
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/submit")
-def submit_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"draft"}, "newsletter")
-    n.status = "review"
-    audit(db, user, "newsletter.submit", "newsletter", n.id, {"ref": n.ref})
-    db.commit()
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/approve")
-def approve_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
-                       db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"review"}, "newsletter")
-    n.status = "approved"
-    n.approved_by = user.id
-    audit(db, user, "newsletter.approve", "newsletter", n.id, {"ref": n.ref})
-    db.commit()
-    return newsletter_out(n)
-
-
-@router.post("/newsletters/{newsletter_id}/schedule")
-def schedule_newsletter(newsletter_id: str, body: ScheduleIn,
-                        user: User = Depends(require("settings.manage")),
-                        db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
-    _require_status(n, {"approved"}, "newsletter")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    n.status = "scheduled"
-    n.schedule_at = body.schedule_at
-    audit(db, user, "newsletter.schedule", "newsletter", n.id,
-          {"ref": n.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
     return newsletter_out(n)
 
 
@@ -386,7 +317,7 @@ def delete_newsletter(newsletter_id: str, user: User = Depends(require("settings
 # ===================================================================== WHATSAPP TEMPLATES & BROADCASTS
 
 @router.get("/whatsapp/templates")
-def list_whatsapp_templates(_: User = Depends(require("dashboard.view", "settings.manage")),
+def list_whatsapp_templates(_: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                             db: Session = Depends(get_db)):
     rows = db.scalars(select(WhatsAppTemplate).order_by(WhatsAppTemplate.name)).all()
     return {"items": [template_out(t) for t in rows]}
@@ -405,7 +336,7 @@ def sync_whatsapp_templates(user: User = Depends(require("settings.manage")),
 
 @router.get("/whatsapp/broadcasts")
 def list_broadcasts(page: Page = Depends(),
-                    _: User = Depends(require("dashboard.view", "settings.manage")),
+                    _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                     db: Session = Depends(get_db)):
     stmt = select(WhatsAppBroadcast)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
@@ -416,7 +347,7 @@ def list_broadcasts(page: Page = Depends(),
 
 @router.get("/whatsapp/broadcasts/{broadcast_id}")
 def get_broadcast(broadcast_id: str,
-                  _: User = Depends(require("dashboard.view", "settings.manage")),
+                  _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
                   db: Session = Depends(get_db)):
     return broadcast_out(get_or_404(db, WhatsAppBroadcast, broadcast_id))
 
@@ -426,6 +357,7 @@ class BroadcastIn(BaseModel):
     template_id: str | None = None
     variables: dict = Field(default_factory=dict)
     audience_filter: dict = Field(default_factory=dict)
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
 
 class BroadcastUpdate(BaseModel):
@@ -433,6 +365,7 @@ class BroadcastUpdate(BaseModel):
     template_id: str | None = None
     variables: dict | None = None
     audience_filter: dict | None = None
+    _filter = field_validator("audience_filter")(classmethod(_checked_filter))
 
 
 @router.post("/whatsapp/broadcasts", status_code=201)
@@ -454,10 +387,10 @@ def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
                      user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
     b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft"}, "broadcast")
     updates = body.model_dump(exclude_none=True)
     if "template_id" in updates and updates["template_id"]:
         get_or_404(db, WhatsAppTemplate, updates["template_id"])
+    approvals.before_edit(db, "broadcast", b, user, updates)
     for field, val in updates.items():
         setattr(b, field, val)
     audit(db, user, "broadcast.update", "whatsapp_broadcast", b.id, updates)
@@ -466,43 +399,122 @@ def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
     return broadcast_out(b)
 
 
-@router.post("/whatsapp/broadcasts/{broadcast_id}/approve")
-def approve_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
-                      db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft"}, "broadcast")
-    b.status = "approved"
-    b.approved_by = user.id
-    audit(db, user, "broadcast.approve", "whatsapp_broadcast", b.id, {"ref": b.ref})
-    db.commit()
-    return broadcast_out(b)
-
-
-@router.post("/whatsapp/broadcasts/{broadcast_id}/schedule")
-def schedule_broadcast(broadcast_id: str, body: ScheduleIn,
-                       user: User = Depends(require("settings.manage")),
-                       db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"approved"}, "broadcast")
-    if body.schedule_at < utcnow():
-        raise HTTPException(422, "Schedule time must be in the future")
-    b.status = "scheduled"
-    b.schedule_at = body.schedule_at
-    audit(db, user, "broadcast.schedule", "whatsapp_broadcast", b.id,
-          {"ref": b.ref, "schedule_at": body.schedule_at.isoformat()})
-    db.commit()
-    return broadcast_out(b)
-
-
 @router.post("/whatsapp/broadcasts/{broadcast_id}/cancel")
 def cancel_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
     b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
-    _require_status(b, {"draft", "approved", "scheduled"}, "broadcast")
+    _require_status(b, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "broadcast")
     b.status = "cancelled"
     audit(db, user, "broadcast.cancel", "whatsapp_broadcast", b.id, {"ref": b.ref})
     db.commit()
     return broadcast_out(b)
+
+
+# ===================================================================== DELIVERY (all three kinds)
+
+PATHS = {"campaign": "/campaigns", "newsletter": "/newsletters", "broadcast": "/whatsapp/broadcasts"}
+
+
+def _delivery_routes(kind: str, base: str) -> None:
+    model = MODELS[kind]
+
+    def delivery(item_id: str, _: User = Depends(require("campaigns.view", "campaigns.manage", "settings.manage")),
+                 db: Session = Depends(get_db)):
+        """Who would be written to and why others would not, and what happened. Numbers only."""
+        item = get_or_404(db, model, item_id)
+        eligible, excluded = audience(db, channel_of(kind, item), item.audience_filter or {})
+        return {"status": item.status, "eligible": len(eligible), "excluded": dict(excluded),
+                "results": counts(db, kind, item.id), "live": live_allowed()}
+
+    def retry(item_id: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+        item = get_or_404(db, model, item_id)
+        rows = db.scalars(select(Delivery).where(Delivery.kind == kind, Delivery.target_id == item.id,
+                                                 Delivery.status == "failed")).all()
+        if not rows:
+            raise HTTPException(409, "There are no failed deliveries to try again")
+        if item.status not in (RUNNING[kind], "completed", "sent", "partially_sent", "failed"):
+            raise HTTPException(409, "Only something that has already started going out can be retried")
+        for row in rows:
+            row.status, row.attempts, row.next_attempt_at = "pending", 0, None
+        item.status = RUNNING[kind]
+        audit(db, user, f"{kind}.retry", kind, item.id, {"count": len(rows)})
+        db.commit()
+        return {"queued": len(rows)}
+
+    router.add_api_route(f"{base}/{{item_id}}/delivery", delivery, methods=["GET"], name=f"{kind}_delivery")
+    router.add_api_route(f"{base}/{{item_id}}/retry", retry, methods=["POST"], name=f"{kind}_retry")
+
+
+for _kind, _base in PATHS.items():
+    _delivery_routes(_kind, _base)
+
+
+# ===================================================================== APPROVAL (all three kinds): maker-checker, enforced here and in the worker
+class CommentIn(BaseModel):
+    comment: str = Field(default="", max_length=2000)
+
+
+def _approval_routes(kind: str, base: str) -> None:
+    model = MODELS[kind]
+    OUT = {"campaign": campaign_out, "newsletter": newsletter_out, "broadcast": broadcast_out}
+    manage = require("campaigns.manage", "settings.manage")
+    see = require("campaigns.view", "campaigns.manage", "settings.manage")
+
+    def status_view(item_id: str, user: User = Depends(see), db: Session = Depends(get_db)):
+        return approvals.view(db, user, kind, get_or_404(db, model, item_id))
+
+    def submit(item_id: str, user: User = Depends(manage), db: Session = Depends(get_db)):
+        item = get_or_404(db, model, item_id)
+        approvals.submit(db, kind, item, user)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def review(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.review(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def approve(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.approve(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def reject(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
+        item = get_or_404(db, model, item_id)
+        approvals.reject(db, kind, item, user, body.comment)
+        db.commit()
+        return approvals.view(db, user, kind, item)
+
+    def schedule(item_id: str, body: ScheduleIn, user: User = Depends(manage), db: Session = Depends(get_db)):
+        item = get_or_404(db, model, item_id)
+        approvals.check_for_schedule(db, kind, item, user)
+        if body.schedule_at < utcnow():
+            raise HTTPException(422, "Schedule time must be in the future")
+        item.schedule_at = body.schedule_at
+        approvals.scheduled(db, kind, item, user)
+        db.commit()
+        return {**OUT[kind](item), "approval": approvals.view(db, user, kind, item)}
+
+    for name, fn, method in (("approval", status_view, "GET"), ("submit", submit, "POST"), ("review", review, "POST"), ("approve", approve, "POST"),
+                             ("reject", reject, "POST"), ("schedule", schedule, "POST")):
+        router.add_api_route(f"{base}/{{item_id}}/{name}" if name != "approval" else f"{base}/{{item_id}}/approval", fn, methods=[method], name=f"{kind}_{name}")
+
+
+for _kind, _base in PATHS.items():
+    _approval_routes(_kind, _base)
+
+
+@router.post("/newsletters/{newsletter_id}/cancel")
+def cancel_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
+                      db: Session = Depends(get_db)):
+    n = get_or_404(db, Newsletter, newsletter_id)
+    _require_status(n, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "newsletter")
+    n.status = "cancelled"
+    audit(db, user, "newsletter.cancel", "newsletter", n.id, {"ref": n.ref})
+    db.commit()
+    return newsletter_out(n)
 
 
 # ===================================================================== OUTREACH EVENTS
@@ -535,13 +547,13 @@ class EventUpdate(BaseModel):
 class ParticipantIn(BaseModel):
     contact_id: str
     registered_via: str = Field(default="staff", pattern="^(staff|self|campaign)$")
-    notes: str = Field(default="", max_length=2000)
+    notes: str = Field(default="", max_length=300)
 
 
 class ParticipantUpdate(BaseModel):
     status: str | None = Field(default=None, pattern="^(registered|confirmed|attended|no_show|cancelled)$")
     referred: bool | None = None
-    notes: str | None = Field(default=None, max_length=2000)
+    notes: str | None = Field(default=None, max_length=300)
 
 
 @router.get("/outreach/events")
@@ -647,7 +659,7 @@ def register_participant(event_id: str, body: ParticipantIn,
 
 @router.get("/outreach/events/{event_id}/participants")
 def list_participants(event_id: str, page: Page = Depends(),
-                      _: User = Depends(require("dashboard.view", "settings.manage")),
+                      _: User = Depends(require("contacts.view", "settings.manage")),
                       db: Session = Depends(get_db)):
     get_or_404(db, OutreachEvent, event_id)
     stmt = select(OutreachParticipant).where(OutreachParticipant.event_id == event_id)

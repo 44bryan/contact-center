@@ -1,22 +1,27 @@
 import asyncio
 import json
+from typing import Literal
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import String, func, or_, select, update
 from sqlalchemy.orm import contains_eager
 from app.core.security import has_permission
 from sqlalchemy.orm import Session
 
-from app.api.deps import Page, current_user, get_or_404, require, user_from_token
+from app.api.deps import Page, current_user, get_or_404, require
 from app.channels import whatsapp
 from app.core.config import get_settings
-from app.db.models import Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, Ticket, User
+from app.db.models import AuthSession, Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, MessageMedia, Ticket, User
 from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
+from app.services import media
+from app.services import sessions
 from app.services import sla
-from app.services.common import hub
+from app.services.common import audit, hub
+from app.services.outbound import apply_receipt
 
 router = APIRouter()
 webhook_router = APIRouter()
@@ -32,7 +37,7 @@ def contact_out(c: Contact) -> dict:
 
 def conv_out(c: Conversation) -> dict:
     return {"id": c.id, "channel": c.channel, "status": c.status, "control": c.control, "priority": c.priority,
-            "assigned_user_id": c.assigned_user_id, "agent_key": c.agent_key, "last_intent": c.last_intent,
+            "assigned_user_id": c.assigned_user_id, "department_id": c.department_id, "agent_key": c.agent_key, "last_intent": c.last_intent,
             "language": c.language, "unread": c.unread, "is_test": c.is_test, "is_synthetic": c.is_synthetic,
             "tags": c.tags or [], "created_at": c.created_at.isoformat(), "updated_at": c.updated_at.isoformat(),
             "contact": contact_out(c.contact)}
@@ -40,14 +45,26 @@ def conv_out(c: Conversation) -> dict:
 
 def msg_out(m: Message) -> dict:
     return {"id": m.id, "direction": m.direction, "sender_type": m.sender_type, "sender_user_id": m.sender_user_id,
-            "body": m.body, "delivery_status": m.delivery_status, "meta": m.meta or {}, "created_at": m.created_at.isoformat()}
+            "body": m.body, "delivery_status": m.delivery_status, "meta": m.meta or {}, "created_at": m.created_at.isoformat(), "media": []}
+
+
+def with_media(db: Session, items: list[dict]) -> list[dict]:
+    found = media.for_messages(db, [m["id"] for m in items])
+    for m in items:
+        m["media"] = found.get(m["id"], [])
+    return items
 
 
 @router.get("/conversations")
 def list_conversations(status: str | None = None, channel: str | None = None, q: str | None = Query(None, max_length=100),
-                       mine: bool = False, include_test: bool = False, page: Page = Depends(),
+                       mine: bool = False, include_test: bool = False,
+                       assigned: str | None = Query(None, max_length=40, description="me | none | a user id"),
+                       control: Literal["ai", "human"] | None = None, unread: bool = False, handover: bool = False,
+                       priority: Literal["low", "normal", "high", "urgent"] | None = None, tag: str | None = Query(None, max_length=40),
+                       in_messages: bool = False, page: Page = Depends(),
                        user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
-    stmt = select(Conversation).join(Contact)
+    from app.api.deps import visible_threads
+    stmt = select(Conversation).join(Contact).where(visible_threads(user))
     if not include_test:
         stmt = stmt.where(Conversation.is_test.is_(False))
     if status == "open":
@@ -60,9 +77,28 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
         stmt = stmt.where(Conversation.channel == channel)
     if mine:
         stmt = stmt.where(Conversation.assigned_user_id == user.id)
+    if assigned == "me":
+        stmt = stmt.where(Conversation.assigned_user_id == user.id)
+    elif assigned == "none":
+        stmt = stmt.where(Conversation.assigned_user_id.is_(None))
+    elif assigned:
+        stmt = stmt.where(Conversation.assigned_user_id == assigned)
+    if control:
+        stmt = stmt.where(Conversation.control == control)
+    if unread:
+        stmt = stmt.where(Conversation.unread > 0)
+    if handover:  # the AI has asked for a person and nobody has answered yet
+        stmt = stmt.where(Conversation.status.in_(("awaiting_human", "escalated")))
+    if priority:
+        stmt = stmt.where(Conversation.priority == priority)
+    if tag:
+        stmt = stmt.where(Conversation.id.in_(select(ConversationTag.conversation_id).where(func.lower(ConversationTag.tag) == tag.strip().lower())))
     if q:
         like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like)))
+        match = [func.lower(Contact.display_name).like(like), Contact.phone.like(like)]
+        if in_messages:  # searching the text of messages is opt-in: it is slower and shows more
+            match.append(Conversation.id.in_(select(Message.conversation_id).where(Message.direction != "note", func.lower(Message.body).like(like))))
+        stmt = stmt.where(or_(*match))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     preview = (select(Message.body).where(Message.conversation_id == Conversation.id, Message.direction != "note")
                .order_by(Message.created_at.desc()).limit(1).scalar_subquery())
@@ -79,7 +115,8 @@ def get_conversation(conv_id: str, _: User = Depends(require("conversations.view
     c = get_or_404(db, Conversation, conv_id)
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
-    return {**conv_out(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": [msg_out(m) for m in reversed(msgs[:500])], "has_older": len(msgs) > 500,
+    from app.services import whatsapp_templates as wat
+    return {**conv_out(c), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
 
@@ -88,7 +125,7 @@ def _lock_thread(db: Session, conv_id: str) -> Conversation:
     # SQLite lacks SELECT FOR UPDATE. Acquire the write lock before reading ownership.
     if db.get_bind().dialect.name == "sqlite":
         db.execute(update(Conversation).where(Conversation.id == conv_id).values(updated_at=Conversation.updated_at))
-    c = db.get(Conversation, conv_id, with_for_update=True)
+    c = db.get(Conversation, conv_id, with_for_update={"of": Conversation})  # not the joined contact
     if not c:
         raise HTTPException(404, "Conversation not found")
     return c
@@ -134,6 +171,7 @@ def mark_read(conv_id: str, user: User = Depends(require("conversations.view")),
 
 
 class MessageIn(BaseModel):
+    idempotency_key: str = Field(default="", max_length=80)
     body: str = Field(min_length=1, max_length=4000)
     note: bool = False
 
@@ -149,10 +187,101 @@ def send_message(conv_id: str, body: MessageIn, user: User = Depends(require("co
         m = Message(conversation_id=c.id, direction="note", sender_type="agent", sender_user_id=user.id, body=body.body)
         db.add(m)
     else:
+        from app.services.send_claims import reserve
+        settings = get_settings()
+        live = (c.channel == "whatsapp" and settings.whatsapp_live_enabled) or (
+            c.channel == "sms" and settings.sms_api_url and settings.app_mode != "demo")
+        if live and not (c.is_test or c.is_synthetic) and not body.idempotency_key.strip():
+            raise HTTPException(422, "A live reply requires an idempotency key")
+        claim = None
+        if body.idempotency_key:
+            if c.control != "human" or c.assigned_user_id != user.id:
+                raise HTTPException(409, "Take over the conversation before replying")
+            claim, existing = reserve(db, c.id, "reply", body.idempotency_key, [user.id, body.body])
+            if existing:
+                return msg_out(existing)
+            db.expire(c)
+            c = _lock_thread(db, conv_id)
+            if c.status in ("resolved", "closed"):
+                raise HTTPException(409, "Conversation is already resolved")
         m = svc.agent_reply(db, c, user, body.body)
+        if claim:
+            db.flush()
+            claim.message_id = m.id
     db.commit()
     hub.publish({"type": "conversation.updated", "id": c.id})
     return msg_out(m)
+
+
+def _media_ok(c: Conversation) -> bool:
+    """Files go only where they are really delivered. A channel that is not connected for files gets no send control."""
+    if c.is_synthetic or c.is_test or c.channel == "playground":
+        return True
+    return c.channel == "whatsapp" and not get_settings().whatsapp_live_enabled  # recorded as simulated, never shown as delivered
+
+
+def _media_allowed(c: Conversation) -> None:
+    if not _media_ok(c):
+        raise HTTPException(409, "Sending files on this channel is not connected yet. You can add the file as an internal note.")
+
+
+@router.post("/conversations/{conv_id}/media")
+def send_media(conv_id: str, file: UploadFile = File(...), caption: str = Form("", max_length=1000), note: bool = Form(False),
+               duration_ms: int = Form(0, ge=0, le=media.MAX_VOICE_MS), waveform: str = Form("", max_length=600),
+               user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    c = _lock_thread(db, conv_id)
+    if not note and c.status in ("resolved", "closed"):
+        raise HTTPException(409, "Conversation is already resolved")
+    data = file.file.read(max(media.MAX_BYTES.values()) + 1)
+    if note:
+        m = Message(conversation_id=c.id, direction="note", sender_type="agent", sender_user_id=user.id, body=caption.strip() or "File")
+        db.add(m)
+    else:
+        _media_allowed(c)
+        m = svc.agent_reply(db, c, user, caption.strip() or "File")
+    db.flush()
+    row = media.store(db, m.id, file.filename or "", data, duration_ms=duration_ms, waveform=waveform or None)
+    m.meta = {**(m.meta or {}), "media_label": media.LABEL[row.kind]}
+    if not caption.strip():
+        m.body = media.LABEL[row.kind]
+    row.transcript_status = "none" if row.kind != "audio" else "manual"  # what staff send is not transcribed
+    audit(db, user, "media.send", "conversation", c.id, {"kind": row.kind, "size": row.size, "note": note})
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return with_media(db, [msg_out(m)])[0]
+
+
+@router.get("/media/{media_id}")
+def get_media(media_id: str, request: Request, download: bool = False, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    row = get_or_404(db, MessageMedia, media_id)
+    if row.content_type == "application/x-removed":
+        raise HTTPException(410, "This file was removed under the retention policy")
+    if not (media.media_dir() / row.id).exists():
+        raise HTTPException(404, "The file is no longer available")
+    if not request.headers.get("range"):  # one entry per opening, not one per streamed chunk
+        audit(db, user, "media.view", "message_media", row.id, {"kind": row.kind, "download": download})
+        db.commit()
+    inline = row.kind in ("image", "audio") and not download
+    return FileResponse(media.media_dir() / row.id, media_type=row.content_type, filename=row.filename,
+                        content_disposition_type="inline" if inline else "attachment",
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+                                 "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+
+class TranscriptIn(BaseModel):
+    text: str = Field(max_length=4000)
+
+
+@router.put("/media/{media_id}/transcript")
+def correct_transcript(media_id: str, body: TranscriptIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """A person types or corrects what a voice note says. The original recording is kept."""
+    row = get_or_404(db, MessageMedia, media_id)
+    if row.kind != "audio":
+        raise HTTPException(422, "Only voice notes have a transcript")
+    row.transcript, row.transcript_status = body.text.strip(), "manual"
+    audit(db, user, "media.transcript_edit", "message_media", row.id)
+    db.commit()
+    return media.media_out(row)
 
 
 @router.get("/escalations")
@@ -218,9 +347,15 @@ def remove_tag(conv_id: str, tag_id: str, _: User = Depends(require("conversatio
 
 
 @router.get("/contacts")
-def contacts(q: str | None = Query(None, max_length=100), page: Page = Depends(),
+def contacts(q: str | None = Query(None, max_length=100), tag: str | None = Query(None, max_length=40),
+             segment: str | None = Query(None, max_length=20), page: Page = Depends(),
              _: User = Depends(require("contacts.view")), db: Session = Depends(get_db)):
-    stmt = select(Contact).where(or_(Contact.phone.is_(None), ~Contact.phone.like("pg:%")))
+    stmt = select(Contact).where(or_(Contact.phone.is_(None), ~Contact.phone.like("pg:%")), Contact.merged_into_id.is_(None))
+    stmt = {"opted_in": stmt.where(Contact.consent_status == "opted_in"), "opted_out": stmt.where(Contact.consent_status == "opted_out"),
+            "no_consent": stmt.where(Contact.consent_status == "unknown"), "french": stmt.where(Contact.preferred_language == "fr"),
+            "english": stmt.where(Contact.preferred_language == "en"), "has_email": stmt.where(Contact.email.is_not(None))}.get(segment or "", stmt)
+    if tag:
+        stmt = stmt.where(func.lower(func.cast(Contact.tags, String)).like(f'%"{tag.strip().lower()}"%'))
     if q:
         like = f"%{q.lower()}%"
         stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like)))
@@ -270,6 +405,20 @@ def simulate_inbound(body: SimIn, _: User = Depends(require("conversations.reply
     return svc.handle_inbound(db, channel=body.channel, sender=body.phone, text=body.text, sender_name=body.name, synthetic=True)
 
 
+@router.post("/simulator/inbound-file")
+def simulate_inbound_file(file: UploadFile = File(...), phone: str = Form(max_length=40), text: str = Form("", max_length=1000), name: str = Form("", max_length=120),
+                          duration_ms: int = Form(0, ge=0, le=media.MAX_VOICE_MS), waveform: str = Form("", max_length=600),
+                          _: User = Depends(require("conversations.reply", "ai.playground")), db: Session = Depends(get_db)):
+    """A SIMULATED patient sends a file or a voice note, through the real pipeline. Disabled in production."""
+    if get_settings().is_production:
+        raise HTTPException(403, "The simulator is disabled in production mode")
+    data = file.file.read(max(media.MAX_BYTES.values()) + 1)
+    if not data or (media.sniff(data) or ("",))[0] == "":
+        raise HTTPException(415, "Only images, documents and voice notes are accepted")
+    return svc.handle_inbound(db, channel="whatsapp", sender=phone, text=text, sender_name=name, synthetic=True,
+                              files=[{"filename": file.filename or "", "data": data, "duration_ms": duration_ms, "waveform": waveform}])
+
+
 @router.get("/simulator/outbox")
 def demo_outbox(_: User = Depends(require("conversations.reply", "ai.playground")), db: Session = Depends(get_db)):
     if get_settings().app_mode != "demo":
@@ -294,12 +443,24 @@ def _process_whatsapp(payload: dict) -> None:
         for s in statuses:
             m = db.scalar(select(Message).where(Message.external_id == s.external_id))
             if m:
-                m.delivery_status = s.status
+                if m.delivery_status != "read" and (m.delivery_status != "delivered" or s.status == "read"):
+                    if s.status in ("read", "delivered", "failed") or (s.status == "sent" and m.delivery_status != "failed"):
+                        m.delivery_status = s.status
+            else:
+                apply_receipt(db, s.external_id, s.status)
         db.commit()
         for m in messages:
-            text = m.text or f"[{m.type} message received — media handling is not enabled yet]"
+            files = []
+            if m.media_id and m.type in ("image", "document", "audio"):
+                s = get_settings()
+                try:
+                    data = whatsapp.download_media(m.media_id, s.whatsapp_access_token, s.whatsapp_graph_version, max(media.MAX_BYTES.values()))
+                    files = [{"filename": m.type, "data": data, "external_media_id": m.media_id}]
+                except ValueError:
+                    log.warning("could not download %s for message %s", m.type, m.external_id)
+            text = m.text or ("" if files else f"[{m.type} received, but the file could not be fetched]")
             try:
-                svc.handle_inbound(db, channel="whatsapp", sender=m.sender, text=text, sender_name=m.sender_name, external_id=m.external_id)
+                svc.handle_inbound(db, channel="whatsapp", sender=m.sender, text=text, sender_name=m.sender_name, external_id=m.external_id, files=files or None)
             except Exception:  # noqa: BLE001
                 db.rollback()
                 log.exception("failed to process WhatsApp message %s", m.external_id)
@@ -323,41 +484,60 @@ async def whatsapp_webhook(request: Request, background: BackgroundTasks):
     return {"status": "received"}
 
 
+WS_RECHECK_SECONDS = 5  # a revoked session's socket is closed within this long (read from the database, so any process notices)
+
+
 @webhook_router.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
+    """Needs a one-time ticket from POST /auth/ws-ticket, offered as the subprotocol pair ("bearer", ticket). The long-lived
+    access token and the query string are never accepted here."""
     protocols = ws.scope.get("subprotocols", [])
-    # Older callers supplied the token as a query parameter. Never fall back when a protocol was offered.
-    if protocols and (len(protocols) != 2 or protocols[0] != "bearer"):
+    if len(protocols) != 2 or protocols[0] != "bearer":
         await ws.close(code=4401)
         return
-    token = protocols[1] if protocols else ws.query_params.get("token", "")
+    allowed_by_event = {
+        "conversation.updated": ("conversations.view",),
+        "notification.created": ("conversations.view",),
+        "governance.updated": ("governance.manage", "ai.view"),
+        "settings.updated": ("settings.manage",),
+    }
 
-    def authorized():
+    def grant(user):
+        from app.api.deps import patient_scope
+        if patient_scope(user) not in ("demo", "all"):
+            ws.state.allowed = set()
+            return
+        ws.state.allowed = {key for key, perms in allowed_by_event.items() if any(has_permission(user.role.permissions or [], p) for p in perms)}
+
+    def open_session():
         with SessionLocal() as db:
-            user = user_from_token(db, token)
-            if not user:
+            found = sessions.redeem_ws_ticket(db, protocols[1])
+            if not found:
+                return None
+            grant(found[0])
+            return found[1].id
+
+    def still_valid(sid: str):
+        with SessionLocal() as db:
+            sess = db.get(AuthSession, sid)
+            found = sessions.session_user(db, sid, sess.user_id, touch=False) if sess else None
+            if not found:
                 return False
-            allowed = {
-                "conversation.updated": ("conversations.view",),
-                "notification.created": ("conversations.view",),
-                "governance.updated": ("governance.manage", "ai.view"),
-                "settings.updated": ("settings.manage",),
-            }
-            ws.state.allowed = {key for key, perms in allowed.items()
-                                if any(has_permission(user.role.permissions or [], p) for p in perms)}
+            grant(found[0])  # rights follow the role as it is now
             return True
 
-    if not await asyncio.to_thread(authorized):
+    sid = await asyncio.to_thread(open_session)
+    if not sid:
         await ws.close(code=4401)
         return
     await hub.connect(ws)
     try:
         while True:
             try:
-                await asyncio.wait_for(ws.receive_text(), timeout=60)
+                await asyncio.wait_for(ws.receive_text(), timeout=WS_RECHECK_SECONDS)
             except asyncio.TimeoutError:
                 pass
-            if not await asyncio.to_thread(authorized):
+            if not await asyncio.to_thread(still_valid, sid):
                 await ws.close(code=4401)
                 break
     except WebSocketDisconnect:

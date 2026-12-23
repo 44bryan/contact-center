@@ -18,10 +18,10 @@ pytest.importorskip("httpx")
 
 _tmp = tempfile.mkdtemp()
 os.environ.update({
-    "APP_MODE": "demo", "DATABASE_URL": f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
+    "APP_MODE": "demo", "API_RATE_LIMIT_PER_MINUTE": "0", "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmp}/test.db", "SEED_DEMO_DATA": "true",
     "SEED_ADMIN_EMAIL": "admin@test.local", "SEED_ADMIN_PASSWORD": "Test-Admin-2026",
     "WHATSAPP_APP_SECRET": "test-secret", "WHATSAPP_VERIFY_TOKEN": "verify-me",
-    "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups",
+    "RUN_SCHEDULER": "false", "BACKUP_DIR": f"{_tmp}/backups", "UPLOAD_DIR": f"{_tmp}/uploads",
     "BACKUP_KEY": "aGVsbG8taGVsbG8taGVsbG8taGVsbG8taGVsbG8tMTI=",  # test-only Fernet key
 })
 
@@ -56,6 +56,9 @@ def make_user(client, admin, role_name, email):
     role_id = next(r["id"] for r in roles if r["name"] == role_name)
     r = client.post(f"{API}/users", headers=admin, json={"email": email, "full_name": role_name, "password": "Agent-Pass-2026", "role_id": role_id})
     assert r.status_code == 200, r.text
+    from app.api.routes.auth_users import _login_limiter
+
+    _login_limiter._events.clear()  # the tests sign in far more often than one address may
     token = client.post(f"{API}/auth/login", json={"email": email, "password": "Agent-Pass-2026"}).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
@@ -127,7 +130,12 @@ def test_human_takeover_silences_ai_and_release_restores_it(client, admin):
     assert client.post(f"{API}/conversations/{conv_id}/messages", headers=admin, json={"body": "hi"}).status_code == 409
     assert client.post(f"{API}/conversations/{conv_id}/takeover", headers=admin).json()["control"] == "human"
     assert say(client, admin, phone, "What are your opening hours?")["reply"] is None
-    assert client.post(f"{API}/conversations/{conv_id}/messages", headers=admin, json={"body": "A human here."}).status_code == 200
+    url = f"{API}/conversations/{conv_id}/messages"
+    payload = {"body": "A human here.", "idempotency_key": "repeat-reply"}
+    first = client.post(url, headers=admin, json=payload)
+    assert first.status_code == 200
+    assert client.post(url, headers=admin, json=payload).json()["id"] == first.json()["id"]
+    assert client.post(url, headers=admin, json={**payload, "body": "Changed"}).status_code == 409
     assert client.post(f"{API}/conversations/{conv_id}/release", headers=admin).json()["control"] == "ai"
     assert "7:30" in say(client, admin, phone, "What are your opening hours?")["reply"]
 
@@ -305,11 +313,17 @@ def test_conversation_ownership_and_resolution(client, admin):
 
 
 def test_websocket_protocol(client, admin):
-    with client.websocket_connect("/ws", subprotocols=["bearer", admin["Authorization"].split()[1]]) as socket:
+    from starlette.websockets import WebSocketDisconnect
+    ticket = client.post(f"{API}/auth/ws-ticket", headers=admin).json()["ticket"]
+    with client.websocket_connect("/ws", subprotocols=["bearer", ticket]) as socket:
         assert socket.accepted_subprotocol == "bearer"
-    with client.websocket_connect("/ws?token=" + admin["Authorization"].split()[1]) as legacy:
-        assert legacy.accepted_subprotocol is None
-
+    token = admin["Authorization"].split()[1]
+    # SEC-04: neither the long-lived token in the URL nor as the protocol value opens the feed any more
+    for kwargs in ({"url": "/ws?token=" + token}, {"url": "/ws", "subprotocols": ["bearer", token]}):
+        with pytest.raises(WebSocketDisconnect) as refused:
+            with client.websocket_connect(**kwargs) as socket:
+                socket.receive_text()
+        assert refused.value.code == 4401
 
 
 def test_simultaneous_takeover(client, admin):
@@ -390,3 +404,29 @@ def test_create_campaign_newsletter_and_event(client, admin):
         assert listed.status_code == 200
         row = next(x for x in listed.json()["items"] if x["id"] == r.json()["id"])
         assert row["ref"].startswith(prefix)
+
+
+def test_concurrent_claim_and_worker_loss(client):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from app.db.session import SessionLocal
+    from app.services.send_claims import reserve
+
+    ready = Barrier(2)
+
+    def claim():
+        with SessionLocal() as db:
+            ready.wait(timeout=10)
+            try:
+                reserve(db, "synthetic-claim", "template", "once", ["test"])
+                return 201  # simulate worker loss before recording a result
+            except HTTPException as error:
+                return error.status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        attempts = [pool.submit(claim) for _ in range(2)]
+        assert sorted(job.result() for job in attempts) == [201, 409]
+    with SessionLocal() as db, pytest.raises(HTTPException) as failure:
+        reserve(db, "synthetic-claim", "template", "once", ["test"])
+    assert failure.value.status_code == 409

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -66,23 +67,31 @@ class SmtpEmailSender:
             raise ValueError("SMTP host and sender address are required")
         self.host, self.port, self.user, self.password, self.sender = host, port, user, password, sender
 
-    def send(self, to: str, subject: str, body: str, attachment: tuple[str, bytes, str] | None = None) -> dict:
+    def send(self, to: str, subject: str, body: str, attachment: tuple[str, bytes, str] | None = None, html: str | None = None) -> dict:
+        from app.core import pilot
+        if (stop := pilot.blocked("email", to)):
+            return stop
         msg = EmailMessage()
         msg["From"], msg["To"], msg["Subject"] = self.sender, to, subject
         msg.set_content(body)
+        if html:
+            msg.add_alternative(html, subtype="html")
         if attachment:
             name, data, mime = attachment
             maintype, _, subtype = mime.partition("/")
             msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=name)
         try:
-            with smtplib.SMTP(self.host, self.port, timeout=20) as smtp:
-                smtp.starttls()
+            from types import SimpleNamespace
+
+            from app.core.config import get_settings
+            from app.services.mail import open_smtp  # one place decides starttls, ssl or (local only) none
+            with open_smtp(SimpleNamespace(smtp_host=self.host, smtp_port=self.port, smtp_security=get_settings().smtp_security), 20) as smtp:
                 if self.user:
                     smtp.login(self.user, self.password)
                 smtp.send_message(msg)
             return {"ok": True, "status": "sent"}
         except (smtplib.SMTPException, OSError) as exc:
-            return {"ok": False, "status": "failed", "error": str(exc)[:200]}
+            return {"ok": False, "status": "unknown", "error": "SMTP outcome unknown"}
 
 
 class HttpSmsSender:
@@ -100,6 +109,10 @@ class HttpSmsSender:
 
     def send_text(self, to: str, body: str) -> dict:
         import httpx
+
+        from app.core import pilot
+        if (stop := pilot.blocked("phone", to)):
+            return stop
         payload = {self.field_to: to, self.field_text: body}
         if self.sender_id:
             payload["from"] = self.sender_id
@@ -107,7 +120,9 @@ class HttpSmsSender:
             resp = httpx.post(self.url, json=payload, timeout=15,
                               headers={"Authorization": f"Bearer {self.token}"} if self.token else {})
         except httpx.HTTPError as exc:
-            return {"ok": False, "external_id": None, "status": "failed", "error": f"network: {exc}"[:200]}
+            return {"ok": False, "external_id": None, "status": "unknown", "error": "SMS outcome unknown"}
+        if resp.status_code >= 500 or resp.status_code == 408:
+            return {"ok": False, "status": "unknown", "error": "SMS outcome unknown"}
         if resp.status_code >= 400:
             return {"ok": False, "external_id": None, "status": "failed", "error": resp.text[:200]}
         return {"ok": True, "external_id": None, "status": "sent"}

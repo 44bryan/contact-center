@@ -189,6 +189,10 @@ class DbHospitalBackend:
                    description=description, due_at=utcnow() + timedelta(hours=hours), is_synthetic=self.synthetic,
                    history=[{"at": utcnow().isoformat(), "status": "open", "by": "AI assistant"}])
         self.db.add(t)
+        self.db.flush()
+        if not self.synthetic:
+            from app.services import workflows
+            workflows.emit(self.db, "complaint.opened", {"contact_id": contact_id, "conversation_id": conversation_id, "kind": "complaint"}, t.id)
         self.db.commit()
         return {"ref": t.ref}
 

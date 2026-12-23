@@ -1,5 +1,1097 @@
 // French text, loaded only when French is selected. One entry on each line: English|French. A line without "|" is the same in both languages.
 const SRC = `
+Submitted by|Soumis par
+Scheduled by|Planifié par
+Sent to WhatsApp|Envoyé sur WhatsApp
+Template saved as a local draft|Modèle enregistré comme brouillon local
+Edit template (saved as a new version)|Modifier le modèle (enregistré comme nouvelle version)
+Templates that Meta paused, disabled or no longer lists. Messages using them are blocked|Modèles que Meta a suspendus, désactivés ou ne liste plus. Les messages qui les utilisent sont bloqués
+This template is not usable|Ce modèle n’est pas utilisable
+Approve the wording first|Approuvez d’abord le texte
+Header (optional, text only)|En-tête (facultatif, texte seulement)
+Footer (optional)|Pied de page (facultatif)
+Create the starter drafts?|Créer les brouillons de départ ?
+Approve this wording?|Approuver ce texte ?
+Wording approved|Texte approuvé
+Who approves bulk messages|Qui approuve les envois groupés
+The person who writes or submits a campaign, newsletter or broadcast can never review or approve it. The hospital confirms which roles, for example the Administrative Director and Deputy.|La personne qui rédige ou soumet une campagne, une lettre d’information ou une diffusion ne peut jamais la relire ni l’approuver. L’hôpital confirme les rôles, par exemple le Directeur administratif et son adjoint.
+Reviewers|Relecteurs
+Approvers|Approbateurs
+A review is required before approval|Une relecture est requise avant l’approbation
+The reviewer and the approver must be different people|Le relecteur et l’approbateur doivent être deux personnes différentes
+MICEI Blue|MICEI Bleu
+The default. Hospital blue navigation and actions.|Par défaut. Navigation et actions en bleu hôpital.
+Teal navigation and actions.|Navigation et actions en bleu-vert.
+WhatsApp Templates|Modèles WhatsApp
+Local draft|Brouillon local
+Submitted, waiting for Meta|Soumis, en attente de Meta
+Approved by Meta|Approuvé par Meta
+Rejected by Meta|Refusé par Meta
+Paused by Meta|Suspendu par Meta
+Disabled by Meta|Désactivé par Meta
+Send an approved template|Envoyer un modèle approuvé
+WhatsApp window closed: a template is needed|Fenêtre WhatsApp fermée : un modèle est nécessaire
+WhatsApp window closes in {x}|La fenêtre WhatsApp se ferme dans {x}
+WhatsApp window open, {x} left|Fenêtre WhatsApp ouverte, {x} restantes
+Simulated, nothing is delivered|Simulé, rien n'est remis
+simulated, not delivered|simulé, non remis
+The 24-hour window is closed. WhatsApp only allows a template that Meta has approved.|La fenêtre de 24 heures est fermée. WhatsApp n'autorise qu'un modèle approuvé par Meta.
+The 24-hour WhatsApp window is closed. You cannot type a free message. Send an approved template instead.|La fenêtre WhatsApp de 24 heures est fermée. Vous ne pouvez pas écrire de message libre. Envoyez plutôt un modèle approuvé.
+Search templates|Rechercher des modèles
+All languages|Toutes les langues
+Marketing|Marketing
+No approved template|Aucun modèle approuvé
+Only templates approved by Meta can be sent. Ask a supervisor, or use another channel.|Seuls les modèles approuvés par Meta peuvent être envoyés. Demandez à un superviseur ou utilisez un autre canal.
+Not the patient's language|Pas la langue du patient
+Example|Exemple
+This patient can receive this message.|Ce patient peut recevoir ce message.
+Review and confirm|Vérifier et confirmer
+Record simulated message|Enregistrer le message simulé
+WhatsApp is not connected for patients. This message will be recorded as simulated and will not be delivered.|WhatsApp n'est pas connecté pour les patients. Ce message sera enregistré comme simulé et ne sera pas remis.
+This message will be sent to the patient's WhatsApp now.|Ce message sera envoyé maintenant sur le WhatsApp du patient.
+Recorded as simulated. Nothing was delivered to the patient.|Enregistré comme simulé. Rien n'a été remis au patient.
+Create starter drafts|Créer les brouillons de départ
+Sync from Meta|Synchroniser avec Meta
+Save as local draft|Enregistrer comme brouillon local
+Message text|Texte du message
+Example value|Valeur d'exemple
+Meaning|Signification
+Variables|Variables
+Submit to Meta|Soumettre à Meta
+Approve wording|Approuver le texte
+New version|Nouvelle version
+WhatsApp is not connected for templates.|WhatsApp n'est pas connecté pour les modèles.
+Missing|Manquant
+The hospital must approve this wording before it is sent to Meta.|L'hôpital doit approuver ce texte avant son envoi à Meta.
+The hospital approved this wording.|L'hôpital a approuvé ce texte.
+Never synced|Jamais synchronisé
+Last synced|Dernière synchronisation
+Active sessions|Sessions actives
+The devices where you are signed in. Sign out any you do not recognise.|Les appareils où vous êtes connecté. Déconnectez ceux que vous ne reconnaissez pas.
+Sign out everywhere|Se déconnecter partout
+Every device, including this one, is signed out at once.|Tous les appareils, y compris celui-ci, sont déconnectés immédiatement.
+This device|Cet appareil
+Unknown device|Appareil inconnu
+Last active|Dernière activité
+Signed out|Déconnecté
+Sign out all sessions|Déconnecter toutes les sessions
+Sign this person out everywhere?|Déconnecter cette personne partout ?
+Every device is signed out at once. The account stays active.|Tous les appareils sont déconnectés immédiatement. Le compte reste actif.
+Signed out everywhere|Déconnecté partout
+No active sessions|Aucune session active
+Sign-in security|Sécurité de connexion
+Signing out ends a session on the server at once. These limits apply to everyone.|La déconnexion met fin à la session sur le serveur immédiatement. Ces limites s’appliquent à tous.
+Longest sign-in (hours)|Durée maximale de connexion (heures)
+A person signs in again after this time, whatever they are doing.|La personne se reconnecte après ce délai, quoi qu’elle fasse.
+Sign out after no activity (minutes)|Déconnexion après inactivité (minutes)
+Not more than the longest sign-in.|Pas plus que la durée maximale de connexion.
+Sign-in token life (minutes)|Durée du jeton de connexion (minutes)
+Returned with this comment:|Renvoyé avec ce commentaire :
+You prepared this, so someone else must review and approve it.|Vous l'avez préparé : une autre personne doit le relire et l'approuver.
+Comment (required to send it back)|Commentaire (obligatoire pour le renvoyer)
+Send back|Renvoyer
+Approval history|Historique des approbations
+Returned|Renvoyé
+Approval cancelled|Approbation annulée
+A different person must review and approve it. Changing it afterwards cancels those approvals.|Une autre personne doit le relire et l'approuver. Toute modification ultérieure annule ces approbations.
+Submit this broadcast for approval?|Soumettre cette diffusion pour approbation ?
+Submit|Soumettre
+Submitted for approval|Soumis pour approbation
+Comment|Commentaire
+Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.|Lu d’après les mots écrits par les patients, par des règles bilingues fixes sauf si un modèle est choisi dans les tâches d’IA.
+These are signals in the words patients used. They do not say how a person feels or anything about their health. Read the conversation before you act.|Ce sont des signaux dans les mots employés par les patients. Ils ne disent ni ce que ressent une personne ni rien sur sa santé. Lisez la conversation avant d’agir.
+Only {n} conversations have a result, fewer than {m}. Treat the shares below as a first look, not a trend.|Seules {n} conversations ont un résultat, moins de {m}. Prenez les parts ci-dessous comme un premier aperçu, pas comme une tendance.
+Over time|Au fil du temps
+Conversations with a result, by day|Conversations avec un résultat, par jour
+Not enough days to show a trend|Pas assez de jours pour montrer une tendance
+A trend needs results on at least two different days.|Une tendance demande des résultats sur au moins deux jours différents.
+How sure the analysis is|Fiabilité de l’analyse
+Low confidence results need a person|Les résultats peu fiables demandent une personne
+Nothing analysed yet|Rien d’analysé pour l’instant
+Results appear after the first analysis.|Les résultats apparaissent après la première analyse.
+Medium|Moyenne
+{a} checked by a person, {b} changed.|{a} vérifiés par une personne, {b} modifiés.
+{n} from call or voice-note transcripts.|{n} issus de transcriptions d’appels ou de notes vocales.
+Method|Méthode
+Complaint wording|Mots de réclamation
+Conversations that mention a complaint or a refund|Conversations qui mentionnent une plainte ou un remboursement
+No complaint wording found|Aucun mot de réclamation trouvé
+Conversations that use complaint wording are counted here.|Les conversations qui emploient des mots de réclamation sont comptées ici.
+{a} conversations, {b} of them read as negative.|{a} conversations, dont {b} lues comme négatives.
+By department|Par département
+No department results|Aucun résultat par département
+Results are grouped by the department of each conversation.|Les résultats sont regroupés par département de chaque conversation.
+No department yet|Pas encore de département
+{n} results|{n} résultats
+For a supervisor to check|À vérifier par un superviseur
+Negative, mixed or unsure results nobody has reviewed|Résultats négatifs, mixtes ou incertains que personne n’a vérifiés
+Nothing to check|Rien à vérifier
+Results that need a person appear here.|Les résultats qui demandent une personne apparaissent ici.
+Results to check|Résultats à vérifier
+Reading|Lecture
+Topics|Sujets
+Date|Date
+Correct to|Corriger en
+Correct to…|Corriger en…
+Result corrected|Résultat corrigé
+AI tasks|Tâches d’IA
+Each job can use its own provider, time limit and fallback|Chaque tâche peut avoir son propre fournisseur, sa limite de temps et son secours
+If an AI provider is slow or down, the conversation goes to staff. The contact centre keeps working without any AI.|Si un fournisseur d’IA est lent ou en panne, la conversation passe au personnel. Le centre de contact continue de fonctionner sans IA.
+Task|Tâche
+Fallbacks|Secours
+Limit|Limite
+Last check|Dernier contrôle
+On this network|Sur ce réseau
+Outside provider|Fournisseur externe
+Built-in test provider|Fournisseur de test intégré
+No feature calls a model for this yet|Aucune fonction n’appelle encore un modèle pour cette tâche
+Answered|A répondu
+This AI task is on|Cette tâche d’IA est activée
+Off means staff do this job themselves.|Désactivée : le personnel fait ce travail lui-même.
+The default provider|Le fournisseur par défaut
+Model (blank uses the provider's)|Modèle (vide : celui du fournisseur)
+Time limit (seconds)|Limite de temps (secondes)
+Retries before the fallback|Nouvelles tentatives avant le secours
+First fallback|Premier secours
+Second fallback|Deuxième secours
+A fallback outside this network may be used|Un secours hors de ce réseau peut être utilisé
+Patient text would leave this network. Leave off unless the hospital has authorised it.|Le texte des patients quitterait ce réseau. Laissez désactivé sans autorisation de l’hôpital.
+Smallest confidence to answer (0 to 1, blank uses the global setting)|Confiance minimale pour répondre (0 à 1, vide : réglage général)
+AI task saved|Tâche d’IA enregistrée
+Patient chatbot|Assistant pour les patients
+Answers from approved documents|Réponses issues des documents approuvés
+Embeddings|Représentations vectorielles
+Conversation summaries|Résumés de conversation
+Sentiment analysis|Analyse du sentiment
+Intent detection|Détection de l’intention
+Speech to text|Reconnaissance vocale
+Text to speech|Synthèse vocale
+Translation|Traduction
+Agent assistance|Aide à l’agent
+Document answers|Réponses documentaires
+Summaries|Résumés
+Intent|Intention
+Requests each day|Requêtes par jour
+Calls to an AI model, by date in UTC|Appels à un modèle d’IA, par date UTC
+Time to the answer, all providers|Délai de réponse, tous fournisseurs
+Median|Médiane
+Slowest 5%|5 % les plus lents
+No AI calls in this period|Aucun appel d’IA sur cette période
+Calls appear here once an AI provider answers patients or staff. The built-in test provider records none.|Les appels apparaissent ici quand un fournisseur d’IA répond aux patients ou au personnel. Le fournisseur de test intégré n’en enregistre aucun.
+By provider and model|Par fournisseur et modèle
+Cost is an estimate from the unit prices set for each provider|Le coût est une estimation d’après les prix unitaires de chaque fournisseur
+By AI job|Par tâche d’IA
+Which task the calls were made for|Pour quelle tâche les appels ont été faits
+Requests by AI job|Requêtes par tâche d’IA
+Requests|Requêtes
+Tokens in|Jetons en entrée
+Tokens out|Jetons en sortie
+Estimated cost|Coût estimé
+Month by month|Mois par mois
+Calculated AI cost, and what suppliers billed|Coût d’IA calculé, et ce que les fournisseurs ont facturé
+The AI figure is calculated from token use and unit prices. Billed figures are only what someone typed in from an invoice. A month with nothing typed in shows a dash, not zero.|Le chiffre d’IA est calculé d’après les jetons et les prix unitaires. Les montants facturés sont seulement ceux saisis d’après une facture. Un mois sans saisie affiche un tiret, pas zéro.
+Month|Mois
+AI, calculated|IA, calculé
+Billed, typed in|Facturé, saisi
+Estimates, typed in|Estimations saisies
+Messages sent|Messages envoyés
+Cost type|Type de coût
+Kind|Nature
+Billed (from an invoice)|Facturé (d’après une facture)
+My estimate|Mon estimation
+Amount|Montant
+Invoice or receipt number|Numéro de facture ou de reçu
+What is it based on?|Sur quoi est-ce basé ?
+Add cost|Ajouter un coût
+Cost saved|Coût enregistré
+Cost removed|Coût supprimé
+Typed-in costs|Coûts saisis
+Billed|Facturé
+No costs have been typed in. Add an invoice amount above when one arrives.|Aucun coût saisi. Ajoutez un montant de facture ci-dessus à sa réception.
+Email provider|Fournisseur de messagerie
+Telephony|Téléphonie
+Infrastructure|Infrastructure
+Test the connection|Tester la connexion
+Test passed|Test réussi
+Test failed|Test échoué
+Tested {x}|Testé {x}
+Last worked {x}|Dernier succès {x}
+Test result|Résultat du test
+How to set this up|Comment le configurer
+Background worker|Tâches de fond
+Incoming webhooks|Webhooks entrants
+Speech to text and text to speech|Reconnaissance et synthèse vocales
+Reminders, campaigns, workflows|Rappels, campagnes, workflows
+Where everything is stored|Où tout est stocké
+Messages arriving from outside|Messages arrivant de l’extérieur
+Transcripts and spoken replies|Transcriptions et réponses vocales
+Conversation summary|Résumé de la conversation
+Summary|Résumé
+No summary yet. One is made when a patient is passed to staff and when the conversation is resolved.|Pas encore de résumé. Il est créé quand un patient est transmis au personnel et quand la conversation est résolue.
+Written by an AI model|Rédigé par un modèle d’IA
+Edited by staff|Modifié par le personnel
+Made from the record by fixed rules|Établi à partir du dossier par des règles fixes
+At handover|Au transfert
+At closing|À la clôture
+Written on request|Rédigé sur demande
+Made again|Refait
+version {n}|version {n}
+Version {n}|Version {n}
+A working note for staff. It is not verified clinical information. Check it against the conversation.|Note de travail pour le personnel. Ce n’est pas une information clinique vérifiée. Vérifiez-la avec la conversation.
+Reason for contact|Motif du contact
+Main enquiries|Demandes principales
+Information provided|Informations données
+Pending requests|Demandes en attente
+Actions completed|Actions réalisées
+Recommended follow-up|Suivi recommandé
+Escalation reason|Motif de transmission
+one per line|une par ligne
+Save as a new version|Enregistrer comme nouvelle version
+Make it again|Refaire
+Make a summary|Faire un résumé
+Summary made again|Résumé refait
+Summary saved|Résumé enregistré
+Earlier versions ({n})|Versions précédentes ({n})
+Hide earlier versions|Masquer les versions précédentes
+Media received|Média reçu
+No consent recorded|Aucun consentement enregistré
+Prefer French|Préfèrent le français
+Prefer English|Préfèrent l’anglais
+Have an email address|Ont une adresse e-mail
+Only patients who agreed to news by email, and who have not unsubscribed or bounced, receive it. Opens and clicks are not tracked. With no mail provider connected, nothing is delivered to anyone.|Seuls les patients qui ont accepté de recevoir des nouvelles par e-mail, et qui ne se sont pas désabonnés ni n’ont rebondi, la reçoivent. Les ouvertures et les clics ne sont pas suivis. Sans fournisseur de messagerie connecté, rien n’est livré à personne.
+This newsletter was designed in the studio. Open the studio to change its content.|Cette lettre d’information a été conçue dans le studio. Ouvrez le studio pour modifier son contenu.
+Trigger|Déclencheur
+Current password|Mot de passe actuel
+Change it whenever you wish. Other devices are signed out.|Changez-le quand vous le souhaitez. Les autres appareils sont déconnectés.
+Media view|Consultation d’un média
+Media send|Envoi d’un média
+Media transcript edit|Modification d’une transcription
+Auth password changed|Mot de passe modifié
+User password reset|Mot de passe réinitialisé
+Retention policy create|Création d’une règle de conservation
+Shift create|Création d’un service
+Workflow test|Test d’un workflow
+Newsletter test send|Envoi d’essai d’une lettre d’information
+Newsletter design|Conception d’une lettre d’information
+Task complete|Tâche terminée
+Task create|Tâche créée
+Contact update|Patient modifié
+Contact create|Patient créé
+No saved reply matches. Press Escape to write freely.|Aucune réponse enregistrée ne correspond. Appuyez sur Échap pour écrire librement.
+Enter picks the first one.|Entrée choisit la première.
+Clear the dates|Effacer les dates
+Data governance|Gouvernance des données
+Policies|Politiques
+Clean-ups|Nettoyages
+Patient requests|Demandes des patients
+Holds|Blocages
+Approved policies|Politiques approuvées
+Requests open|Demandes ouvertes
+Active holds|Blocages actifs
+Draft policies|Politiques en brouillon
+{n} overdue|{n} en retard
+Retention policies|Politiques de conservation
+Each needs the rule it comes from, and approval by a second person|Chacune exige la règle dont elle découle et l'approbation d'une seconde personne
+New retention policy|Nouvelle politique de conservation
+Save as a draft|Enregistrer comme brouillon
+Policy saved as a draft|Politique enregistrée comme brouillon
+No policies yet|Aucune politique
+Nothing is removed until a policy is written, approved and run.|Rien n'est supprimé tant qu'une politique n'est pas rédigée, approuvée et exécutée.
+No retention period is set by this system. The hospital decides each period and the rule it comes from. Nothing is removed automatically.|Ce système ne fixe aucune durée de conservation. L'hôpital décide de chaque durée et de la règle dont elle découle. Rien n'est supprimé automatiquement.
+What it covers|Ce qu'elle couvre
+Keep for (days)|Conserver pendant (jours)
+Keep for|Conserver
+At least 30. The hospital decides this period.|Au moins 30. L'hôpital décide de cette durée.
+The rule it comes from|La règle dont elle découle
+The hospital policy or legal obligation. It is kept with the approval.|La politique de l'hôpital ou l'obligation légale. Elle est conservée avec l'approbation.
+days|jours
+Then|Ensuite
+Anonymise|Anonymiser
+See what it would affect|Voir ce qu'elle toucherait
+Prepare a clean-up|Préparer un nettoyage
+Clean-up prepared. Another person must approve it.|Nettoyage préparé. Une autre personne doit l'approuver.
+Retire this policy?|Retirer cette politique ?
+It can no longer be run.|Elle ne pourra plus être exécutée.
+records are old enough right now.|enregistrements sont assez anciens en ce moment.
+Only the first batch is counted.|Seul le premier lot est compté.
+Records under a hold, and people with an open complaint, follow-up or appointment, are left out.|Les enregistrements sous blocage et les personnes ayant une plainte, un suivi ou un rendez-vous ouvert sont exclus.
+Audit logs are never removed here.|Les journaux d'audit ne sont jamais supprimés ici.
+Medical records are not held by this system and are never touched by it.|Les dossiers médicaux ne sont pas conservés par ce système et ne sont jamais touchés par lui.
+Conversation text|Texte des conversations
+Attachments and voice notes|Pièces jointes et notes vocales
+Call records|Journal des appels
+Inactive patient contacts|Contacts patients inactifs
+Newsletter test mailbox|Boîte de test des newsletters
+The words of closed conversations and their voice-note transcripts are removed. The dates, channel, outcome and counts stay for reports.|Le texte des conversations closes et les transcriptions des notes vocales sont supprimés. Les dates, canal, issue et totaux restent pour les rapports.
+Pictures, documents and voice recordings of closed conversations are deleted. The message stays, marked as removed.|Les images, documents et enregistrements vocaux des conversations closes sont supprimés. Le message reste, marqué comme supprimé.
+The caller's number is masked. The date, length and outcome stay for reports.|Le numéro de l'appelant est masqué. La date, la durée et l'issue restent pour les rapports.
+Name, number, email, notes and tags are removed from contacts with no activity. Their counts stay in reports.|Le nom, le numéro, l'e-mail, les notes et les étiquettes sont supprimés des contacts sans activité. Leurs totaux restent dans les rapports.
+Test emails kept inside the application are deleted. Nobody ever received them.|Les e-mails de test conservés dans l'application sont supprimés. Personne ne les a jamais reçus.
+Prepared by one person, approved by another, then carried out once|Préparé par une personne, approuvé par une autre, puis exécuté une seule fois
+No clean-ups yet|Aucun nettoyage
+Prepare one from an approved policy.|Préparez-en un à partir d'une politique approuvée.
+Records|Enregistrements
+Approved by|Approuvé par
+Carry out|Exécuter
+Carry out this clean-up?|Exécuter ce nettoyage ?
+The words or files are removed for good. It cannot be undone.|Les textes ou fichiers sont supprimés définitivement. Impossible de revenir en arrière.
+Carry it out|L'exécuter
+Retention holds|Blocages de conservation
+While a hold is active nothing about that person is removed|Tant qu'un blocage est actif, rien concernant cette personne n'est supprimé
+Place a hold|Placer un blocage
+Place the hold|Placer le blocage
+Hold placed|Blocage placé
+Hold released|Blocage levé
+No holds|Aucun blocage
+Place one when records must be kept, for example during a dispute.|Placez-en un quand des dossiers doivent être conservés, par exemple pendant un litige.
+Placed by|Placé par
+Released|Levé
+Release|Lever
+Why|Pourquoi
+At least 5 characters.|Au moins 5 caractères.
+Choose a patient|Choisissez un patient
+Patients' requests about their data|Demandes des patients sur leurs données
+See, correct or remove. Medical records are held elsewhere|Consulter, corriger ou supprimer. Les dossiers médicaux sont conservés ailleurs
+Record a request|Enregistrer une demande
+Request recorded|Demande enregistrée
+No requests|Aucune demande
+Record a request when a patient asks.|Enregistrez une demande quand un patient la fait.
+How was the person's identity checked?|Comment l'identité de la personne a-t-elle été vérifiée ?
+Why is it refused?|Pourquoi est-elle refusée ?
+Prepare the copy|Préparer la copie
+Apply the correction|Appliquer la correction
+Remove this person's details?|Supprimer les données de cette personne ?
+Their name, number, email and the words they wrote are removed for good. Dates and counts stay.|Son nom, son numéro, son e-mail et ses textes sont supprimés définitivement. Les dates et totaux restent.
+A copy of their data|Une copie de ses données
+Correct a detail|Corriger une information
+Remove their details|Supprimer ses données
+Detail|Information
+New value|Nouvelle valeur
+What they asked|Ce qu'ils ont demandé
+copy of their data|copie de ses données
+This copy is shown once and is not kept. Give it to the patient only after the identity check, in person or by a secure way.|Cette copie est affichée une seule fois et n'est pas conservée. Remettez-la au patient seulement après la vérification d'identité, en personne ou de façon sécurisée.
+Download|Télécharger
+Blocked: see the reasons|Bloqué : voir les raisons
+On leave|En congé
+On a break|En pause
+On shift|En service
+Not scheduled|Non planifié
+Not online|Pas en ligne
+No shift|Sans service
+On shift now|En service maintenant
+Scheduled but not online|Planifiés mais pas en ligne
+Online without a shift|En ligne sans service
+Check on them|À vérifier
+Today is a closed holiday: {name}. Only urgent cases are handed out.|Aujourd'hui est un jour férié fermé : {name}. Seuls les cas urgents sont distribués.
+Staff now|Personnel en ce moment
+No staff to show|Aucun personnel à afficher
+Staff who answer patients appear here.|Le personnel qui répond aux patients apparaît ici.
+Rota|Planning
+Open follow-ups|Suivis ouverts
+Hours this week|Heures cette semaine
+Edit shift|Modifier le service
+Plan a shift|Planifier un service
+Save shift|Enregistrer le service
+Shift saved|Service enregistré
+Shift removed|Service supprimé
+Earlier than 'From' means the next morning.|Plus tôt que « De » signifie le lendemain matin.
+Break from|Pause de
+Break to|Pause à
+The department they answer for. Empty means any.|Le service pour lequel ils répondent. Vide : tous.
+I accept the warnings, if any|J'accepte les avertissements éventuels
+Remove the shift|Supprimer le service
+Remove this shift?|Supprimer ce service ?
+The person is told.|La personne est prévenue.
+Week|Semaine
+Repeat for 4 weeks|Répéter pendant 4 semaines
+Copy this week to the next 4 weeks?|Copier cette semaine sur les 4 suivantes ?
+Shifts that clash with leave or other shifts are skipped.|Les services qui chevauchent un congé ou un autre service sont ignorés.
+Copy|Copier
+shifts copied|services copiés
+skipped because of a clash|ignorés à cause d'un chevauchement
+Shifts this week|Services de la semaine
+Routing and the schedule|Distribution et planning
+When this is on, a waiting conversation goes only to someone who is on a shift right now, not on a break and not on leave. Urgent cases still go to anyone who is free. It is off until a rota has been entered.|Quand ceci est activé, une conversation en attente va seulement à une personne en service, ni en pause ni en congé. Les cas urgents vont toujours à toute personne libre. Désactivé tant qu'un planning n'est pas saisi.
+Follow the schedule when handing out conversations|Suivre le planning pour distribuer les conversations
+People needed while the hospital is open|Personnes nécessaires pendant l'ouverture
+Cover for the next 7 days|Couverture des 7 prochains jours
+{n} hours are below the number needed|{n} heures sont sous le nombre requis
+Every open hour has enough people|Chaque heure d'ouverture a assez de personnes
+People on duty each hour|Personnes de service chaque heure
+below the number needed|sous le nombre requis
+Shaded: open hours with fewer people than needed. Faded: the hospital is closed.|Ombré : heures d'ouverture avec moins de personnes que nécessaire. Estompé : l'hôpital est fermé.
+Ask for leave|Demander un congé
+No leave recorded|Aucun congé enregistré
+Requests appear here.|Les demandes apparaissent ici.
+Annual leave|Congé annuel
+Sick leave|Congé maladie
+Training|Formation
+Days|Jours
+Refuse|Refuser
+Request sent|Demande envoyée
+Decided. Shifts to rearrange:|Décidé. Services à réorganiser :
+Hospital holidays|Jours fériés de l'hôpital
+On a closed holiday only urgent cases are handed out|Un jour férié fermé, seuls les cas urgents sont distribués
+Add a holiday|Ajouter un jour férié
+No holidays listed|Aucun jour férié
+Add the days the hospital is closed.|Ajoutez les jours de fermeture de l'hôpital.
+Holiday added|Jour férié ajouté
+Open as usual|Ouvert comme d'habitude
+Cover|Couverture
+Holidays|Jours fériés
+Each person still sets their own status in the top bar. The schedule says who is meant to be working; the status says who is.|Chaque personne règle toujours son statut dans la barre du haut. Le planning dit qui doit travailler ; le statut dit qui travaille.
+You are on leave today.|Vous êtes en congé aujourd'hui.
+You are on a break.|Vous êtes en pause.
+You are on shift until {time}.|Vous êtes en service jusqu'à {time}.
+You have no shift right now.|Vous n'avez pas de service en ce moment.
+My shifts|Mes services
+My leave|Mes congés
+No shifts planned|Aucun service planifié
+Your supervisor plans shifts. You are told when one is added.|Votre superviseur planifie les services. Vous êtes prévenu à chaque ajout.
+No leave planned|Aucun congé prévu
+Ask for leave and a supervisor decides.|Demandez un congé et un superviseur décide.
+Coming holidays|Prochains jours fériés
+closed|fermé
+Break|Pause
+My schedule|Mon planning
+Condition (yes or no)|Condition (oui ou non)
+Decision (several ways)|Décision (plusieurs voies)
+Action|Action
+Tell staff|Prévenir le personnel
+Wait|Attendre
+Ask for approval|Demander une approbation
+Hand over to a person|Passer à une personne
+Supervisors|Superviseurs
+The person handling the conversation|La personne qui gère la conversation
+Everyone who answers patients|Tous ceux qui répondent aux patients
+Appointment staff|Personnel des rendez-vous
+Administrators|Administrateurs
+Anyone who manages follow-ups|Tous ceux qui gèrent les suivis
+Try again if it fails|Réessayer en cas d'échec
+Once|Une fois
+Twice|Deux fois
+Three times|Trois fois
+If it still fails|Si cela échoue encore
+Stop and show the problem|Arrêter et montrer le problème
+Carry on with the next step|Passer à l'étape suivante
+How|Comment
+Value|Valeur
+For 'is one of', separate with commas.|Pour « est l'un de », séparez par des virgules.
+Look at|Regarder
+Wait (minutes)|Attendre (minutes)
+Who can approve|Qui peut approuver
+What they are asked|Ce qu'on leur demande
+Who is told|Qui est prévenu
+Do this|Faire ceci
+Follow-up title|Titre du suivi
+Due in (minutes)|Échéance dans (minutes)
+Given to|Confié à
+Step name|Nom de l'étape
+Delete step|Supprimer l'étape
+Add a step|Ajouter une étape
+Add step|Ajouter l'étape
+Then go to|Puis aller à
+If yes, go to|Si oui, aller à
+If no, go to|Si non, aller à
+Any other value, go to|Pour toute autre valeur, aller à
+Add a value to look for|Ajouter une valeur à chercher
+End here|Terminer ici
+Which event|Quel événement
+After how many minutes|Après combien de minutes
+How many hours before|Combien d'heures avant
+Run every (minutes)|Exécuter toutes les (minutes)
+Design|Conception
+Start|Début
+Test this workflow|Tester ce workflow
+Run the test|Lancer le test
+Waiting for your approval|En attente de votre approbation
+Reject|Refuser
+Cancel run|Annuler l'exécution
+Edit the design|Modifier la conception
+Publish again|Publier à nouveau
+Publish the changes|Publier les modifications
+Start now|Lancer maintenant
+Start it now?|Le lancer maintenant ?
+The steps are carried out for real.|Les étapes sont réellement exécutées.
+Published versions|Versions publiées
+Copy into the draft|Copier dans le brouillon
+Copied into the draft. Publish it to use it.|Copié dans le brouillon. Publiez-le pour l'utiliser.
+Live: version {n}|En service : version {n}
+Not published|Non publié
+changes not published|modifications non publiées
+steps|étapes
+Start from|Partir de
+A blank workflow|Un workflow vide
+No steps yet. Open the design to add them.|Aucune étape. Ouvrez la conception pour en ajouter.
+Nothing was recorded.|Rien n'a été enregistré.
+A test changes nothing. Nobody is told, nothing is created and no message is sent. Each step says what it would do.|Un test ne change rien. Personne n'est prévenu, rien n'est créé et aucun message n'est envoyé. Chaque étape dit ce qu'elle ferait.
+Steps are carried out for real once a workflow is published: staff are told and follow-ups are created. Messages to patients are only delivered through connected channels. Use Test first.|Les étapes sont réellement exécutées une fois un workflow publié : le personnel est prévenu et des suivis sont créés. Les messages aux patients ne partent que par des canaux connectés. Utilisez d'abord Test.
+The message is only delivered when the patient's channel is connected. Until then it is recorded as simulated.|Le message n'est remis que si le canal du patient est connecté. D'ici là, il est enregistré comme simulé.
+AI hands over to a person|L'IA passe à une personne
+After-hours message|Message hors des heures d'ouverture
+Missed call|Appel manqué
+Unanswered message|Message sans réponse
+Complaint escalation|Escalade d'une plainte
+Target missed|Objectif manqué
+Answer to a campaign|Réponse à une campagne
+The AI asks for a person|L'IA demande une personne
+A patient writes when the hospital is closed|Un patient écrit alors que l'hôpital est fermé
+A patient's message has no answer after some minutes|Le message d'un patient reste sans réponse après quelques minutes
+A call ended without anyone speaking|Un appel s'est terminé sans que personne ne parle
+A complaint is opened|Une plainte est ouverte
+A patient did not come to an appointment|Un patient n'est pas venu à son rendez-vous
+An appointment is coming up|Un rendez-vous approche
+A reply or resolution target is missed|Un objectif de réponse ou de résolution est manqué
+A follow-up is overdue|Un suivi est en retard
+A patient answers a campaign or broadcast|Un patient répond à une campagne ou à une diffusion
+Newsletter studio|Studio de newsletter
+Add a block|Ajouter un bloc
+Blocks|Blocs
+Block settings|Réglages du bloc
+Header|En-tête
+Text|Texte
+Image|Image
+Button|Bouton
+Two columns|Deux colonnes
+Divider|Séparateur
+Space|Espace
+Footer|Pied de page
+Move up|Monter
+Move down|Descendre
+Delete block|Supprimer le bloc
+Select a block to change it.|Sélectionnez un bloc pour le modifier.
+Choose a template above, or add your first block.|Choisissez un modèle ci-dessus ou ajoutez un premier bloc.
+Look and feel|Apparence
+Hospital name|Nom de l'hôpital
+Address in the footer|Adresse dans le pied de page
+Brand colour|Couleur de la marque
+Save as a template|Enregistrer comme modèle
+Name for the template|Nom du modèle
+Start from a template|Partir d'un modèle
+Choose…|Choisir…
+Save design|Enregistrer la conception
+Design saved|Conception enregistrée
+Unsaved changes|Modifications non enregistrées
+Preview line|Ligne d'aperçu
+Computer|Ordinateur
+Newsletter preview|Aperçu de la newsletter
+Things to fix|À corriger
+Fix|À corriger
+Check|À vérifier
+No problems found.|Aucun problème trouvé.
+Send a test|Envoyer un test
+Send test|Envoyer un test
+Staff email address|Adresse e-mail du personnel
+Save the design first|Enregistrez d'abord la conception
+Test mailbox|Boîte de test
+These were kept here. Nobody received them.|Ces messages sont conservés ici. Personne ne les a reçus.
+Replace the current design with this template?|Remplacer la conception actuelle par ce modèle ?
+Close without saving your changes?|Fermer sans enregistrer vos modifications ?
+Open the studio|Ouvrir le studio
+Design in the studio|Concevoir dans le studio
+People who will not receive emails|Personnes qui ne recevront pas d'e-mails
+Unsubscribed|Désabonné
+Address bounced|Adresse rejetée
+Added by staff|Ajouté par le personnel
+Search addresses|Rechercher des adresses
+Add an address|Ajouter une adresse
+Added to the list|Ajouté à la liste
+Removed from the list|Retiré de la liste
+Why is this address being removed?|Pourquoi cette adresse est-elle retirée ?
+Picture address|Adresse de l'image
+Must start with https://|Doit commencer par https://
+Describe the picture|Décrivez l'image
+Line under the title|Ligne sous le titre
+Button text|Texte du bouton
+Link|Lien
+Height (pixels)|Hauteur (pixels)
+Left column|Colonne de gauche
+Right column|Colonne de droite
+Why they receive this|Pourquoi ils reçoivent ceci
+Follow-ups|Suivis
+Follow-up|Suivi
+Callback|Rappel
+Missed appointment|Rendez-vous manqué
+Optical order to collect|Commande optique à remettre
+Add a follow-up|Ajouter un suivi
+Follow-up added|Suivi ajouté
+What needs to be done|Ce qu'il faut faire
+Type|Type
+Reminder|Rappel
+No reminder|Aucun rappel
+15 minutes before|15 minutes avant
+1 hour before|1 heure avant
+4 hours before|4 heures avant
+1 day before|1 jour avant
+Repeat|Répéter
+Does not repeat|Ne se répète pas
+Every day|Chaque jour
+Every week|Chaque semaine
+Every month|Chaque mois
+Repeat until|Répéter jusqu'au
+Optional. Needs a due date.|Facultatif. Nécessite une échéance.
+Give to|Confier à
+Leave empty to keep it yourself.|Laissez vide pour le garder.
+Notes|Notes
+Complete this follow-up|Terminer ce suivi
+Mark as done|Marquer comme fait
+What happened|Ce qui s'est passé
+Optional. For example: patient told, glasses collected.|Facultatif. Par exemple : patient informé, lunettes retirées.
+Done. The next one is scheduled.|Fait. Le suivant est planifié.
+Follow-up completed|Suivi terminé
+Give this follow-up to someone|Confier ce suivi à quelqu'un
+Reassign|Réassigner
+Follow-up reassigned|Suivi réassigné
+Nobody (anyone can take it)|Personne (chacun peut le prendre)
+Take it|Le prendre
+Take this follow-up?|Prendre ce suivi ?
+It is yours now|Il est à vous
+Passed to a supervisor|Transmis à un superviseur
+No due date|Sans échéance
+Outcome|Résultat
+Due today|Échéance aujourd'hui
+This week|Cette semaine
+Everyone|Tout le monde
+Whose|De qui
+Show as|Afficher en
+Calendar|Calendrier
+Next four weeks|Quatre prochaines semaines
+Nothing to do here|Rien à faire ici
+No follow-up is late.|Aucun suivi n'est en retard.
+Follow-ups you add or are given appear here.|Les suivis que vous ajoutez ou recevez apparaissent ici.
+Nothing planned|Rien de prévu
+The next four weeks have no follow-ups with a due date.|Aucun suivi avec échéance dans les quatre prochaines semaines.
+Calls to return, patients to chase, orders to collect.|Appels à rendre, patients à relancer, commandes à remettre.
+Workload|Charge de travail
+Open follow-ups by person.|Suivis ouverts par personne.
+No follow-ups for this patient.|Aucun suivi pour ce patient.
+Consent history|Historique du consentement
+Add a patient|Ajouter un patient
+Edit patient|Modifier le patient
+Patient added|Patient ajouté
+Patient record saved|Fiche patient enregistrée
+Administrative details only. Do not write medical information here.|Informations administratives uniquement. N'écrivez pas d'informations médicales ici.
+With the country code, for example +237…|Avec l'indicatif du pays, par exemple +237…
+Prefers to be contacted by|Préfère être contacté par
+No preference|Aucune préférence
+Telephone call|Appel téléphonique
+Not recorded|Non enregistré
+Agreed to messages|A accepté les messages
+Asked not to be messaged|A demandé à ne pas recevoir de messages
+Patient number|Numéro de patient
+The hospital's own reference, if known.|La référence de l'hôpital, si elle est connue.
+Separated by commas. Example: insurance, glaucoma clinic|Séparées par des virgules. Exemple : assurance, clinique du glaucome
+Messages (phone)|Messages (téléphone)
+Messages (email)|Messages (courriel)
+Where did the patient say so?|Où le patient l'a-t-il indiqué ?
+Kept with the change. Example: at the front desk, on the phone.|Conservé avec la modification. Exemple : à l'accueil, par téléphone.
+Possible duplicates|Doublons possibles
+Review and merge|Examiner et fusionner
+Merge these two records?|Fusionner ces deux fiches ?
+Merge|Fusionner
+Keep which record?|Quelle fiche conserver ?
+These are the same person.|Il s'agit de la même personne.
+Your password|Votre mot de passe
+Enter your own password to confirm.|Saisissez votre propre mot de passe pour confirmer.
+The two records are now one|Les deux fiches n'en forment plus qu'une
+No duplicates found|Aucun doublon trouvé
+Group|Groupe
+All patients|Tous les patients
+Prefers|Préfère
+Phone messages|Messages téléphone
+Email messages|Messages courriel
+Choose your own password|Choisissez votre mot de passe
+Reset password|Réinitialiser le mot de passe
+Change password|Changer le mot de passe
+Password changed|Mot de passe modifié
+Managed by a Super Administrator|Géré par un super administrateur
+New password|Nouveau mot de passe
+New password again|Nouveau mot de passe (confirmation)
+Roles an IT Administrator may manage|Rôles qu'un administrateur informatique peut gérer
+Record a voice note|Enregistrer une note vocale
+Send voice note|Envoyer la note vocale
+Add voice note|Ajouter la note vocale
+Discard the recording|Supprimer l'enregistrement
+Play voice note|Écouter la note vocale
+Pause voice note|Mettre en pause
+Stop|Arrêter
+Recording|Enregistrement
+Your recording|Votre enregistrement
+Voice note position|Position de la note vocale
+Automatic transcript|Transcription automatique
+Typed by staff|Saisi par le personnel
+Correct the transcript|Corriger la transcription
+Type the transcript|Saisir la transcription
+Transcript|Transcription
+Transcript saved|Transcription enregistrée
+Transcribing…|Transcription en cours…
+No speech-to-text service is connected. Listen to the voice note, or type what it says.|Aucun service de transcription n'est connecté. Écoutez la note vocale ou saisissez son contenu.
+The voice note could not be transcribed. Listen to it, or type what it says.|La note vocale n'a pas pu être transcrite. Écoutez-la ou saisissez son contenu.
+The image could not be opened.|L'image n'a pas pu être ouverte.
+The voice note could not be opened.|La note vocale n'a pas pu être ouverte.
+Image sent in the conversation: {x}|Image envoyée dans la conversation : {x}
+Download {x}|Télécharger {x}
+Added to the conversation|Ajouté à la conversation
+This browser cannot record sound.|Ce navigateur ne peut pas enregistrer le son.
+The microphone is blocked. Allow it in the browser to record.|Le microphone est bloqué. Autorisez-le dans le navigateur pour enregistrer.
+Me|Moi
+Urgent|Urgent
+Anyone|Tout le monde
+Handled by|Traité par
+AI or staff|IA ou personnel
+Any priority|Toute priorité
+Waiting for a person|En attente d'une personne
+Search message text|Chercher dans les messages
+Wall display|Écran mural
+Contact centre now|Le centre de contact en ce moment
+Full screen|Plein écran
+Back to the application|Retour à l’application
+The figures could not be refreshed. The last figures are shown.|Les chiffres n’ont pas pu être actualisés. Les derniers chiffres sont affichés.
+Right now|En ce moment
+Patients waiting|Patients en attente
+Longest wait|Attente la plus longue
+Staff available|Personnel disponible
+Closed now|Fermé actuellement
+Waiting by channel|Attente par canal
+Nobody is waiting.|Personne n’attend.
+Replies within target, today|Réponses dans l’objectif, aujourd’hui
+No target was measured today.|Aucun objectif mesuré aujourd’hui.
+Messages received today, by hour|Messages reçus aujourd’hui, par heure
+Messages received today by hour|Messages reçus aujourd’hui par heure
+Alerts|Alertes
+Attention|Attention
+For information|Pour information
+{n} urgent or high-priority escalations are waiting|{n} escalades urgentes ou prioritaires attendent
+{n} patients have waited over 15 minutes|{n} patients attendent depuis plus de 15 minutes
+{n} conversations are past their reply target|{n} conversations ont dépassé leur objectif de réponse
+The AI assistant is switched off; staff only|L’assistant IA est désactivé ; personnel uniquement
+The contact centre is closed; no staff are expected|Le centre de contact est fermé ; aucun personnel n’est attendu
+Nothing needs attention.|Rien ne demande d’attention.
+Counts only. No patient names or messages are shown on this screen.|Chiffres uniquement. Aucun nom de patient ni message n’apparaît sur cet écran.
+MICEI Signature|MICEI Signature
+The default. Teal navigation and actions.|Thème par défaut. Navigation et actions sarcelle.
+Executive Blue|Bleu direction
+Ocean|Océan
+Deep sea blue with cyan.|Bleu profond et cyan.
+Emerald|Émeraude
+Calm, natural green.|Un vert calme et naturel.
+Platinum|Platine
+Cool slate, very restrained.|Ardoise froide, très sobre.
+Midnight|Minuit
+Graphite|Graphite
+Champagne|Champagne
+Warm charcoal with gold.|Anthracite chaud et or.
+Amethyst|Améthyste
+Purple navigation and actions.|Navigation et actions violettes.
+Hospital default|Réglage de l’hôpital
+Used by everyone who has not chosen a theme of their own.|Utilisé par toute personne qui n’a pas choisi son propre thème.
+Default theme|Thème par défaut
+No hospital default|Aucun réglage de l’hôpital
+The default was not saved. Try again.|Le réglage n’a pas été enregistré. Réessayez.
+Added an email template|Modèle d’e-mail ajouté
+Changed an email template|Modèle d’e-mail modifié
+Retried a campaign|Campagne relancée
+Retried a newsletter|Lettre d’information relancée
+Retried a broadcast|Diffusion relancée
+Asked for a draft|Brouillon demandé
+Rated an AI reply|Réponse de l’IA évaluée
+Recorded attendance|Présence enregistrée
+Changed message consent|Consentement modifié
+Patient unsubscribed|Désabonnement d’un patient
+Changed who handles a conversation|Prise en charge modifiée
+Downloaded an email file|Pièce jointe téléchargée
+Cancelled a scheduled email|E-mail programmé annulé
+Sent an email again|E-mail renvoyé
+Wrote an email|E-mail rédigé
+Changed an email conversation|Conversation e-mail modifiée
+Deleted an email template|Modèle d’e-mail supprimé
+Saved a mailbox|Boîte aux lettres enregistrée
+Cancelled a newsletter|Lettre d’information annulée
+Changed a waiting-list entry|Liste d’attente modifiée
+Rating saved|Évaluation enregistrée
+Rate this AI reply|Évaluer cette réponse de l’IA
+Helpful|Utile
+Wrong|Fausse
+Unsafe|Dangereuse
+Summarise|Résumer
+Written by an AI model. Check it.|Rédigé par un modèle d’IA. À vérifier.
+Put together from the record by fixed rules, not by AI.|Composé à partir du dossier par des règles fixes, sans IA.
+Draft a reply|Préparer une réponse
+Draft placed in the reply box. Check it before sending.|Brouillon placé dans la zone de réponse. Vérifiez avant d’envoyer.
+Limits saved|Limites enregistrées
+Usage limits|Limites d’utilisation
+0 means no limit. When a limit is reached, patients receive approved document text instead of a model answer.|0 signifie sans limite. Une limite atteinte, les patients reçoivent le texte des documents approuvés au lieu d’une réponse du modèle.
+A limit is reached now. No model is being called.|Une limite est atteinte. Aucun modèle n’est appelé.
+Model requests per day|Requêtes au modèle par jour
+Tokens per day|Jetons par jour
+AI replies per conversation|Réponses de l’IA par conversation
+After this many, the patient goes to staff.|Au-delà, le patient est confié au personnel.
+Stop at the monthly budget|Arrêter au budget mensuel
+The budget is set on the Costs page. Amounts are estimates.|Le budget se règle sur la page Coûts. Les montants sont des estimations.
+No, only warn|Non, seulement avertir
+Staff drafts with an outside model|Brouillons avec un modèle externe
+Sends conversation text, with names, phone numbers and emails masked, to the provider. Needs hospital authorisation.|Envoie le texte de la conversation au fournisseur, noms, téléphones et e-mails masqués. Nécessite l’autorisation de l’hôpital.
+Not authorised|Non autorisés
+Authorised|Autorisés
+Staff ratings of AI replies|Évaluation des réponses de l’IA par le personnel
+Last 30 days.|30 derniers jours.
+Rated|Évaluées
+No reply has been marked wrong or unsafe.|Aucune réponse signalée comme fausse ou dangereuse.
+The AI usage limit was reached|La limite d’utilisation de l’IA est atteinte
+Patients now receive approved document text instead of model answers.|Les patients reçoivent le texte des documents approuvés au lieu des réponses du modèle.
+An AI reply was marked unsafe|Une réponse de l’IA a été jugée dangereuse
+Routing saved|Routage enregistré
+Limits which conversations and mailboxes this person receives.|Limite les conversations et les boîtes que cette personne reçoit.
+Languages spoken|Langues parlées
+Handles best|Traite le mieux
+Languages and skills are preferences. A patient is not left waiting when nobody matches.|Les langues et compétences sont des préférences. Un patient n’attend pas faute de correspondance.
+Move to a colleague after (minutes)|Passer à un collègue après (minutes)
+When the assigned agent has not taken it up, or has left. 0 keeps the first choice.|Quand l’agent désigné ne l’a pas prise en charge ou est parti. 0 conserve le premier choix.
+Outside these hours only urgent cases are handed out, and patients waiting for staff are told.|En dehors de ces heures, seuls les cas urgents sont attribués et les patients en attente sont prévenus.
+Not used|Non utilisées
+Use these hours|Utiliser ces heures
+Open days|Jours d’ouverture
+Opens at|Ouvre à
+Closes at|Ferme à
+MICEI must confirm the hours and these messages before real use.|Le MICEI doit valider les heures et ces messages avant tout usage réel.
+Message when closed, in English|Message hors ouverture, en anglais
+Message when closed, in French|Message hors ouverture, en français
+A waiting conversation was moved to another agent|Une conversation en attente a été confiée à un autre agent
+Sending is simulated unless real delivery has been set up on the server. No mail server is connected for incoming email unless IT configured one.|L’envoi est simulé tant que l’envoi réel n’est pas configuré. Aucun serveur ne reçoit les e-mails tant que le service informatique ne l’a pas configuré.
+Mail|Messagerie
+Mailboxes|Boîtes aux lettres
+Figures|Chiffres
+Assigned to me|Attribués à moi
+Drafts|Brouillons
+Not delivered|Non distribués
+Folder|Dossier
+Mailbox|Boîte aux lettres
+All mailboxes|Toutes les boîtes
+Search email|Chercher dans les e-mails
+Simulate an incoming email|Simuler un e-mail entrant
+Nothing here|Rien ici
+Emails in this folder appear here.|Les e-mails de ce dossier apparaissent ici.
+No email selected|Aucun e-mail sélectionné
+Choose a conversation, or write a new email.|Choisissez une conversation ou rédigez un e-mail.
+Incoming email simulated|E-mail entrant simulé
+Receive|Recevoir
+From|De
+Mailbox saved|Boîte enregistrée
+Everyone who answers email|Tous ceux qui répondent aux e-mails
+Shared addresses. IT connects the mail server separately.|Adresses partagées. Le service informatique connecte le serveur séparément.
+New mailbox|Nouvelle boîte
+No shared mailbox yet|Aucune boîte partagée
+Add the hospital's reception or department addresses.|Ajoutez les adresses de l’accueil ou des services.
+Edit mailbox|Modifier la boîte
+Received, 30 days|Reçus, 30 jours
+Outgoing, 30 days|Envoyés, 30 jours
+{n} simulated|{n} simulés
+Waiting for a reply|En attente de réponse
+Typical reply time|Délai de réponse habituel
+Half of replies are quicker|La moitié des réponses sont plus rapides
+Opens and clicks are not tracked.|Les ouvertures et les clics ne sont pas suivis.
+The email could not be sent yet. It will be tried again.|L’e-mail n’a pas encore pu être envoyé. Un nouvel essai aura lieu.
+Email scheduled|E-mail programmé
+Delete this draft?|Supprimer ce brouillon ?
+The draft and its files are removed.|Le brouillon et ses fichiers sont supprimés.
+Reply|Répondre
+Saving|Enregistrement
+The draft is not saved|Le brouillon n’est pas enregistré
+To|À
+From mailbox|Depuis la boîte
+My own messages|Mes messages
+Copy to|Copie à
+Staff or patients in the directory, separated by commas.|Personnel ou patients de l’annuaire, séparés par des virgules.
+Hidden copy|Copie cachée
+**bold**, _italic_, and lines starting with a dash make a list. Your signature is added when you send.|**gras**, _italique_, et les lignes commençant par un tiret font une liste. Votre signature est ajoutée à l’envoi.
+Attach a file|Joindre un fichier
+PDF, PNG, JPG, DOCX or TXT, up to 5 MB. Files are not scanned for viruses.|PDF, PNG, JPG, DOCX ou TXT, 5 Mo au plus. Les fichiers ne sont pas analysés contre les virus.
+Send later|Envoyer plus tard
+Leave empty to send now. In the time zone of this computer.|Laissez vide pour envoyer maintenant. Heure de cet ordinateur.
+Delete draft|Supprimer le brouillon
+Email updated|E-mail mis à jour
+Separated by commas.|Séparées par des virgules.
+Close conversation|Clore la conversation
+Reopen|Rouvrir
+Continue writing|Continuer à rédiger
+Send now|Envoyer maintenant
+Cancel sending|Annuler l’envoi
+An email was assigned to you|Un e-mail vous a été attribué
+Write|Rédiger
+My signature|Ma signature
+Emails are recorded as simulated unless real delivery has been set up on the server. Replies from patients do not arrive here yet.|Les e-mails sont enregistrés comme simulés tant que l’envoi réel n’est pas configuré sur le serveur. Les réponses des patients n’arrivent pas encore ici.
+The email could not be sent|L’e-mail n’a pas pu être envoyé
+Recorded as simulated. Nothing left this computer.|Enregistré comme simulé. Rien n’a quitté cet ordinateur.
+Email sent|E-mail envoyé
+Replace what you wrote?|Remplacer votre texte ?
+The template takes the place of the subject and message.|Le modèle remplace l’objet et le message.
+Replace|Remplacer
+New email|Nouvel e-mail
+Find a patient with an email address|Trouver un patient avec une adresse e-mail
+No patient with a usable email address matches. Add the address on the patient record.|Aucun patient avec une adresse utilisable ne correspond. Ajoutez l’adresse sur la fiche du patient.
+Choose the patient first so that the name and language are filled in.|Choisissez d’abord le patient pour remplir le nom et la langue.
+Choose a template|Choisir un modèle
+Your signature is added when you send.|Votre signature est ajoutée à l’envoi.
+Send email|Envoyer l’e-mail
+Your messages. Supervisors and administrators see everyone's.|Vos messages. Les superviseurs et administrateurs voient ceux de tous.
+No emails yet|Aucun e-mail
+Emails you write appear here.|Les e-mails que vous rédigez apparaissent ici.
+Written by|Rédigé par
+Write {name} where the patient's name belongs.|Écrivez {name} à l’emplacement du nom du patient.
+New template|Nouveau modèle
+No templates yet|Aucun modèle
+Save wording that staff send often.|Enregistrez les textes souvent envoyés.
+Delete this template?|Supprimer ce modèle ?
+Emails already sent are not changed.|Les e-mails déjà envoyés ne changent pas.
+Edit template|Modifier le modèle
+Template saved|Modèle enregistré
+Template deleted|Modèle supprimé
+Added under every email you write.|Ajoutée sous chaque e-mail que vous rédigez.
+Signature|Signature
+Signature saved|Signature enregistrée
+Sending stays simulated until OUTBOUND_BULK_ENABLED is true.|L’envoi reste simulé tant que OUTBOUND_BULK_ENABLED n’est pas activé.
+Bounces and delivery receipts are not processed.|Les rejets et accusés de réception ne sont pas traités.
+A real records connector|Un véritable connecteur de dossiers
+Only a development stand-in exists. The supplier's technical documents are needed.|Seul un substitut de développement existe. La documentation technique du fournisseur est nécessaire.
+Last 30 days: {a} attended, {b} did not ({p}). Times are in Cameroon local time.|30 derniers jours : {a} venus, {b} absents ({p}). Heures locales du Cameroun.
+Added to the waiting list|Ajouté à la liste d’attente
+Waiting list updated|Liste d’attente mise à jour
+Waiting list|Liste d’attente
+Longest wait first. Patients are not messaged automatically: call them, then book under Available times.|Les plus anciens d’abord. Aucun message automatique aux patients : appelez-les, puis réservez dans Créneaux disponibles.
+Add patient|Ajouter un patient
+No one is on the waiting list|La liste d’attente est vide
+Add patients who want an earlier appointment.|Ajoutez les patients qui souhaitent un rendez-vous plus tôt.
+Note|Note
+Waiting since|En attente depuis
+Next free place|Prochaine place libre
+Remove from the waiting list?|Retirer de la liste d’attente ?
+The patient will no longer be listed.|Le patient ne sera plus sur la liste.
+Remove|Retirer
+Add to the waiting list|Ajouter à la liste d’attente
+Add|Ajouter
+Attendance recorded|Présence enregistrée
+Did not attend|Absent
+A place opened for the waiting list|Une place s’est libérée pour la liste d’attente
+Routing|Acheminement
+Who receives a conversation that needs a person.|Qui reçoit une conversation qui demande une personne.
+Assign automatically|Attribuer automatiquement
+To the available agent with the fewest open conversations. Urgent cases still alert everyone.|À l’agent disponible qui a le moins de conversations ouvertes. Les urgences alertent toujours tout le monde.
+No, staff pick from the queue|Non, le personnel choisit dans la file
+Most open conversations per agent|Maximum de conversations ouvertes par agent
+Team workload|Charge de l’équipe
+Automatic assignment is on.|L’attribution automatique est activée.
+Automatic assignment is off: staff pick from the queue.|L’attribution automatique est désactivée : le personnel choisit dans la file.
+Availability|Disponibilité
+Open conversations|Conversations ouvertes
+Contact subscription|Abonnement du patient
+Contact unsubscribe|Désabonnement du patient
+No number or address|Ni numéro ni adresse
+Refused messages|A refusé les messages
+Waiting to be sent|En attente d’envoi
+Being sent|Envoi en cours
+Skipped|Ignoré
+Everyone who agreed|Tous ceux qui ont accepté
+English speakers|Patients anglophones
+French speakers|Patients francophones
+Queued to be tried again|Remis en file d’attente
+Sending is simulated. Nothing leaves this computer.|L’envoi est simulé. Rien ne quitte cet ordinateur.
+Would receive it now|Le recevraient maintenant
+Try the failed ones again|Réessayer les échecs
+Saved|Enregistré
+Messages the patient agreed to|Messages acceptés par le patient
+Email address|Adresse e-mail
+News by email|Actualités par e-mail
+WhatsApp and SMS|WhatsApp et SMS
+Change|Modifier
+After changing the address, record the patient's agreement again.|Après avoir changé l’adresse, enregistrez de nouveau l’accord du patient.
+Sending is simulated unless the server has been set up for real delivery.|L’envoi est simulé tant que le serveur n’est pas configuré pour l’envoi réel.
+Only patients who agreed to messages are written to. WhatsApp campaigns reach nobody in live use: use a broadcast with an approved template.|Seuls les patients qui ont accepté les messages sont contactés. En service réel, les campagnes WhatsApp n’atteignent personne : utilisez une diffusion avec un modèle approuvé.
+Write the message before submitting it.|Rédigez le message avant de le soumettre.
+Message (English)|Message (anglais)
+Message (French)|Message (français)
+Sent to patients who prefer French.|Envoyé aux patients qui préfèrent le français.
+Send to|Envoyer à
+Cancel this newsletter?|Annuler cette lettre d’information ?
+A cancelled newsletter cannot be started again.|Une lettre annulée ne peut pas être relancée.
+Cancel newsletter|Annuler la lettre
+Newsletter cancelled|Lettre d’information annulée
+Only patients who agreed to news by email receive it. Only the plain text is sent; opens and clicks are not tracked.|Seuls les patients qui ont accepté les actualités par e-mail la reçoivent. Seul le texte brut est envoyé ; les ouvertures et les clics ne sont pas suivis.
+Handover|Passation
+Nobody|Personne
+Conversation updated|Conversation mise à jour
+Patient messages|Messages du patient
+Staff replies|Réponses du personnel
+Why passed to staff|Motif du transfert
+Latest from the patient|Derniers messages du patient
+Suggested replies|Réponses suggérées
+No published document answers the last message.|Aucun document publié ne répond au dernier message.
+A conversation was assigned to you|Une conversation vous a été attribuée
+Under 5 min|Moins de 5 min
+5 to 15 min|5 à 15 min
+15 to 60 min|15 à 60 min
+1 to 4 hours|1 à 4 heures
+Over 4 hours|Plus de 4 heures
+Command Centre|Centre de commande
+Appearance|Apparence
+Choose 7 days or more to see the pattern.|Choisissez 7 jours ou plus pour voir la tendance.
+Channels over time|Canaux dans le temps
+Stacked: the full column is all four channels.|Empilé : la colonne entière réunit les quatre canaux.
+Busy days|Jours chargés
+Darker squares had more conversations. Dates in UTC.|Plus la case est foncée, plus il y a eu de conversations. Dates en UTC.
+This period: {a}. Period before: {b}.|Cette période : {a}. Période précédente : {b}.
+Highest: {d}, {m}.|Maximum : {d}, {m}.
+Fewer|Moins
+More#amount|Plus
+This period|Cette période
+Period before|Période précédente
+Updating as messages arrive.|Mise à jour à l’arrivée des messages.
+Updating every 15 seconds.|Mise à jour toutes les 15 secondes.
+Figures cover the 200 most recent open conversations.|Les chiffres portent sur les 200 conversations ouvertes les plus récentes.
+{a} with AI, {b} with staff|{a} avec l’IA, {b} avec le personnel
+Waiting with no staff member|En attente sans membre du personnel
+Open escalations, high or urgent|Escalades ouvertes, élevées ou urgentes
+{p} first replies on time, 7 days|{p} de premières réponses à temps, 7 jours
+No target was measured|Aucun objectif mesuré
+Open the inbox|Ouvrir la boîte de réception
+Active conversations|Conversations actives
+Unassigned|Non attribuée
+Urgent alerts|Alertes urgentes
+Late against targets|En retard sur les objectifs
+Queue|File d’attente
+Longest wait first.|L’attente la plus longue d’abord.
+How long people have waited|Durée d’attente
+Who is handling open conversations|Qui traite les conversations ouvertes
+Open conversations by channel|Conversations ouvertes par canal
+Staff availability|Disponibilité du personnel
+Active accounts, as each person set it.|Comptes actifs, selon le choix de chacun.
+Open tickets by department|Tickets ouverts par service
+Channel connections|Connexions des canaux
+Configuration, not a live test.|Configuration, sans test en direct.
+open#count|ouvertes
+No department|Sans service
+No urgent alerts|Aucune alerte urgente
+High and urgent escalations appear here.|Les escalades élevées et urgentes apparaissent ici.
+No open conversations|Aucune conversation ouverte
+Open conversations appear here.|Les conversations ouvertes apparaissent ici.
+No open tickets|Aucun ticket ouvert
+Holder|Responsable
+Theme|Thème
+Clinical Teal|Sarcelle clinique
+The default. Navy navigation with teal actions.|Par défaut. Navigation marine, actions sarcelle.
+Enterprise Blue|Bleu entreprise
+A familiar corporate blue.|Un bleu professionnel familier.
+Midnight Command|Commande de nuit
+Deep navy for wall screens and night shifts.|Marine profond pour les écrans muraux et les gardes de nuit.
+Royal Indigo|Indigo royal
+Indigo navigation and actions.|Navigation et actions indigo.
+Executive Graphite|Graphite direction
+Neutral greys that let the figures stand out.|Des gris neutres qui mettent les chiffres en valeur.
+High Contrast|Contraste élevé
+Black borders and stronger text.|Bordures noires et texte renforcé.
+Light or dark|Clair ou sombre
+Applies to every theme.|S’applique à tous les thèmes.
+Same as this device|Comme cet appareil
+Changes the whole application: navigation, buttons, tables, forms, charts and messages. Staff, AI, waiting and urgent keep the same colours.|Change toute l’application : navigation, boutons, tableaux, formulaires, graphiques et messages. Personnel, IA, attente et urgence gardent les mêmes couleurs.
 0 means no budget.|0 signifie aucun budget.
 1 available|1 disponible
 1 disponibles|1 disponible

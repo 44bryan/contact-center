@@ -533,3 +533,13 @@ def test_cost_simulator_math_and_overrides():
     assert [r["conversations"] for r in simulate_costs(CostAssumptions())] == [1000, 3000, 5000, 10000, 50000]
     assert CostAssumptions().verified is False
     assert rate(1, 0) == 0.0 and rate(1, 4) == 25.0
+
+
+@pytest.mark.parametrize("text", ["Please interpret my report", "Quel traitement pour mon oeil ?", "Opening hours?"])
+def test_pilot_handoff_before_tools_or_generation(monkeypatch, text):
+    from types import SimpleNamespace
+    monkeypatch.setenv("PILOT_MODE", "true")
+    bot = Orchestrator(None, SimpleNamespace(executions=[]), None, None)
+    result = bot.handle(TurnContext("a", "b", text, state={"flow": {"name": "booking"}}))
+    assert result.escalate and result.escalation_reason == "pilot_human_review"
+    assert not result.tool_calls and "flow" not in result.state

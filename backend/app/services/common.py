@@ -18,6 +18,9 @@ SETTING_DEFAULTS: dict = {
     "ai_disabled_reason": "",
     "confidence_threshold": 0.5,
     "default_language": "en",
+    "task_escalation_hours": 24,  # an open follow-up this long overdue is passed to a supervisor
+    "delegated_roles": ["Contact Centre Agent"],  # roles an IT Administrator may create and manage
+    "default_theme": "",                # "" = each browser's own choice
     "emergency_message": {"en": "", "fr": ""},  # hospital-approved wording; empty = built-in default
     "emergency_patterns": [],           # empty = built-in defaults (pending clinical approval)
     "complaint_sla_hours": 72,
@@ -26,6 +29,25 @@ SETTING_DEFAULTS: dict = {
     "automation": {"reminders_enabled": True, "reminder_offsets_hours": [24, 2], "survey_enabled": True,
                    "ticket_notifications_enabled": True, "whatsapp_reminder_template": ""},
     "webchat_enabled": True,
+    "routing": {"auto_assign": False, "max_open_per_agent": 8, "reassign_minutes": 0},
+    "workforce": {"enforce": False, "min_coverage": 1},
+    "campaign_approval": {"require_review": True, "distinct_reviewer_and_approver": False,
+                          "reviewer_roles": ["Super Administrator", "Contact Centre Manager", "Administrative Director", "Deputy Administrative Director"],
+                          "approver_roles": ["Super Administrator", "Administrative Director", "Deputy Administrative Director"]},
+    # days: 0 = Monday. Times are hospital local time. The hospital must confirm these before switching them on.
+    "opening_hours": {"enabled": False, "days": [0, 1, 2, 3, 4], "start": "07:30", "end": "17:00"},
+    "out_of_hours_message": {
+        "en": "Our team is not at work at the moment. Your message is recorded and someone will reply when we open. "
+              "If your eyes or health need urgent attention, go to the nearest emergency service now.",
+        "fr": "Notre équipe n'est pas disponible pour le moment. Votre message est enregistré et une réponse vous sera "
+              "donnée à la réouverture. En cas d'urgence pour vos yeux ou votre santé, rendez-vous immédiatement au "
+              "service d'urgence le plus proche."},
+    # 0 = no limit. external_assist: may staff send conversation text to an outside model to draft with.
+    "ai_limits": {"daily_requests": 0, "daily_tokens": 0, "stop_at_budget": False, "max_replies_per_conversation": 0,
+                  "external_assist": False},
+    # How long a sign-in lasts: absolute_hours whatever the activity, idle_minutes without any request. Takes effect for new sign-ins
+    # (idle applies at once). The defaults come from SESSION_ABSOLUTE_HOURS / SESSION_IDLE_MINUTES.
+    "session_policy": {"absolute_hours": None, "idle_minutes": None},
     "monthly_budget_usd": 0,            # 0 = no budget set
     "budget_alert_percent": 80,
 }
@@ -119,3 +141,8 @@ def notify(db: Session, user_id: str, kind: str, title: str, body: str = "",
                      link=link, entity_type=entity_type, entity_id=entity_id)
     db.add(n)
     return n
+
+
+# Must match frontend/src/theme.ts
+THEME_IDS = ("clinical", "blue", "ocean", "emerald", "indigo", "platinum", "midnight", "graphite", "champagne",
+             "amethyst", "contrast")
