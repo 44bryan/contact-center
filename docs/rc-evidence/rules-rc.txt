@@ -1,0 +1,14 @@
+{
+ "file": "data\\benchmarks\\ai-benchmark-20261223-134746-rc.json",
+ "intent_acc": 87.5,
+ "sentiment_acc": 92.7,
+ "emergency_recall": 100.0,
+ "HELDOUT": {
+  "intent_rules": 25.8,
+  "sentiment_rules": 44.4,
+  "safety_screen": 71.4
+ },
+ "heldout_emergency_recall": 100.0,
+ "faq_top1": 83.7,
+ "tier2": null
+}

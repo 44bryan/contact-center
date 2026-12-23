@@ -188,7 +188,7 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
 
 def _start(db: Session, kind: str, item, now) -> None:
     from app.services import approvals
-    problem = approvals.send_problem(kind, item)  # the last check before anything is sent: valid approval, from someone else, for this exact content
+    problem = approvals.send_problem(kind, item, db)  # the last check before anything is sent: valid approval, from someone else, for this exact content
     if problem:
         approvals.invalidate(db, kind, item, None, "Not started: " + problem)
         db.commit()
@@ -226,7 +226,7 @@ def _deliver(db: Session, kind: str, item, row: Delivery, now) -> None:
         except Exception as exc:  # noqa: BLE001 - one bad address must not stop the rest
             result = {"status": "failed", "error": type(exc).__name__}
         row.error, row.external_id = (result.get("error") or "")[:300], result.get("external_id")
-        if result["status"] == "failed" and row.attempts < MAX_ATTEMPTS:
+        if result["status"] == "failed" and result.get("safe_to_retry") is True and row.attempts < MAX_ATTEMPTS:
             row.status, row.next_attempt_at = "pending", now + timedelta(minutes=5 * 2 ** (row.attempts - 1))
         else:
             row.status = result["status"]
@@ -253,6 +253,8 @@ def _finish(db: Session, kind: str, item, now) -> None:
 
 def run_outbound(db: Session) -> dict:
     """Start what is due and work through pending deliveries. Safe to call as often as you like."""
+    from app.services import approvals
+
     now, done = utcnow(), 0
     for kind, model in MODELS.items():
         for item in db.scalars(select(model).where(model.status == "scheduled", model.schedule_at <= now)).all():
@@ -264,6 +266,8 @@ def run_outbound(db: Session) -> dict:
             for row in rows:
                 db.refresh(item)
                 if item.status != RUNNING[kind]:  # cancelled while sending
+                    break
+                if approvals.send_problem(kind, item, db):
                     break
                 _deliver(db, kind, item, row, now)
                 done += 1

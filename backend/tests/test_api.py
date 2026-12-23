@@ -130,7 +130,12 @@ def test_human_takeover_silences_ai_and_release_restores_it(client, admin):
     assert client.post(f"{API}/conversations/{conv_id}/messages", headers=admin, json={"body": "hi"}).status_code == 409
     assert client.post(f"{API}/conversations/{conv_id}/takeover", headers=admin).json()["control"] == "human"
     assert say(client, admin, phone, "What are your opening hours?")["reply"] is None
-    assert client.post(f"{API}/conversations/{conv_id}/messages", headers=admin, json={"body": "A human here."}).status_code == 200
+    url = f"{API}/conversations/{conv_id}/messages"
+    payload = {"body": "A human here.", "idempotency_key": "repeat-reply"}
+    first = client.post(url, headers=admin, json=payload)
+    assert first.status_code == 200
+    assert client.post(url, headers=admin, json=payload).json()["id"] == first.json()["id"]
+    assert client.post(url, headers=admin, json={**payload, "body": "Changed"}).status_code == 409
     assert client.post(f"{API}/conversations/{conv_id}/release", headers=admin).json()["control"] == "ai"
     assert "7:30" in say(client, admin, phone, "What are your opening hours?")["reply"]
 
@@ -399,3 +404,29 @@ def test_create_campaign_newsletter_and_event(client, admin):
         assert listed.status_code == 200
         row = next(x for x in listed.json()["items"] if x["id"] == r.json()["id"])
         assert row["ref"].startswith(prefix)
+
+
+def test_concurrent_claim_and_worker_loss(client):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from app.db.session import SessionLocal
+    from app.services.send_claims import reserve
+
+    ready = Barrier(2)
+
+    def claim():
+        with SessionLocal() as db:
+            ready.wait(timeout=10)
+            try:
+                reserve(db, "synthetic-claim", "template", "once", ["test"])
+                return 201  # simulate worker loss before recording a result
+            except HTTPException as error:
+                return error.status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        attempts = [pool.submit(claim) for _ in range(2)]
+        assert sorted(job.result() for job in attempts) == [201, 409]
+    with SessionLocal() as db, pytest.raises(HTTPException) as failure:
+        reserve(db, "synthetic-claim", "template", "once", ["test"])
+    assert failure.value.status_code == 409

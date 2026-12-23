@@ -581,6 +581,14 @@ class Newsletter(Base):
 # WhatsApp Templates & Broadcasts
 # ---------------------------------------------------------------------------
 
+class OutgoingSendClaim(Base):
+    __tablename__ = "outgoing_send_claims"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[str] = mapped_column(String(64))
+    message_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 class WhatsAppTemplate(Base):
     __tablename__ = "whatsapp_templates"
     id: Mapped[str] = pk()

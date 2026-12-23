@@ -183,6 +183,11 @@ def test_a_workflow_that_messages_patients_needs_an_independent_publisher(client
     r = client.post(f"{API}/workflows", headers=admin, json={"name": "Reminder flow", "trigger_type": "manual", "trigger_config": {}, "nodes": nodes, "edges": [{"from": "t", "to": "a"}]})
     assert r.status_code in (200, 201), r.text
     wid = r.json()["id"]
+    editor = make_user(client, admin, "Super Administrator", "editor-workflow@approvals.test")
+    for actor, name in ((editor, "Second draft"), (admin, "Third draft")):
+        body = {"name": name, "trigger_type": "manual", "trigger_config": {}, "nodes": nodes, "edges": [{"from": "t", "to": "a"}]}
+        assert client.put(f"{API}/workflows/{wid}", headers=actor, json=body).status_code == 200
+    assert client.post(f"{API}/workflows/{wid}/publish", headers=editor).status_code == 403
     pub = client.post(f"{API}/workflows/{wid}/publish", headers=admin)
     assert pub.status_code in (403, 422), pub.text  # not the author (or a validation problem to fix first)
     if pub.status_code == 422:
@@ -212,6 +217,7 @@ def test_someone_who_edited_the_draft_can_never_approve_it(client, admin):  # no
     editor = make_user(client, admin, "Super Administrator", "editor-sa@approvals.test")
     base, cid = make(client, admin, "campaign")
     assert client.put(f"{API}{base}/{cid}", headers=editor, json={"content": {"subject": "Rewritten", "body": "By the editor"}}).status_code == 200
+    assert client.put(f"{API}{base}/{cid}", headers=admin, json={"name": "Minor change"}).status_code == 200
     step(client, admin, base, cid, "submit")
     assert step(client, editor, base, cid, "review").status_code == 403
     d = director(client, admin)

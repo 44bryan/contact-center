@@ -27,10 +27,12 @@ const flows = {
     await main(p).getByRole('button', { name: /^Open/ }).first().click(); await settle(p); const u = new URL(p.url()); ok(u.pathname !== '/notifications', 'did not leave the page: ' + p.url()); const left = u.pathname + u.search; await go(p, '/notifications'); ok(!/example\.org/.test(await p.locator('main').innerHTML()), 'outside link offered'); return `opened ${left}; an outside address is not offered as a link`;
   },
   async bi(p) {
-    const D = await p.evaluate(async () => { const h = { Authorization: `Bearer ${sessionStorage.micei_token}` }, g = async u => (await fetch('/api/v1' + u, { headers: h })).json(); return { d: await g('/analytics/dashboard?days=30'), c: await g('/costs/summary?days=30'), f: await g('/feedback?limit=1') }; });
+    // Other flows create conversations concurrently. Compare the UI with its own API snapshot.
+    const dashboard = p.waitForResponse(r => r.url().endsWith('/api/v1/analytics/dashboard?days=30') && r.status() === 200);
     await go(p, '/bi-assistant'); const qs = ['How many conversations did we have?', 'Which channels do patients use?', 'Why do conversations reach staff?', 'How much does the AI handle alone?', 'What do patients ask about?', 'What is the status of conversations?', 'How do patients rate us?', 'What did the AI cost?'];
+    const data = await (await dashboard).json();
     for (const q of qs) { await btn(p, q).first().click(); await p.waitForTimeout(250); }
-    const t = await main(p).innerText(); ok(!/undefined|NaN|\[object/.test(t), 'bad value on page'); ok(t.includes(`${D.d.totals.conversations} conversations in the last 30 days`), 'total differs from the API');
+    const t = await main(p).innerText(); ok(!/undefined|NaN|\[object/.test(t), 'bad value on page'); ok(t.includes(`${data.totals.conversations} conversations in the last 30 days`), 'total differs from the API');
     await p.getByPlaceholder(/which channels/i).fill('How much did we spend on AI?'); await btn(p, 'Ask').click(); await p.waitForTimeout(400);
     await p.getByPlaceholder(/which channels/i).fill('<img src=x onerror=window.__xss=1>'); await btn(p, 'Ask').click(); await p.waitForTimeout(400); ok(!(await p.evaluate(() => window.__xss)), 'typed HTML was run'); return 'answers match the API; typed HTML is shown as text';
   },

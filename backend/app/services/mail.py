@@ -152,7 +152,7 @@ def deliver(db: Session, m: EmailMessage) -> None:
     m.status, m.error = result["status"], (result.get("error") or "")[:300]
     if m.status in ("sent", "simulated"):
         m.sent_at = utcnow()
-    elif m.attempts < MAX_ATTEMPTS:  # try again later
+    elif result.get("safe_to_retry") is True and m.attempts < MAX_ATTEMPTS:  # confirmed non-delivery only
         m.status, m.schedule_at = "scheduled", utcnow() + timedelta(minutes=5 * 2 ** (m.attempts - 1))
 
 

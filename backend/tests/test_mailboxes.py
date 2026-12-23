@@ -129,3 +129,14 @@ def test_imap_adapter_marks_a_message_seen_only_after_filing_it(client, admin): 
         db.commit()
         source = mail.ImapSource("host", 993, "user", "password", factory=FakeImap)
         assert mail.poll(db, box, source) == {"received": 2} and FakeImap.seen == [b"1", b"2"]
+
+
+def test_uncertain_smtp_result_is_not_rescheduled(monkeypatch):
+    from types import SimpleNamespace
+    from app.services import mail
+    monkeypatch.setattr(mail.outbound, "live_allowed", lambda: True)
+    monkeypatch.setattr(mail, "build_mime", lambda *args: None)
+    monkeypatch.setattr(mail, "smtp_send", lambda *args: {"status": "failed", "error": "timeout"})
+    m = SimpleNamespace(contact_id=None, attempts=0, address="demo@example.test", cc=[], bcc=[])
+    mail.deliver(None, m)
+    assert m.status == "failed" and m.attempts == 1

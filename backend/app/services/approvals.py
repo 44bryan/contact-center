@@ -14,15 +14,16 @@ import hashlib
 import json
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.security import utcnow
-from app.db.models import ApprovalEvent, Campaign, Newsletter, User, WhatsAppBroadcast
+from app.db.models import AuditLog, ApprovalEvent, Campaign, Newsletter, User, WhatsAppBroadcast
 from app.services.common import audit, get_setting
 
 MODELS = {"campaign": Campaign, "newsletter": Newsletter, "broadcast": WhatsAppBroadcast}
-MATERIAL = {  # what, once approved, must not change without a new approval
+MATERIAL = {
+    "workflow": ("version", "trigger_type", "trigger_config", "nodes", "edges"),  # what, once approved, must not change without a new approval
     "campaign": ("name", "campaign_type", "channel", "audience_filter", "template_id", "content"),
     "newsletter": ("name", "subject", "subject_fr", "preheader", "html_content", "text_content", "blocks", "design", "audience_filter", "template_key"),
     "broadcast": ("name", "template_id", "variables", "audience_filter"),
@@ -76,8 +77,20 @@ def _refuse(code: int, why: str):
     raise HTTPException(code, why)
 
 
-def _independent(user: User, item, what: str) -> None:
-    if user.id in (item.created_by, getattr(item, "submitted_by", None), getattr(item, "last_edited_by", None)):
+def contributed(db, kind, item, actor):
+    if actor in (item.created_by, getattr(item, "submitted_by", None), item.last_edited_by):
+        return True
+    if kind == "workflow":
+        return db.scalar(select(AuditLog.id).where(
+            AuditLog.entity == "workflow", AuditLog.entity_id == item.id, AuditLog.user_id == actor,
+            AuditLog.action.in_(("workflow.create", "workflow.update", "workflow.restore"))).limit(1)) is not None
+    return db.scalar(select(ApprovalEvent.id).where(
+        ApprovalEvent.entity_type == kind, ApprovalEvent.entity_id == item.id,
+        ApprovalEvent.actor_id == actor, ApprovalEvent.action.in_(("edit", "submit", "invalidate"))).limit(1)) is not None
+
+
+def _independent(db, kind, user: User, item, what: str) -> None:
+    if contributed(db, kind, item, user.id):
         _refuse(403, f"You wrote, changed or submitted this, so someone else must {what} it.")
 
 
@@ -110,7 +123,7 @@ def submit(db: Session, kind: str, item, user: User) -> None:
 def review(db: Session, kind: str, item, user: User, comment: str = "") -> None:
     if not may_review(db, user):
         _refuse(403, "Your role is not allowed to review bulk messages")
-    _independent(user, item, "review")
+    _independent(db, kind, user, item, "review")
     if item.status != "pending_approval":
         _refuse(409, f"This is '{item.status}' and is not waiting for review")
     frm = item.status
@@ -123,13 +136,19 @@ def approve(db: Session, kind: str, item, user: User, comment: str = "") -> None
     need = "reviewed" if pol["require_review"] else "pending_approval"
     if not may_approve(db, user):
         _refuse(403, "Your role is not allowed to approve bulk messages")
-    _independent(user, item, "approve")
+    _independent(db, kind, user, item, "approve")
     if item.status not in ({"reviewed"} if pol["require_review"] else {"pending_approval", "reviewed"}):
         _refuse(409, f"This is '{item.status}'; it must be '{need}' before it can be approved")
     if pol["require_review"] and pol["distinct_reviewer_and_approver"] and item.reviewed_by == user.id:
         _refuse(403, "The reviewer and the approver must be different people")
     _template_gate(db, kind, item)
     frm = item.status
+    model = type(item)
+    claimed = db.execute(update(model).where(model.id == item.id, model.status == frm)
+                         .values(status="approved")).rowcount
+    if claimed != 1:
+        db.rollback()
+        _refuse(409, "The approval state changed. Reload before continuing.")
     item.status, item.approved_by, item.approved_at, item.approved_hash = "approved", user.id, utcnow(), fingerprint(kind, item)
     record(db, kind, item, "approve", user, comment, frm, item.status)
 
@@ -137,7 +156,7 @@ def approve(db: Session, kind: str, item, user: User, comment: str = "") -> None
 def reject(db: Session, kind: str, item, user: User, comment: str) -> None:
     if not (may_review(db, user) or may_approve(db, user)):
         _refuse(403, "Your role is not allowed to review bulk messages")
-    _independent(user, item, "reject")
+    _independent(db, kind, user, item, "reject")
     if item.status not in ("pending_approval", "reviewed", "approved"):
         _refuse(409, f"This is '{item.status}' and cannot be rejected")
     if len((comment or "").strip()) < 3:
@@ -153,7 +172,7 @@ def check_for_schedule(db: Session, kind: str, item, user: User) -> None:
     """Called before an item is put on the calendar. Refuses without a valid, still-current approval."""
     if item.status != "approved":
         _refuse(409, f"This is '{item.status}'. Only an approved item can be scheduled")
-    problem = send_problem(kind, item) or (broadcast_problem(db, item) if kind == "broadcast" else None)
+    problem = send_problem(kind, item, db) or (broadcast_problem(db, item) if kind == "broadcast" else None)
     if problem:
         invalidate(db, kind, item, None, problem)
         db.commit()
@@ -166,12 +185,14 @@ def scheduled(db: Session, kind: str, item, user: User) -> None:
     record(db, kind, item, "schedule", user, "", frm, item.status)
 
 
-def send_problem(kind: str, item) -> str | None:
+def send_problem(kind: str, item, db=None) -> str | None:
     """Why this item may not be sent right now, or None. Used when scheduling and again by the worker just before it starts."""
     if not item.approved_by or not item.approved_hash:
         return "It has no valid approval."
     if item.approved_by in (item.created_by, getattr(item, "submitted_by", None), getattr(item, "last_edited_by", None)):
         return "The approval came from a person who wrote, changed or submitted it."
+    if db is not None and contributed(db, kind, item, item.approved_by):
+        return "An editor approved this item"
     if fingerprint(kind, item) != item.approved_hash:
         return "The content, recipients or delivery settings changed after approval."
     return None
@@ -191,6 +212,13 @@ def before_edit(db: Session, kind: str, item, user: User, new_values: dict) -> N
         _refuse(409, f"This is '{item.status}' and cannot be modified in this way")
     changed = [f for f, v in new_values.items() if f in MATERIAL[kind] and v != getattr(item, f, None)]
     if changed:
+        if item.last_edited_by and item.last_edited_by != user.id:
+            # Preserve the last known editor of legacy drafts too.
+            if not db.scalar(select(ApprovalEvent.id).where(
+                    ApprovalEvent.entity_type == kind, ApprovalEvent.entity_id == item.id,
+                    ApprovalEvent.actor_id == item.last_edited_by, ApprovalEvent.action == "edit").limit(1)):
+                record(db, kind, item, "edit", db.get(User, item.last_edited_by))
+        record(db, kind, item, "edit", user)
         item.last_edited_by = user.id  # whoever changes the content can never be the one who approves it
     if item.status != "draft" and changed:
         invalidate(db, kind, item, user, "Edited after submission: " + ", ".join(changed))
@@ -207,7 +235,7 @@ def authorise_workflow_publish(db: Session, w, user: User) -> None:
         return
     if not may_approve(db, user):
         _refuse(403, "A workflow that messages patients must be published by an approver role (see Settings, bulk message approval)")
-    if user.id in (w.created_by, w.last_edited_by):
+    if contributed(db, "workflow", w, user.id):
         _refuse(403, "You wrote this workflow, so someone else must publish it")
 
 
@@ -221,7 +249,7 @@ def history(db: Session, kind: str, item_id: str) -> list[dict]:
 def view(db: Session, user: User, kind: str, item) -> dict:
     pol = policy(db)
     names = {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_({x for x in (item.created_by, item.submitted_by, item.reviewed_by, item.approved_by, item.scheduled_by) if x})))}
-    mine = user.id in (item.created_by, item.submitted_by)
+    mine = contributed(db, kind, item, user.id)
     can_rev, can_app = may_review(db, user) and not mine, may_approve(db, user) and not mine
     return {"status": item.status, "people": {k: names.get(getattr(item, f)) for k, f in (("created", "created_by"), ("submitted", "submitted_by"), ("reviewed", "reviewed_by"), ("approved", "approved_by"), ("scheduled", "scheduled_by"))},
             "rejection_comment": item.rejection_comment, "policy": {"require_review": pol["require_review"]},
@@ -229,5 +257,5 @@ def view(db: Session, user: User, kind: str, item) -> dict:
                     "approve": item.status == ("reviewed" if pol["require_review"] else "pending_approval") and can_app and not (pol["distinct_reviewer_and_approver"] and item.reviewed_by == user.id),
                     "reject": item.status in ("pending_approval", "reviewed", "approved") and (can_rev or can_app),
                     "own_item": mine},
-            "current": (send_problem(kind, item) is None) if item.status in ("approved", "scheduled") else None,
+            "current": (send_problem(kind, item, db) is None) if item.status in ("approved", "scheduled") else None,
             "history": history(db, kind, item.id)}

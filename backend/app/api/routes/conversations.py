@@ -170,6 +170,7 @@ def mark_read(conv_id: str, user: User = Depends(require("conversations.view")),
 
 
 class MessageIn(BaseModel):
+    idempotency_key: str = Field(default="", max_length=80)
     body: str = Field(min_length=1, max_length=4000)
     note: bool = False
 
@@ -185,7 +186,27 @@ def send_message(conv_id: str, body: MessageIn, user: User = Depends(require("co
         m = Message(conversation_id=c.id, direction="note", sender_type="agent", sender_user_id=user.id, body=body.body)
         db.add(m)
     else:
+        from app.services.send_claims import reserve
+        settings = get_settings()
+        live = (c.channel == "whatsapp" and settings.whatsapp_live_enabled) or (
+            c.channel == "sms" and settings.sms_api_url and settings.app_mode != "demo")
+        if live and not (c.is_test or c.is_synthetic) and not body.idempotency_key.strip():
+            raise HTTPException(422, "A live reply requires an idempotency key")
+        claim = None
+        if body.idempotency_key:
+            if c.control != "human" or c.assigned_user_id != user.id:
+                raise HTTPException(409, "Take over the conversation before replying")
+            claim, existing = reserve(db, c.id, "reply", body.idempotency_key, [user.id, body.body])
+            if existing:
+                return msg_out(existing)
+            db.expire(c)
+            c = _lock_thread(db, conv_id)
+            if c.status in ("resolved", "closed"):
+                raise HTTPException(409, "Conversation is already resolved")
         m = svc.agent_reply(db, c, user, body.body)
+        if claim:
+            db.flush()
+            claim.message_id = m.id
     db.commit()
     hub.publish({"type": "conversation.updated", "id": c.id})
     return msg_out(m)

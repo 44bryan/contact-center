@@ -125,7 +125,12 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const mode = (n: boolean) => { setNote(n); setBody(drafts.get(`${user!.id}:${id}:${n ? "note" : "reply"}`) ?? ""); send.reset(); };
   const done = () => { for (const k of [["conversations"], ["conversation", id], ["waiting"], ["dashboard"]]) qc.invalidateQueries({ queryKey: k }); };
   const act = useMutation({ mutationFn: (name: string) => api(`/conversations/${id}/${name}`, { method: "POST" }), onSuccess: (_, n) => { toast(({ takeover: "You are now answering this patient", release: "Returned to the AI assistant", resolve: "Conversation resolved" } as any)[n]); }, onError: failed, onSettled: done });
-  const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note } }), onSuccess: (_, m) => { if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
+  const request = useRef({ id, body: "", token: newKey() });
+  const replyToken = (text: string) => {
+    if (request.current.id !== id || request.current.body !== text) request.current = { id, body: text, token: newKey() };
+    return request.current.token;
+  };
+  const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note, idempotency_key: m.note ? undefined : replyToken(m.body) } }), onSuccess: (_, m) => { if (!m.note) request.current = { id, body: "", token: newKey() }; if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
   const [tpl, setTpl] = useState(false);
   const retryTpl = useMutation({ mutationFn: (mid: string) => api(`/conversations/${id}/messages/${mid}/template-retry`, { method: "POST" }), onError: failed, onSettled: done });
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back

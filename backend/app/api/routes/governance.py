@@ -19,7 +19,7 @@ perm = require("governance.manage")
 
 
 def cfg(db: Session) -> dict:
-    return {"request_days": 30, "second_approver": True, **(get_setting(db, "governance") or {})}
+    return {"request_days": 30, **(get_setting(db, "governance") or {}), "second_approver": True}
 
 
 def who(db: Session) -> dict[str, str]:
@@ -64,8 +64,8 @@ def overview(user: User = Depends(perm), db: Session = Depends(get_db)):
 @router.put("/governance/settings")
 def put_settings(body: dict, user: User = Depends(perm), db: Session = Depends(get_db)):
     days, second = body.get("request_days"), body.get("second_approver")
-    if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 90 or not isinstance(second, bool):
-        raise HTTPException(422, "request_days must be 1 to 90 and second_approver true or false")
+    if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 90 or second is not True:
+        raise HTTPException(422, "request_days must be 1 to 90 and second_approver must be true")
     set_setting(db, "governance", {"request_days": days, "second_approver": second})
     audit(db, user, "governance.settings", "setting", "governance", {"request_days": days, "second_approver": second})
     db.commit()
@@ -113,7 +113,7 @@ def approve_policy(pid: str, user: User = Depends(perm), db: Session = Depends(g
     p = get_or_404(db, RetentionPolicy, pid)
     if p.status != "draft":
         raise HTTPException(409, "Only a draft can be approved")
-    if p.created_by == user.id and cfg(db)["second_approver"]:
+    if p.created_by == user.id:
         raise HTTPException(403, "Someone other than the author must approve a retention policy")
     p.status, p.approved_by, p.approved_at = "approved", user.id, utcnow()
     audit(db, user, "retention.policy_approve", "retention_policy", p.id, {"category": p.category, "days": p.retention_days})
@@ -173,7 +173,7 @@ def approve_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_
     r = get_or_404(db, DisposalRun, rid)
     if r.status != "previewed":
         raise HTTPException(409, "This clean-up is not waiting for approval")
-    if r.created_by == user.id and cfg(db)["second_approver"]:
+    if r.created_by == user.id:
         raise HTTPException(403, "Someone other than the person who prepared it must approve a clean-up")
     r.status, r.approved_by, r.approved_at = "approved", user.id, utcnow()
     audit(db, user, "retention.run_approve", "disposal_run", r.id, {"count": r.preview.get("count")})
@@ -187,6 +187,8 @@ def execute_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_
     p = db.get(RetentionPolicy, r.policy_id)
     if r.status != "approved":
         raise HTTPException(409, "Only an approved clean-up can be carried out")
+    if not r.approved_by or r.approved_by == r.created_by or not p.approved_by or p.approved_by == p.created_by:
+        raise HTTPException(409, "Independent approvals required for both policy and clean-up")
     if p.status != "approved":
         raise HTTPException(409, "The policy is no longer approved")
     if utcnow() - r.approved_at > timedelta(hours=48):
@@ -322,7 +324,7 @@ def decide(rid: str, body: DecideIn, user: User = Depends(perm), db: Session = D
     r = get_or_404(db, DataRequest, rid)
     if r.status != "verified":
         raise HTTPException(409, "Check the person's identity before deciding")
-    if r.created_by == user.id and cfg(db)["second_approver"]:
+    if r.created_by == user.id:
         raise HTTPException(403, "Someone other than the person who recorded the request must decide")
     if not body.approve and len(body.note.strip()) < 5:
         raise HTTPException(422, "Say why the request is refused")

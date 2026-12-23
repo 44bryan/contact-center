@@ -1,12 +1,28 @@
 # Master directive: implementation matrix · updated 23 December 2026 (Phase 4)
 
-**Phase 4 status comes first.** The same seven states apply (Implemented, Simulated, Real, Awaiting approval, Blocked, Pilot, Production). **Nothing is "Real" or "Production".** Code completion is not operational readiness: every channel is tested with simulators only, and no real patient was ever messaged.
+## Independent review of 506225c with audit branch corrections
+
+[Release decision and evidence](INDEPENDENT_RC_AUDIT.md) supersede the historical rows below.
+
+| Area | Verified | Release gate |
+|---|---|---|
+| Bulk, workflow and wording approvals | Contributor checks, publication hash, independent wording review and conditional bulk approval | Historical provenance, worker verification and concurrency coverage incomplete |
+| Retention | Mandatory separation and execution guard | Require signed policy, immutable preview binding and restore drill |
+| Delivery | Shared durable request reservations, SMTP and bulk retry restrictions | Provider reconciliation, workflow replay, media and variable broadcasts unresolved |
+| Access | Session and role regression tests, executive department request corrected | SEC-09 open for hospital approval |
+| AI | Independent rerun of existing held-out set and pilot handoff | No autonomous replies |
+| Data and deployment | SQLite and PostgreSQL 18, migration 0025 and synthetic restore | Docker, actual server recovery and media recovery unverified |
+| Integrations | Simulated communications only | No provider or patient authorization |
+
+## Historical Phase 4 assessment
+
+**Phase 4 status follows.** The same seven states apply (Implemented, Simulated, Real, Awaiting approval, Blocked, Pilot, Production). **Nothing is "Real" or "Production".** Code completion is not operational readiness: every channel is tested with simulators only, and no real patient was ever messaged.
 
 | Phase 4 section | Implemented | Simulated | Real | Still needed |
 |---|---|---|---|---|
 | 2 Two-person approval for bulk messages (campaigns, newsletters, WhatsApp broadcasts; workflows that message patients) | yes: submit, review, approve, schedule; creator and last editor excluded; editing cancels approvals; rejection with comment; history; server-enforced; worker re-checks | yes (`test_campaign_approval`, 17 tests) | no | hospital names the approver roles (Administrative Director and Deputy are proposed, configurable by a Super Administrator); browser test of the second person's own screen |
 | 3 Session revocation | yes: server-side sessions, 15-minute access tokens, rotating refresh cookie, logout and logout-everywhere, administrator force sign-out, automatic revocation on deactivation, reset, role change, password or two-step change, one-time WebSocket tickets | yes (`test_sessions`, 19 tests; PostgreSQL suite) | no | trusted-proxy setting at the hospital |
-| 4 Security findings SEC-01 to SEC-09 | SEC-01 to SEC-08 remediated; SEC-09 accepted as a hospital decision | yes (`test_security_remediation`, `test_security_matrix`; the SEC-01 xfail became a passing test) | no | open items listed in `SECURITY_ASSESSMENT.md` (workflow publisher rule, template double-send index, worker signal handling) |
+| 4 Security findings SEC-01 to SEC-09 | SEC-01 to SEC-08 remediated; SEC-09 awaiting hospital decision | yes (`test_security_remediation`, `test_security_matrix`; the SEC-01 xfail became a passing test) | no | open items listed in `SECURITY_ASSESSMENT.md` (workflow publisher rule, template double-send index, worker signal handling) |
 | 5, 6 WhatsApp templates and Inbox use | yes: 18 EN/FR local drafts, versions, wording approval, validation, status sync, 24-hour window rule, Inbox template picker | yes (`test_whatsapp_templates`, 20 tests) | **no**: Meta has approved nothing | Meta Business account, test number, public HTTPS, template approval; several Meta rules unverified; template variables not yet sent for broadcasts and reminders |
 | 7 AI architecture and benchmark | yes (tool, dataset, report) | yes; tier-2 only for qwen2.5:1.5b on 24 items; gemma4:12b did not finish | no | clinician-written held-out safety set; model comparison on the hospital FAQ. **Held-out rule accuracy is low (intent 26%, safety 71%): the keyword screen is a safety net only** |
 | 8 PostgreSQL and deployment specification | yes: compose services (db, backend, worker, ai, backup, web), env template, spec | yes: migrations 0001 to 0024 on PostgreSQL 16.2, drift 0, downgrade and upgrade, full suite 433 passed | no | **Docker images never built here** (no Docker on this laptop); pilot server |

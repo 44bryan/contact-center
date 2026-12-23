@@ -65,6 +65,19 @@ def test_only_opted_in_people_and_nothing_is_called_sent_in_demo(client, admin, 
     assert "+237" not in str(r)
 
 
+def test_ambiguous_failure_is_not_replayed(client, admin, people, monkeypatch):
+    from app.services import outbound
+    from app.db.session import SessionLocal
+    calls = []
+    monkeypatch.setattr(outbound, "transmit", lambda *a: calls.append(1) or {"status": "failed", "error": "timeout"})
+    cid = campaign(client, admin)
+    send_due(cid)
+    with SessionLocal() as db:
+        outbound.run_outbound(db)
+    assert len(calls) == 2
+    assert client.get(f"{API}/campaigns/{cid}", headers=admin).json()["recipient_stats"] == {"failed": 2}
+
+
 def test_live_failures_are_retried_then_marked_failed(client, admin, people, monkeypatch):  # noqa: F811
     from app.core.security import utcnow
     from app.db.models import Delivery
@@ -72,7 +85,7 @@ def test_live_failures_are_retried_then_marked_failed(client, admin, people, mon
     from app.services import outbound
 
     calls = []
-    monkeypatch.setattr(outbound, "transmit", lambda *a: calls.append(a[3]) or {"status": "failed", "error": "gateway down"})
+    monkeypatch.setattr(outbound, "transmit", lambda *a: calls.append(a[3]) or {"status": "failed", "error": "gateway down", "safe_to_retry": True})
     cid = campaign(client, admin)
     send_due(cid)
     for _ in range(3):

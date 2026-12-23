@@ -25,6 +25,7 @@ from app.core.security import utcnow
 from app.db.models import (Appointment, AppointmentSlot, Contact, Conversation, Message, Notification, Role, User,
                            WhatsAppBroadcast, WhatsAppTemplate, WhatsAppTemplateVersion)
 from app.services.common import audit, notify
+from app.services.send_claims import reserve
 
 log = logging.getLogger("micei.whatsapp_templates")
 
@@ -373,6 +374,11 @@ def _safe(text: str) -> str:
     return re.sub(r"(?i)bearer\s+\S+|access_token=\S+", "[hidden]", text or "")[:300]
 
 
+def independent_wording(db, t, actor):
+    return bool(actor and actor != t.created_by and not db.scalar(select(WhatsAppTemplateVersion.id).where(
+        WhatsAppTemplateVersion.template_id == t.id, WhatsAppTemplateVersion.created_by == actor).limit(1)))
+
+
 def submit(db: Session, user: User, t: WhatsAppTemplate) -> dict:
     """Send a local draft to Meta for review. Without a connection nothing happens and the template stays a local draft."""
     if t.origin_status != "LOCAL_DRAFT":
@@ -380,7 +386,10 @@ def submit(db: Session, user: User, t: WhatsAppTemplate) -> dict:
     check = validate(content_of(t))
     if not check["ok"]:
         raise HTTPException(422, detail={"code": "invalid", "message": "Fix the template before submitting it.", "errors": check["errors"]})
-    if not t.wording_approved:
+    version = db.scalar(select(WhatsAppTemplateVersion).where(
+        WhatsAppTemplateVersion.template_id == t.id, WhatsAppTemplateVersion.version == t.version))
+    if (not t.wording_approved or not independent_wording(db, t, t.wording_approved_by)
+            or not version or any(version.snapshot.get(k) != v for k, v in content_of(t).items())):
         raise HTTPException(409, detail={"code": "wording_not_approved", "message": "The hospital must approve the wording before it is sent to Meta."})
     client = build_client()
     if client is None:
@@ -617,10 +626,6 @@ def refuse(problems: list[dict]) -> HTTPException:
 def send_template(db: Session, conv: Conversation, user: User, t: WhatsAppTemplate | None, values: dict[str, str],
                   idempotency_key: str = "", retry_of: str | None = None) -> tuple[Message, bool]:
     """Returns (message, created). A repeated idempotency key returns the first message and sends nothing."""
-    if idempotency_key:
-        for m in db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.direction == "out").order_by(Message.created_at.desc()).limit(50)):
-            if (m.meta or {}).get("idempotency_key") == idempotency_key:
-                return m, False
     problems = send_problems(db, conv, user, t, values)
     if problems:
         audit(db, user, "whatsapp_template.send_refused", "conversation", conv.id, {"template": t.name if t else None, "codes": [x["code"] for x in problems]})
@@ -632,6 +637,15 @@ def send_template(db: Session, conv: Conversation, user: User, t: WhatsAppTempla
     components = [{"type": "body", "parameters": [{"type": "text", "text": v} for v in ordered]}] if ordered else None
     s = get_settings()
     contact = conv.contact
+    claim = None
+    if retry_of:
+        idempotency_key = "retry:" + retry_of
+    if not idempotency_key.strip() and s.whatsapp_live_enabled and not (conv.is_synthetic or conv.is_test or contact.is_synthetic):
+        raise HTTPException(422, "Live template sends require an idempotency key")
+    if idempotency_key:
+        claim, existing = reserve(db, conv.id, "template", idempotency_key, [user.id, t.id, t.version, vals, retry_of])
+        if existing:
+            return existing, False
     if conv.is_synthetic or conv.is_test or contact.is_synthetic or not s.whatsapp_live_enabled:
         result = {"ok": True, "external_id": None, "status": "simulated"}
     else:
@@ -653,6 +667,8 @@ def send_template(db: Session, conv: Conversation, user: User, t: WhatsAppTempla
     db.add(m)
     conv.status, conv.unread, conv.updated_at = "in_progress", 0, utcnow()
     db.flush()
+    if claim is not None:
+        claim.message_id = m.id
     audit(db, user, "whatsapp_template.send", "conversation", conv.id,
           {"template": t.name, "language": t.language, "version": t.version, "message_id": m.id, "result": result["status"], "contact_id": contact.id})
     return m, True

@@ -20,3 +20,9 @@ frontend/e2e/shots/
 deploy/certs/
 backups/
 .env.production
+
+*.db-wal
+*.db-shm
+frontend/audit-run/
+frontend/audit-rerun/
+frontend/audit-final/

@@ -167,6 +167,8 @@ def approve_wording(template_id: str, user: User = Depends(SUBMIT), db: Session 
     check = wt.validate(wt.content_of(t))
     if not check["ok"]:
         raise HTTPException(422, detail={"code": "invalid", "message": "Fix the template first.", "errors": check["errors"]})
+    if not wt.independent_wording(db, t, user.id):
+        raise HTTPException(403, "An independent person must approve this wording.")
     t.wording_approved, t.wording_approved_by, t.wording_approved_at = True, user.id, utcnow()
     audit(db, user, "whatsapp_template.wording_approved", "whatsapp_template", t.id, {"name": t.name, "version": t.version})
     db.commit()

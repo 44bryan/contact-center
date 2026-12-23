@@ -163,6 +163,12 @@ class Orchestrator:
             state.pop("flow", None)
             text = (self.cfg.emergency_message or {}).get(lang) or msg("emergency", lang)
             return self._escalate(r, "medical_emergency", "urgent", text)
+        # The pilot has no approved autonomous patient-facing scope.
+        from app.core import pilot
+        if pilot.enabled():
+            state.pop("flow", None)
+            r.intent, r.agent = "human", "escalation"
+            return self._escalate(r, "pilot_human_review", "normal", msg("handoff", lang))
         if screen.injection:
             r.intent = "blocked"
             r.flags.append("prompt_injection")

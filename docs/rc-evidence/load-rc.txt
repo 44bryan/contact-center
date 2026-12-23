@@ -1,0 +1,60 @@
+{
+ "label": "independent",
+ "conversations": 50,
+ "messages_sent": 200,
+ "ok": 200,
+ "errors": 0,
+ "error_samples": [],
+ "status_codes": {
+  "200": 200
+ },
+ "wall_seconds": 8.5,
+ "throughput_msgs_per_s": 23.5,
+ "latency_ms": {
+  "median": 172,
+  "p95": 621,
+  "p99": 1406,
+  "max": 1557
+ },
+ "websocket": {
+  "n": 4000,
+  "clients": 20,
+  "dropped": 0
+ },
+ "reads": {
+  "conversations list": {
+   "status": 200,
+   "median_ms": 19,
+   "max_ms": 30
+  },
+  "dashboard": {
+   "status": 200,
+   "median_ms": 40,
+   "max_ms": 55
+  },
+  "notifications": {
+   "status": 200,
+   "median_ms": 10,
+   "max_ms": 21
+  },
+  "workforce board": {
+   "status": 200,
+   "median_ms": 22,
+   "max_ms": 29
+  }
+ },
+ "load_conversations": 50,
+ "duplicate_conversations_per_contact": 0,
+ "waiting_for_person": 34,
+ "assigned_to_distinct_agents": 3,
+ "per_agent": [
+  12,
+  11,
+  11
+ ],
+ "server_cpu_seconds_used": 0.0,
+ "server_memory_mb_before_after": [
+  4.0,
+  4.0
+ ]
+}

@@ -167,12 +167,13 @@ def test_preview_in_both_languages(client, admin):  # noqa: F811
 
 
 # ---------------------------------------------------------------- Meta: submit and sync
-def test_submit_without_connection_stays_a_local_draft(client, admin):  # noqa: F811
+def test_submit_without_connection_stays_a_local_draft(client, admin, team):  # noqa: F811
     t = client.post(f"{API}/whatsapp-templates", headers=admin, json=body(name="offline_demo")).json()
+    assert client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=admin).status_code == 403
     # the hospital must approve the wording first
     r = client.post(f"{API}/whatsapp-templates/{t['id']}/submit", headers=admin)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "wording_not_approved"
-    assert client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=admin).json()["wording_approved"] is True
+    assert client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=team["it"]).json()["wording_approved"] is True
     r = client.post(f"{API}/whatsapp-templates/{t['id']}/submit", headers=admin)
     assert r.status_code == 200 and r.json()["ok"] is False and r.json()["code"] == "not_connected" and r.json()["connected"] is False
     assert client.get(f"{API}/whatsapp-templates/{t['id']}", headers=admin).json()["origin_status"] == "LOCAL_DRAFT"
@@ -182,7 +183,7 @@ def test_submit_without_connection_stays_a_local_draft(client, admin):  # noqa: 
     assert client.get(f"{API}/whatsapp-templates/{t['id']}", headers=admin).json()["wording_approved"] is False
 
 
-def test_submit_with_a_mock_transport(client, admin, monkeypatch):  # noqa: F811
+def test_submit_with_a_mock_transport(client, admin, team, monkeypatch):  # noqa: F811
     seen = {}
 
     def handler(request: httpx.Request):
@@ -191,7 +192,7 @@ def test_submit_with_a_mock_transport(client, admin, monkeypatch):  # noqa: F811
 
     connect(monkeypatch, handler)
     t = client.post(f"{API}/whatsapp-templates", headers=admin, json=body(name="submit_demo")).json()
-    client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=admin)
+    client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=team["it"])
     r = client.post(f"{API}/whatsapp-templates/{t['id']}/submit", headers=admin)
     assert r.status_code == 200 and r.json()["ok"] is True, r.text
     assert seen["url"] == "https://graph.facebook.com/vTEST/waba1/message_templates" and seen["auth"] == "Bearer tok"
@@ -205,10 +206,10 @@ def test_submit_with_a_mock_transport(client, admin, monkeypatch):  # noqa: F811
     assert client.post(f"{API}/whatsapp-templates/{t['id']}/submit", headers=admin).status_code == 409
 
 
-def test_meta_refusal_keeps_the_draft_and_hides_the_token(client, admin, monkeypatch):  # noqa: F811
+def test_meta_refusal_keeps_the_draft_and_hides_the_token(client, admin, team, monkeypatch):  # noqa: F811
     connect(monkeypatch, lambda r: httpx.Response(400, json={"error": {"message": "Invalid parameter. Bearer tok leaked", "code": 100}}))
     t = client.post(f"{API}/whatsapp-templates", headers=admin, json=body(name="refused_demo")).json()
-    client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=admin)
+    client.post(f"{API}/whatsapp-templates/{t['id']}/wording-approval", headers=team["it"])
     r = client.post(f"{API}/whatsapp-templates/{t['id']}/submit", headers=admin).json()
     assert r["ok"] is False and r["code"] == "meta_refused" and "tok" not in r["message"] and "[hidden]" in r["message"]
     assert client.get(f"{API}/whatsapp-templates/{t['id']}", headers=admin).json()["origin_status"] == "LOCAL_DRAFT"
@@ -428,6 +429,7 @@ def test_simulated_send_never_reports_real_delivery(client, team):  # noqa: F811
     # the same key sends nothing a second time
     again = send(client, head, conv, tid, idempotency_key="key-sim-1").json()
     assert again["duplicate"] is True and again["id"] == got["id"]
+    assert send(client, head, conv, tid, values={**VALUES, "1": "Other"}, idempotency_key="key-sim-1").status_code == 409
     thread = client.get(f"{API}/conversations/{conv}", headers=head).json()
     assert len([m for m in thread["messages"] if (m["meta"] or {}).get("kind") == "template"]) == 1
     check = client.post(f"{API}/conversations/{conv}/template-check", headers=head, json={"template_id": tid, "values": VALUES}).json()
@@ -455,7 +457,9 @@ def test_live_send_payload_failure_and_explicit_retry(client, team, monkeypatch)
     tid = make_template("live_en", "en", "APPROVED")
     conv = make_conv(client, head, "+237695000001")
     assert client.get(f"{API}/conversations/{conv}/whatsapp-window", headers=head).json()["simulated"] is False
-    first = send(client, head, conv, tid).json()
+    assert send(client, head, conv, tid).status_code == 422
+    first = send(client, head, conv, tid, idempotency_key="live-test").json()
+    assert send(client, head, conv, tid, idempotency_key="live-test").json()["id"] == first["id"]
     assert first["delivery_status"] == "failed" and first["meta"]["retryable"] is True and "timeout" in first["meta"]["delivery_error"]
     assert fake.calls[0] == {"to": "+237695000001", "name": "live_en", "language": "en",
                              "components": [{"type": "body", "parameters": [{"type": "text", "text": "Amina"}, {"type": "text", "text": "Monday"}]}]}
@@ -467,7 +471,7 @@ def test_live_send_payload_failure_and_explicit_retry(client, team, monkeypatch)
     assert client.post(f"{API}/conversations/{conv}/messages/{first['id']}/template-retry", headers=head).json()["detail"]["code"] == "not_retryable"
     assert client.post(f"{API}/conversations/{conv}/messages/{retried.json()['id']}/template-retry", headers=head).json()["detail"]["code"] == "not_failed"
     # a refusal by WhatsApp itself is not worth repeating
-    hard = send(client, head, conv, tid, {"1": "Amina", "2": "Tuesday"}).json()
+    hard = send(client, head, conv, tid, {"1": "Amina", "2": "Tuesday"}, idempotency_key="hard-test").json()
     assert hard["delivery_status"] == "failed" and hard["meta"]["retryable"] is False
     assert client.post(f"{API}/conversations/{conv}/messages/{hard['id']}/template-retry", headers=head).json()["detail"]["code"] == "not_retryable"
     assert len(fake.calls) == 3

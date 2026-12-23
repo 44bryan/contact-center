@@ -68,7 +68,7 @@ const HELP: [string, string][] = [
 export function Dashboard() {
   const { can, t, user } = useApp();
   const [days, setDays] = useState(30); const [channel, setChannel] = useState(""); const [table, setTable] = useState(false); const [help, setHelp] = useState(false);
-  const [dept, setDept] = useState(""), [from, setFrom] = useState(""), [to, setTo] = useState(""), depts = useDepartments(), { lang } = useApp();
+  const [dept, setDept] = useState(""), [from, setFrom] = useState(""), [to, setTo] = useState(""), depts = useDepartments(can("services.view", "appointments.view", "tickets.view")), { lang } = useApp();
   const custom = !!from && !!to && from <= to, extra = `${dept ? `&department_id=${dept}` : ""}${custom ? `&date_from=${from}&date_to=${to}` : ""}`, plain = !dept && !custom;
   const see = can("conversations.view");
   const q = useDash(days, channel, extra);
@@ -106,7 +106,7 @@ export function Dashboard() {
       <PageHead left={<><p style={{ color: "var(--ink)" }} className="b">{daily.length ? t("{a} to {b}", { a: utcDay(daily[0].date, DM), b: utcDay(daily[daily.length - 1].date, { ...DM, year: "numeric" }) }) : "\u00a0"}</p>
         <p className="small">{p && t("Compared with the period before.")} {!!q.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(q.dataUpdatedAt)) })} {(d?.contains_synthetic_data || user?.app_mode === "demo") && t("Includes demonstration data.")}</p></>}>
         <Select fit label="Channel" opts={CHANNEL_OPTS} value={channel} onChange={(e) => setChannel(e.target.value)} />
-        <Select fit label="Department" opts={[["", "All departments"], ...((depts.data?.items ?? []).map((x: any): [string, string] => [x.id, deptName(x, lang)]))]} value={dept} onChange={(e) => setDept(e.target.value)} />
+        {depts.data && <Select fit label="Department" opts={[["", "All departments"], ...((depts.data?.items ?? []).map((x: any): [string, string] => [x.id, deptName(x, lang)]))]} value={dept} onChange={(e) => setDept(e.target.value)} />}
         <Select fit label="Period" opts={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} disabled={custom} />
         <label className="small">{t("From")} <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} /></label>
         <label className="small">{t("To")} <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} /></label>

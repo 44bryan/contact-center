@@ -8,9 +8,9 @@ const yes = async p => { await p.waitForTimeout(250); if (await p.locator('dialo
 const totp = s => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', bits = [...s.replace(/=|\s/g, '')].map(c => A.indexOf(c).toString(2).padStart(5, '0')).join(''), k = Buffer.from(bits.match(/.{8}/g).map(x => parseInt(x, 2))), m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000))); const h = crypto.createHmac('sha1', k).update(m).digest(), o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
 const T = {
   async messaging() {
-    const phone = '+2370000' + String(Date.now()).slice(-5); const say = t => api(S.admin, '/simulate/inbound', { channel: 'whatsapp', phone, text: t }).catch(e => { throw e; });
+    const phone = '+2370000' + String(Date.now()).slice(-5); const say = t => api(S.admin, '/simulator/inbound', { channel: 'whatsapp', phone, text: t }).catch(e => { throw e; });
     const a = await open(b, { role: 'agent', path: '/inbox' }), w = await open(b, { role: 'supervisor', path: '/inbox' }); a.setDefaultTimeout(7000);
-    ok(/Connected/.test(await a.locator('header.bar').innerText()), 'not connected live');
+    await a.locator('header.bar').getByText('Connected', { exact: true }).waitFor({ timeout: 10000 });
     // Sent through the page itself by the admin, so that the simulator is tested as well.
     const s = await open(b, { role: 'admin', path: '/inbox' }); await btn(s, 'Simulate a patient message').click(); await s.getByLabel('Phone number', { exact: true }).fill(phone); await s.locator('dialog[open] textarea').fill('I want to speak to a person ' + uid); const before = await a.evaluate(() => document.querySelector('.queue').innerText.split('Simulated patient').length); await btn(s, 'Send as patient').click();
     const t0 = Date.now(); await a.waitForFunction(p => document.querySelector('.queue').innerText.split('Simulated patient').length > p, before, { timeout: 8000 }); const live = Date.now() - t0;
