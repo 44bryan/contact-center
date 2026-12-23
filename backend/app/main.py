@@ -2,9 +2,12 @@
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, newsletter_studio, quality, patients, referrals, sla, subscriptions, tasks, workspace, wallboard, workflows, workforce, governance, costs_usage, whatsapp_templates
 from app.core.config import get_settings
@@ -62,6 +65,18 @@ app.include_router(extras.public_router, prefix="/api/v1")  # website chat (no s
 app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    return {"service": "MICEI Intelligent Contact Centre API", "mode": settings.app_mode, "docs": "/docs"}
+# ---------- Serve built frontend (Render / production) ----------
+_static = Path(__file__).resolve().parent.parent / "static"
+if _static.is_dir():
+    app.mount("/assets", StaticFiles(directory=_static / "assets"), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str):
+        file = _static / full_path
+        if file.is_file():
+            return FileResponse(file)
+        return FileResponse(_static / "index.html")
+else:
+    @app.get("/", include_in_schema=False)
+    def root():
+        return {"service": "MICEI Intelligent Contact Centre API", "mode": settings.app_mode, "docs": "/docs"}
