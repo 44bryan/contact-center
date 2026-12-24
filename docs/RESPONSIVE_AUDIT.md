@@ -44,3 +44,9 @@ Screenshots: `docs/responsive-screens/` (before-/after- Inbox list, open convers
 - About 940 small targets remain at tablet widths (mostly buttons inside tables and small links).
 - Send button still sits under the text box on phones, not beside it.
 - Real on-screen keyboard and real iPhone Safari were not tested.
+
+# Second round (final numbers)
+- Filters sheet now also on Sentiment, Reports, Knowledge, Audit Logs and Contacts (plus the Inbox and Overview from round one).
+- Tablet (768 and 1024 wide): touch targets under 44 px went from about 1,000 to 4 per size; buttons, fields and the top-bar controls are 44 px high up to 1100 px wide. 0 pages scroll sideways; 0 contrast failures.
+- Full browser suite on the final code: 29 of 29 scripts passed in one run.
+- Still open: filter rows on pages not listed above (for example Tickets, Calls, Campaigns, Services) keep the old layout; Send button sits under the text box on phones; the audit ran only in Chrome's engine (no real iPhone Safari, no real on-screen keyboard); the full 5-size audit was not repeated after the last change (only 390, 768 and 1024 wide were).
