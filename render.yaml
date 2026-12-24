@@ -10,7 +10,7 @@ services:
     runtime: python
     plan: free
     repo: https://github.com/44bryan/contact-center.git
-    branch: audit/independent-rc
+    branch: main
     buildCommand: ./render-build.sh
     startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:

@@ -72,6 +72,9 @@ if _static.is_dir():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa_fallback(full_path: str):
+        # Never intercept API, webhook or WebSocket paths
+        if full_path.startswith(("api/", "ws", "webhooks/", "docs", "openapi.json")):
+            return {"detail": "Not Found"}
         file = _static / full_path
         if file.is_file():
             return FileResponse(file)
