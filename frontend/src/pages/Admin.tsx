@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, Check, Minus, Plus, RefreshCw, ScrollText, UserCog } from "lucide-react";
 import { useState } from "react";
-import { ask, Badge, Button, CheckBox, Dialog, failed, Field, Form, FormDrawer, Input, KV, Kpis, Note, PageHead, Pager, Panel, QueryState, SearchBox, Select, Table, Tabs, Textarea, toast, Tone, useDebounced, Values } from "../components/ui";
+import { ask, Badge, Button, CheckBox, Dialog, failed, Field, Form, FormDrawer, Input, KV, Kpis, Note, PageHead, Pager, Panel, QueryState, SearchBox, Select, Table, Tabs, Textarea, toast, Tone, useDebounced, Values, FilterSheet } from "../components/ui";
 import { deptName, useDepartments } from "../components/records";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -129,7 +129,7 @@ export function AuditLogs() {
   const set = (v: string) => { setTerm(v); setPage(0); }, act = (a: any) => t(DONE[a.action] ?? words(a.action.replace(/\./g, " "))), text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v)), bad = (a: any) => /failed|lockout/.test(a.action);
   return (
     <Panel title="Activity" sub="Newest first. Records cannot be changed or deleted here." flush>
-      <div className="row wrap" style={{ padding: "2px 20px 12px" }}><SearchBox label="Action code, for example auth.login" value={term} onChange={set} /><Select fit label="Action" value={AREAS.some((a) => a[0] === term) ? term : ""} onChange={(e) => set(e.target.value)} opts={AREAS} /></div>
+      <div className="row wrap" style={{ padding: "2px 20px 12px" }}><SearchBox label="Action code, for example auth.login" value={term} onChange={set} /><FilterSheet active={AREAS.some((a) => a[0] === term) && term ? 1 : 0}><Select fit label="Action" value={AREAS.some((a) => a[0] === term) ? term : ""} onChange={(e) => set(e.target.value)} opts={AREAS} /></FilterSheet></div>
       <QueryState q={q} n={10} empty={!!q.data && !list.length && { icon: ScrollText, title: action ? "No activity matches your search." : "No activity recorded", text: action ? "Choose another action." : "Actions by staff and the system appear here." }}><Table caption="Activity" rows={list} rowKey={(a) => a.id} size={50} cols={[{ h: "Action", c: "main", s: act, v: (a) => <span className="row g8">{bad(a) && <AlertTriangle size={16} aria-hidden="true" style={{ color: "var(--urgent)" }} />}<span>{act(a)}<span className="cap mut mono" style={{ display: "block", fontWeight: 400 }}>{a.action}</span></span></span> }, { h: "Person", s: (a) => a.actor, v: (a) => (a.actor === "system" ? t("System") : a.actor) },
         { h: "Details", s: (a) => JSON.stringify(a.detail), v: (a) => (Object.keys(a.detail ?? {}).length ? <span className="small" style={{ display: "block", maxWidth: 380, overflowWrap: "anywhere" }}>{Object.entries(a.detail).map(([k, v]) => `${words(k)}: ${text(v)}`).join(", ")}</span> : "–") }, { h: "Record", s: (a) => a.entity, v: (a) => (a.entity ? <span className="mono" title={a.entity_id}>{words(a.entity)}{a.entity_id && ` ${String(a.entity_id).slice(0, 8)}`}</span> : "–") }, { h: "Address", s: (a) => a.ip, v: (a) => <span className="mono">{a.ip || "–"}</span> }, { h: "Time", s: (a) => a.created_at, v: (a) => <span className="num" style={{ whiteSpace: "nowrap" }}>{when(utc(a.created_at))}</span> }]} /></QueryState>
       {(page > 0 || list.length === 50) && <Pager page={page} more={list.length === 50} busy={q.isFetching} onPage={setPage} />}

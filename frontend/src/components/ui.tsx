@@ -1,7 +1,7 @@
 /** MICEI design system: shared components. Strings passed as labels and titles are translated here. */
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, Check, ChevronDown, ChevronsUpDown, ChevronUp, CircleCheck, CircleX, Clock,
-  Info, Lock, LucideIcon, Mail, MessageCircle, MessageSquare, Minus, Phone, RefreshCw, Search, Smartphone, Star, User, X,
+  Info, Lock, LucideIcon, Mail, MessageCircle, MessageSquare, Minus, Phone, RefreshCw, Search, SlidersHorizontal, Smartphone, Star, User, X,
 } from "lucide-react";
 import React, {
   ButtonHTMLAttributes, cloneElement, createContext, FormEvent, forwardRef, InputHTMLAttributes, isValidElement, ReactElement, ReactNode,
@@ -113,9 +113,28 @@ export function Panel({ title, sub, acts, flush, className, q, empty, n, childre
     </section>
   );
 }
-export const PageHead = ({ left, children }: { left?: ReactNode; children?: ReactNode }) => (
-  <div className="pagehead">{left && <div className="grow">{left}</div>}{children && <div className="row wrap end">{children}</div>}</div>
-);
+/** Filters: inline on a laptop, one "Filters" button that opens a bottom sheet on a phone. */
+export function FilterSheet({ children, active = 0, clear }: { children: ReactNode; active?: number; clear?: () => void }) {
+  const { t } = useApp(); const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn fbtn" aria-expanded={open} onClick={() => setOpen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{active > 0 && <span className="fcount" aria-label={t("{n} active", { n: active })}>{active}</span>}</button>
+      {open && <div className="fback" onClick={() => setOpen(false)} aria-hidden="true" />}
+      <div className={cx("row wrap fpanel", open && "open")} role={open ? "dialog" : undefined} aria-label={t("Filters")}>
+        <div className="fhead"><b>{t("Filters")}</b>{clear && <button type="button" className="btn sm" disabled={!active} onClick={clear}>{t("Clear")}</button>}<button type="button" className="btn sm primary" onClick={() => setOpen(false)}>{t("Done")}</button></div>
+        {children}
+      </div>
+    </>
+  );
+}
+/** `sheet` holds the filters (see FilterSheet). `children` stay visible: the actions. */
+export function PageHead({ left, children, sheet, active = 0 }: { left?: ReactNode; children?: ReactNode; sheet?: ReactNode; active?: number }) {
+  return (
+    <div className="pagehead">{left && <div className="grow">{left}</div>}
+      {(sheet || children) && <div className="row wrap end">{sheet && <FilterSheet active={active}>{sheet}</FilterSheet>}{children}</div>}
+    </div>
+  );
+}
 export function KV({ rows, right }: { rows: (false | null | undefined | [string, ReactNode])[]; right?: boolean }) {
   const { t } = useApp();
   return <dl className={cx("kv", right && "r")}>{rows.map((r) => r && <React.Fragment key={r[0]}><dt>{t(r[0])}</dt><dd>{r[1] === "" || r[1] == null ? "–" : r[1]}</dd></React.Fragment>)}</dl>;

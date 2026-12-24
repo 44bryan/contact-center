@@ -333,3 +333,41 @@ th{background:var(--sunken)}
 @media (max-width:1100px){.wall{padding:20px}.wall-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.wall-grid>*,.wall-card.wide,.wall-grid>.wall-card:last-child{grid-column:span 6}.wall-kpis b{font-size:56px;line-height:60px}}
 
 .pilotbar{background:var(--wait-soft);color:var(--wait-ink);padding:6px 16px;font-size:13px;font-weight:600;text-align:center;border-bottom:1px solid var(--line, rgba(0,0,0,.1))}
+
+/* ===== Responsive polish: messenger-style chat, filter sheet, touch targets ===== */
+.fbtn,.fhead,.fback{display:none}
+.msg .bub{border-radius:18px 18px 18px 6px}.msg.out .bub{border-radius:18px 18px 6px 18px}
+.msg.note-m .bub{background:var(--wait-soft);color:var(--wait-ink);border:1px dashed var(--wait-ink)}
+@media (max-width:1100px){
+ .navlink,.app>.rail .navlink{min-height:44px}.btn.sm{min-height:44px}th button,.cards th button{min-height:44px;min-width:44px}.tab{min-height:44px}
+}
+@media (max-width:720px){
+ /* filters: one button, the rest in a bottom sheet */
+ .fbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px}
+ .fcount{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+ .fpanel{display:none}
+ .fpanel.open{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:12px;position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:82dvh;overflow:auto;background:var(--surface);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+ .fpanel.open>*:not(.fhead){width:100%}.fpanel select,.fpanel .sel{width:100%;max-width:none}
+ .fpanel.open .fhead{display:flex;align-items:center;gap:8px;width:100%}.fhead b{flex:1;font-size:16px}
+ .fback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60}
+ /* the open conversation uses the whole screen, like a messenger */
+ .app:has(.inbox[data-pane=thread]) header.bar,.app:has(.inbox[data-pane=thread]) .tabbar{display:none}
+ .thead{padding:6px 8px 8px 2px;gap:2px 2px;align-items:center;flex-wrap:wrap}
+ .thead .grow{min-width:0!important;flex:1 1 0}.thead h2{font-size:16px;line-height:22px}
+ .thead .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:2px}.thead .chips>*{flex:none}
+ .tactions{width:100%;flex-wrap:nowrap;gap:6px;padding-left:6px}.tactions>*{flex:1 1 0;min-width:0}.tactions .btn{width:100%}
+ .log{padding:10px 10px 6px;gap:8px}.msg{max-width:84%}.msg header{font-size:11px;margin-bottom:2px}.bub{padding:8px 12px;font-size:15px;line-height:21px}.event{margin:6px 0}
+ .composer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.composer .tabs{gap:4px}.composer .tab{flex:1;min-height:40px;font-size:14px}
+ .composer textarea,.composer .in{min-height:44px;max-height:160px;font-size:16px;border-radius:22px;padding:10px 14px;resize:none}
+ .sendhint{display:none}
+}
+@media (max-width:1100px){button.chip{min-height:44px;padding:0 14px}.tab{min-width:44px}button.link{min-height:44px;display:inline-flex;align-items:center}}
+.tabs>.tab{flex:none}
+@media (max-width:720px){.tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tabs>.tab{scroll-snap-align:start}}
+@media (max-width:1240px){.thead .grow{min-width:0!important}.thead .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.thead .chips>*{flex:none}}
+@media (max-width:1100px){header.bar .iconbtn{width:44px;height:44px}header.bar .searchbtn,header.bar select,header.bar button{min-height:44px;min-width:44px}}
+@media (max-width:1100px){.btn,.in,.slot{min-height:44px}select.in{padding-block:0}}
+.sendrow{display:flex;gap:8px;align-items:flex-end}.sendrow textarea{flex:1 1 auto;min-width:0}.sendrow .sendbtn{flex:none}
+@media (max-width:720px){.sendrow .sendbtn{width:44px;padding:0;border-radius:50%;justify-content:center}.sendrow .sendbtn .slabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.thead{align-items:flex-start;flex-wrap:nowrap}.thead .grow{flex:1 1 0;min-width:0!important}.thead .tactions{flex:none}
+@media (max-width:720px){.thead{flex-wrap:wrap;align-items:center}.thead .tactions{flex:1 1 100%}}

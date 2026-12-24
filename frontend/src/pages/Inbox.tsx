@@ -1,5 +1,5 @@
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -10,7 +10,7 @@ import { MediaTools, MediaView } from "../components/media";
 import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
-import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
+import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -136,6 +136,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
   const c = q.data, last = c?.messages?.at(-1)?.id;
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight); }, [last]);
+  useEffect(() => { if (!body && box.current) box.current.style.height = ""; }, [body]);
   useEffect(() => { if (c?.unread && can("conversations.reply")) api(`/conversations/${id}/read`, { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["conversations"] })).catch(() => undefined); }, [c?.unread, id, qc]);
 
   if (!c) return <section className="pane thread"><header className="phd only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></header>{q.error ? <LoadError q={q} /> : <Skeleton />}</section>;
@@ -146,10 +147,10 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   let day = "";
   return (
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
-      <header className="phd row wrap">
+      <header className="phd row wrap thead">
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
-        <div className="row wrap">
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="row wrap tactions">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
             <Button disabled={busy} onClick={async () => { if (await ask({ title: "Mark this conversation as resolved?", text: "The patient may receive a satisfaction survey.", yes: "Resolve" })) act.mutate("resolve"); }}>Resolve</Button>
@@ -178,8 +179,11 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
         <form className="composer stack g8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           {!canSend && <p className="small sec">{t(why)}</p>}
-          <Textarea ref={box} rows={2} maxLength={4000} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
+          <div className="sendrow">
+          <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
             onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
+            <Button type="submit" kind="primary" className="sendbtn" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}><span className="slabel">{t(note ? "Add note" : SEND[c.channel] ?? "Send reply")}</span></Button>
+          </div>
           {slash !== null && !note && canSend && <div className="popbox" role="listbox" aria-label={t("Saved replies")} style={{ position: "static", maxHeight: 220, overflow: "auto" }}>{found.length ? found.map((r) => <button key={r.id} type="button" role="option" aria-selected={false} onClick={() => insert(r)}><b className="b">{r.title}</b>{r.category && <span className="cap mut"> {r.category}</span>}<span className="small sec trunc" style={{ display: "block" }}>{fillReply(pickText(r), c?.contact?.display_name || "", user!.full_name)}</span></button>) : <p className="small sec" style={{ padding: 12 }}>{t(sr.isLoading ? "Loading…" : "No saved reply matches. Press Escape to write freely.")}</p>}<p className="cap mut" style={{ padding: "4px 12px" }}>{t("Enter picks the first one.")}</p></div>}
           <ErrorNote error={send.error} />
           <div className="row">
@@ -187,7 +191,6 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
             {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { const f = fillReply(s, c.contact.display_name || "", user!.full_name); write(body.trim() ? `${body}\n${f}` : f); box.current?.focus(); }} />}
             {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
             <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
-            <Button type="submit" kind="primary" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}>{note ? "Add note" : SEND[c.channel] ?? "Send reply"}</Button>
           </div>
         </form>
       )}
@@ -272,6 +275,7 @@ export function Inbox() {
   const [page, setPage] = useState(0); const [details, setDetails] = useState(false); const [simulate, setSimulate] = useState(false);
   const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
+  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length;
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
   const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
@@ -296,7 +300,10 @@ export function Inbox() {
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
           <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} /></div>
-          <div className="row wrap" style={{ gap: 6 }}>
+          <button type="button" className="btn fbtn" aria-expanded={fopen} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button>
+          {fopen && <div className="fback" onClick={() => setFopen(false)} aria-hidden="true" />}
+          <div className={cx("row wrap fpanel", fopen && "open")} style={{ gap: 6 }} role={fopen ? "dialog" : undefined} aria-label={t("Filters")}>
+            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => setMore({}))} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
             <Select fit label="Assigned to" value={more.assigned ?? ""} opts={[["", "Anyone"], ["me", "Me"], ["none", "Unassigned"]]} onChange={(e) => setOne("assigned", e.target.value)} />
             <Select fit label="Handled by" value={more.control ?? ""} opts={[["", "AI or staff"], ["ai", "AI"], ["human", "Staff"]]} onChange={(e) => setOne("control", e.target.value)} />
             <Select fit label="Priority" value={more.priority ?? ""} opts={[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]]} onChange={(e) => setOne("priority", e.target.value)} />
@@ -358,7 +365,7 @@ export function Contacts() {
     <div className="grid side-main split" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
-          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
+          <FilterSheet active={segment ? 1 : 0} clear={() => { setSegment(""); setPage(0); }}><Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} /></FilterSheet>
           {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
         {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />
