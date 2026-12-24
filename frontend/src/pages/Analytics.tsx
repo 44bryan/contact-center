@@ -104,13 +104,14 @@ export function Dashboard() {
   return (
     <>
       <PageHead left={<><p style={{ color: "var(--ink)" }} className="b">{daily.length ? t("{a} to {b}", { a: utcDay(daily[0].date, DM), b: utcDay(daily[daily.length - 1].date, { ...DM, year: "numeric" }) }) : "\u00a0"}</p>
-        <p className="small">{p && t("Compared with the period before.")} {!!q.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(q.dataUpdatedAt)) })} {(d?.contains_synthetic_data || user?.app_mode === "demo") && t("Includes demonstration data.")}</p></>}>
+        <p className="small">{p && t("Compared with the period before.")} {!!q.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(q.dataUpdatedAt)) })} {(d?.contains_synthetic_data || user?.app_mode === "demo") && t("Includes demonstration data.")}</p></>} active={[channel, dept, from, to].filter(Boolean).length + (days !== 30 && !custom ? 1 : 0)} sheet={<>
         <Select fit label="Channel" opts={CHANNEL_OPTS} value={channel} onChange={(e) => setChannel(e.target.value)} />
         {depts.data && <Select fit label="Department" opts={[["", "All departments"], ...((depts.data?.items ?? []).map((x: any): [string, string] => [x.id, deptName(x, lang)]))]} value={dept} onChange={(e) => setDept(e.target.value)} />}
         <Select fit label="Period" opts={PERIODS} value={days} onChange={(e) => setDays(Number(e.target.value))} disabled={custom} />
         <label className="small">{t("From")} <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} /></label>
         <label className="small">{t("To")} <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} /></label>
         {(from || to) && <Button kind="quiet" onClick={() => { setFrom(""); setTo(""); }}>Clear the dates</Button>}
+      </>}>
         <Button icon={Download} disabled={!T} onClick={exportCsv}>Export CSV</Button>
       </PageHead>
       <Kpis q={q} items={T ? [

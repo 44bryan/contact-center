@@ -362,3 +362,5 @@ th{background:var(--sunken)}
  .sendhint{display:none}
 }
 @media (max-width:1100px){button.chip{min-height:44px;padding:0 14px}.tab{min-width:44px}button.link{min-height:44px;display:inline-flex;align-items:center}}
+.tabs>.tab{flex:none}
+@media (max-width:720px){.tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tabs>.tab{scroll-snap-align:start}}
