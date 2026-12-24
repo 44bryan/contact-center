@@ -130,6 +130,15 @@ def assist_draft(conv_id: str, body: DraftIn, user: User = Depends(require("conv
     from app.core import pilot
     if pilot.ai_mode() == "1" or not get_setting(db, "ai_enabled"):
         raise HTTPException(409, "AI is switched off")
+    if pilot.ai_mode() != "demo" and body.kind == "reply":
+        latest = db.scalar(select(Message.body).where(Message.conversation_id == c.id, Message.direction == "in")
+                           .order_by(Message.created_at.desc()).limit(1))
+        text = pilot.approved_faq(latest or "")
+        if not text:
+            raise HTTPException(409, "No approved administrative answer. Refer to staff.")
+        audit(db, user, "ai.draft", "conversation", c.id, {"kind": "reply", "generated_by": "approved_faq"})
+        db.commit()
+        return {"text": text, "generated_by": "documents", "source": "Approved administrative FAQ"}
     provider = ai_tasks.provider_for(db, "summarization" if body.kind == "summary" else "agent_assist")
     try:
         out = ai_control.draft(db, c, body.kind, assist(conv_id, user, db)["suggestions"], provider, provider.kind != "mock")

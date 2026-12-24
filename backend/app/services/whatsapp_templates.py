@@ -388,7 +388,9 @@ def submit(db: Session, user: User, t: WhatsAppTemplate) -> dict:
         raise HTTPException(422, detail={"code": "invalid", "message": "Fix the template before submitting it.", "errors": check["errors"]})
     version = db.scalar(select(WhatsAppTemplateVersion).where(
         WhatsAppTemplateVersion.template_id == t.id, WhatsAppTemplateVersion.version == t.version))
-    if (not t.wording_approved or not independent_wording(db, t, t.wording_approved_by)
+    from app.services import approvals
+    if (not approvals.attested(db, "wording", t, "approve", t.wording_approved_by, approvals.fingerprint("wording", t))
+            or not t.wording_approved or not independent_wording(db, t, t.wording_approved_by)
             or not version or any(version.snapshot.get(k) != v for k, v in content_of(t).items())):
         raise HTTPException(409, detail={"code": "wording_not_approved", "message": "The hospital must approve the wording before it is sent to Meta."})
     client = build_client()
@@ -474,7 +476,7 @@ def sync(db: Session, user: User | None) -> dict:
             counts["imported"] += 1
             previous, fresh = None, True
         else:
-            if t.origin_status == "LOCAL_DRAFT" and not t.external_id:
+            if t.origin_status == "LOCAL_DRAFT":
                 counts["unchanged"] += 1  # a local draft that shares a name with a Meta template: local work is never overwritten
                 continue
             previous, fresh = t.origin_status, False
@@ -646,6 +648,18 @@ def send_template(db: Session, conv: Conversation, user: User, t: WhatsAppTempla
         claim, existing = reserve(db, conv.id, "template", idempotency_key, [user.id, t.id, t.version, vals, retry_of])
         if existing:
             return existing, False
+        # Committing the claim released transaction locks. Recheck all delivery conditions.
+        from app.services import approvals
+        previous = (t.version, t.name, t.language, contact.id, contact.phone)
+        conv = approvals.locked(db, Conversation, conv.id)
+        t = approvals.locked(db, WhatsAppTemplate, t.id)
+        contact = conv.contact
+        db.refresh(contact)
+        if previous != (t.version, t.name, t.language, contact.id, contact.phone):
+            raise HTTPException(409, "Destination or template changed during delivery")
+        problems = send_problems(db, conv, user, t, values)
+        if problems:
+            raise refuse(problems)
     if conv.is_synthetic or conv.is_test or contact.is_synthetic or not s.whatsapp_live_enabled:
         result = {"ok": True, "external_id": None, "status": "simulated"}
     else:
@@ -687,6 +701,8 @@ def retry_message(db: Session, conv: Conversation, user: User, message_id: str) 
     if not meta.get("retryable") or meta.get("retried_by"):
         raise HTTPException(409, detail={"code": "not_retryable", "message": "This failure will not be fixed by sending it again. Check the reason shown, or send a new message."})
     t = db.get(WhatsAppTemplate, meta.get("template_id", ""))
+    if not t or t.version != meta.get("template_version"):
+        raise HTTPException(409, "The original template version is no longer available")
     m, _ = send_template(db, conv, user, t, meta.get("values") or {}, retry_of=old.id)
     meta["retried_by"] = m.id
     old.meta = meta

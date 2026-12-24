@@ -132,7 +132,13 @@ class TaskProvider:
     def __init__(self, db: Session, task: str, build):
         self.db, self.task, self._build = db, task, build
         self.cfg = config(db, task)
+        from app.core import pilot
         self.rows = chain(db, task)
+        if pilot.ai_mode() != "demo":
+            self.rows = [row for row in self.rows if is_local(row)]
+            if pilot.ai_mode() == "1":
+                self.rows = []
+                self.cfg = {**self.cfg, "enabled": False}
         first = self._build(self.rows[0]) if self.rows else self._build(None)
         self.kind = first.kind
         self.capabilities = first.capabilities

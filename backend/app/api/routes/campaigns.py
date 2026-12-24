@@ -200,7 +200,7 @@ def create_campaign(body: CampaignIn, user: User = Depends(require("settings.man
 def update_campaign(campaign_id: str, body: CampaignUpdate,
                     user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
+    c = approvals.locked(db, Campaign, campaign_id)
     approvals.before_edit(db, "campaign", c, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(c, field, val)
@@ -213,7 +213,7 @@ def update_campaign(campaign_id: str, body: CampaignUpdate,
 @router.post("/campaigns/{campaign_id}/cancel")
 def cancel_campaign(campaign_id: str, user: User = Depends(require("settings.manage")),
                     db: Session = Depends(get_db)):
-    c = get_or_404(db, Campaign, campaign_id)
+    c = approvals.locked(db, Campaign, campaign_id)
     _require_status(c, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "running"}, "campaign")
     c.status = "cancelled"
     audit(db, user, "campaign.cancel", "campaign", c.id, {"ref": c.ref})
@@ -293,7 +293,7 @@ def create_newsletter(body: NewsletterIn, user: User = Depends(require("settings
 def update_newsletter(newsletter_id: str, body: NewsletterUpdate,
                       user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
+    n = approvals.locked(db, Newsletter, newsletter_id)
     approvals.before_edit(db, "newsletter", n, user, body.model_dump(exclude_none=True))
     for field, val in body.model_dump(exclude_none=True).items():
         setattr(n, field, val)
@@ -327,7 +327,7 @@ def list_whatsapp_templates(_: User = Depends(require("campaigns.view", "campaig
 def sync_whatsapp_templates(user: User = Depends(require("settings.manage")),
                             db: Session = Depends(get_db)):
     """Trigger a template sync from Meta Business API. Not built yet: it needs the WhatsApp Business account."""
-    log.info("WhatsApp template sync requested by %s — Meta credentials required", user.email)
+    log.info("WhatsApp template sync requested by %s â€” Meta credentials required", user.email)
     audit(db, user, "whatsapp.template_sync", "whatsapp_template", "", {"note": "sync requires Meta credentials"})
     db.commit()
     return {"ok": False, "message": "Copying templates from Meta is not available yet. It needs a WhatsApp Business account "
@@ -386,7 +386,7 @@ def create_broadcast(body: BroadcastIn, user: User = Depends(require("settings.m
 def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
                      user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    b = approvals.locked(db, WhatsAppBroadcast, broadcast_id)
     updates = body.model_dump(exclude_none=True)
     if "template_id" in updates and updates["template_id"]:
         get_or_404(db, WhatsAppTemplate, updates["template_id"])
@@ -402,7 +402,7 @@ def update_broadcast(broadcast_id: str, body: BroadcastUpdate,
 @router.post("/whatsapp/broadcasts/{broadcast_id}/cancel")
 def cancel_broadcast(broadcast_id: str, user: User = Depends(require("settings.manage")),
                      db: Session = Depends(get_db)):
-    b = get_or_404(db, WhatsAppBroadcast, broadcast_id)
+    b = approvals.locked(db, WhatsAppBroadcast, broadcast_id)
     _require_status(b, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "broadcast")
     b.status = "cancelled"
     audit(db, user, "broadcast.cancel", "whatsapp_broadcast", b.id, {"ref": b.ref})
@@ -427,7 +427,7 @@ def _delivery_routes(kind: str, base: str) -> None:
                 "results": counts(db, kind, item.id), "live": live_allowed()}
 
     def retry(item_id: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         rows = db.scalars(select(Delivery).where(Delivery.kind == kind, Delivery.target_id == item.id,
                                                  Delivery.status == "failed")).all()
         if not rows:
@@ -464,31 +464,31 @@ def _approval_routes(kind: str, base: str) -> None:
         return approvals.view(db, user, kind, get_or_404(db, model, item_id))
 
     def submit(item_id: str, user: User = Depends(manage), db: Session = Depends(get_db)):
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         approvals.submit(db, kind, item, user)
         db.commit()
         return approvals.view(db, user, kind, item)
 
     def review(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         approvals.review(db, kind, item, user, body.comment)
         db.commit()
         return approvals.view(db, user, kind, item)
 
     def approve(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         approvals.approve(db, kind, item, user, body.comment)
         db.commit()
         return approvals.view(db, user, kind, item)
 
     def reject(item_id: str, body: CommentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):  # the role check is in the service
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         approvals.reject(db, kind, item, user, body.comment)
         db.commit()
         return approvals.view(db, user, kind, item)
 
     def schedule(item_id: str, body: ScheduleIn, user: User = Depends(manage), db: Session = Depends(get_db)):
-        item = get_or_404(db, model, item_id)
+        item = approvals.locked(db, model, item_id)
         approvals.check_for_schedule(db, kind, item, user)
         if body.schedule_at < utcnow():
             raise HTTPException(422, "Schedule time must be in the future")
@@ -509,7 +509,7 @@ for _kind, _base in PATHS.items():
 @router.post("/newsletters/{newsletter_id}/cancel")
 def cancel_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
+    n = approvals.locked(db, Newsletter, newsletter_id)
     _require_status(n, {"draft", "pending_approval", "reviewed", "approved", "scheduled", "sending"}, "newsletter")
     n.status = "cancelled"
     audit(db, user, "newsletter.cancel", "newsletter", n.id, {"ref": n.ref})
@@ -684,3 +684,50 @@ def update_participant(event_id: str, participant_id: str, body: ParticipantUpda
     db.commit()
     db.refresh(p)
     return participant_out(p)
+
+
+class ReconciliationIn(BaseModel):
+    outcome: str = Field(pattern="^(accepted|not_accepted|cancelled)$")
+    evidence_ref: str = Field(min_length=6, max_length=96, pattern=r"^[A-Za-z0-9_./-]+$")
+
+
+@router.get("/delivery-reconciliation")
+def reconciliation_queue(_: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """Reference-only queue. Processing rows are never assumed to have failed."""
+    from app.db.models import EmailMessage, Message, AutomationRun, OutgoingSendClaim
+    items = []
+    for kind, model, column, states in (
+        ("bulk", Delivery, Delivery.status, ("unknown", "sending")),
+        ("email", EmailMessage, EmailMessage.status, ("unknown", "sending")),
+        ("message", Message, Message.delivery_status, ("unknown",)),
+        ("automation", AutomationRun, AutomationRun.status, ("unknown", "pending")),
+    ):
+        for row in db.scalars(select(model).where(column.in_(states)).order_by(model.id).limit(100)):
+            state = getattr(row, column.key)
+            items.append({"kind": kind, "id": row.id, "state": state, "review": state == "unknown"})
+    for claim in db.scalars(select(OutgoingSendClaim).where(OutgoingSendClaim.message_id.is_(None)).limit(100)):
+        items.append({"kind": "claim", "id": claim.key, "state": "unresolved", "review": False})
+    return {"items": items}
+
+
+@router.post("/delivery-reconciliation/{kind}/{ident}")
+def reconcile(kind: str, ident: str, body: ReconciliationIn,
+              user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """Record external evidence. Never send, reopen a claim or turn an unknown into a scheduled send."""
+    from app.db.models import EmailMessage, Message, AutomationRun
+    model = {"bulk": Delivery, "email": EmailMessage, "message": Message, "automation": AutomationRun}.get(kind)
+    if not model:
+        raise HTTPException(404, "Unknown delivery type")
+    row = approvals.locked(db, model, ident)
+    field = "delivery_status" if kind == "message" else "status"
+    if getattr(row, field) != "unknown":
+        raise HTTPException(409, "Only an unresolved provider result may be reconciled")
+    status = {"accepted": "sent", "not_accepted": "failed", "cancelled": "cancelled"}[body.outcome]
+    setattr(row, field, status)
+    if kind in ("bulk", "email"):
+        row.error = "" if status == "sent" else "Manually reconciled"
+        if status == "sent":
+            row.sent_at = utcnow()
+    audit(db, user, "delivery.reconcile", kind, ident, body.model_dump())
+    db.commit()
+    return {"status": status}

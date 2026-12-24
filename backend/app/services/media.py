@@ -134,7 +134,8 @@ def transcribe(row: MessageMedia, client: httpx.Client | None = None) -> str:
     a voice note is patient data. Without them the note stays unread by the AI and goes to a person.
     """
     s = get_settings()
-    if not transcription_configured():
+    from app.core import pilot
+    if pilot.ai_mode() != "demo" or not transcription_configured():
         row.transcript_status = "unavailable"
         return ""
     try:

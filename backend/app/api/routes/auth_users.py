@@ -173,7 +173,15 @@ def ws_ticket(request: Request, user: User = Depends(current_user), db: Session 
 @router.get("/auth/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = get_settings()
-    return {**user_out(user), "app_mode": s.app_mode, "hospital_name": s.hospital_name,
+    from app.api.deps import patient_scope
+    scope = patient_scope(user)
+    profile = user_out(user)
+    if scope not in ("demo", "all"):
+        visible = {"dashboard.view"}
+        if scope in ("assigned", "department"):
+            visible.update(("conversations.view", "conversations.reply"))
+        profile["permissions"] = sorted(p for p in visible if "*" in profile["permissions"] or p in profile["permissions"])
+    return {**profile, "patient_scope": scope, "app_mode": s.app_mode, "hospital_name": s.hospital_name,
             "whatsapp_live": s.whatsapp_live_enabled, "theme": user.theme, "color_mode": user.color_mode,
             "default_theme": get_setting(db, "default_theme"), "pilot": pilot.status()}
 

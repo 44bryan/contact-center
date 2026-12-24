@@ -375,6 +375,9 @@ def _act(db: Session, run: WorkflowRun, node: dict, ctx: dict, dry: bool) -> tup
         from app.services.conversation import send_notification
         conv = _conversation(db, ctx)
         text = _fill(c.get("text_fr") if (conv.language == "fr" and c.get("text_fr")) else c["text"], ctx)
+        from app.core.config import get_settings
+        if get_settings().whatsapp_live_enabled and not conv.contact.is_synthetic:
+            raise ValueError("Live workflow sends disabled pending provider reconciliation")
         result = send_notification(db, conv.contact, text, "workflow")  # simulated unless a real channel is connected
         _log(run, node, f"message to the patient: {result}", delivery=str(result)[:40])
     elif action == "handover":
@@ -392,12 +395,18 @@ def _act(db: Session, run: WorkflowRun, node: dict, ctx: dict, dry: bool) -> tup
 
 # ---------------------------------------------------------------- approvals, retries and the periodic job
 def decide(db: Session, run: WorkflowRun, user: User, approve: bool) -> None:
+    from app.services import approvals
+    run = approvals.locked(db, WorkflowRun, run.id)
     ap = (run.state or {}).get("approval")
     if run.status != "awaiting_approval" or not ap:
         raise ValueError("This run is not waiting for approval")
     perms = user.role.permissions or []
     if "*" not in perms and ap["permission"] not in perms:
         raise PermissionError("You cannot approve this step")
+    workflow = db.get(WorkflowDefinition, run.workflow_id)
+    version = _version(db, workflow, run.version)
+    if approvals.messages_patients(version.nodes) and approvals.contributed(db, "workflow", workflow, user.id):
+        raise PermissionError("An independent person must decide this step")
     node = {"id": ap["node"], "type": "approval"}
     if not approve:
         run.status, run.completed_at, run.error = "rejected", utcnow(), f"Rejected by {user.full_name}"
@@ -445,6 +454,10 @@ def run_workflows(db: Session, now=None) -> dict:
     out = {"resumed": 0, "started": 0}
     for run in db.scalars(select(WorkflowRun).where(WorkflowRun.status == "waiting", WorkflowRun.resume_at <= now)).all():
         w = db.get(WorkflowDefinition, run.workflow_id)
+        from app.services import approvals
+        run = approvals.locked(db, WorkflowRun, run.id)
+        if run.status != "waiting" or not run.resume_at or run.resume_at > now:
+            continue
         run.status, run.resume_at = "running", None
         execute(db, run, _version(db, w, run.version), now=now)
         out["resumed"] += 1

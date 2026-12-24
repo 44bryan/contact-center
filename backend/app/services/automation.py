@@ -61,7 +61,11 @@ def run_automation(db: Session) -> dict:
         # Claim the run first so two workers can never send the same reminder twice.
         if not _record(db, f"reminder_{hours}h", appt.ref, contact.id, "pending"):
             continue
-        status = send_notification(db, contact, body, "appointment_reminder", cfg.get("whatsapp_reminder_template") or "")
+        try:
+            status = send_notification(db, contact, body, "appointment_reminder", cfg.get("whatsapp_reminder_template") or "")
+        except Exception:
+            db.rollback()
+            status = "unknown"
         run = db.scalar(select(AutomationRun).where(AutomationRun.kind == f"reminder_{hours}h", AutomationRun.target_ref == appt.ref))
         run.status = status
         db.commit()

@@ -15,7 +15,8 @@ def approved_template():
     from app.db.models import WhatsAppTemplate
     from app.db.session import SessionLocal
     with SessionLocal() as db:
-        t = WhatsAppTemplate(name="approval_test_template", language="en", category="UTILITY", status="APPROVED", origin_status="APPROVED", components=[{"type": "BODY", "text": "Hello"}])
+        from uuid import uuid4
+        t = WhatsAppTemplate(name="approval_test_" + uuid4().hex, language="en", category="UTILITY", status="APPROVED", origin_status="APPROVED", components=[{"type": "BODY", "text": "Hello"}])
         db.add(t)
         db.commit()
         return t.id
