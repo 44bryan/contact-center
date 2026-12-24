@@ -179,8 +179,11 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
         <form className="composer stack g8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           {!canSend && <p className="small sec">{t(why)}</p>}
+          <div className="sendrow">
           <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
             onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
+            <Button type="submit" kind="primary" className="sendbtn" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}><span className="slabel">{t(note ? "Add note" : SEND[c.channel] ?? "Send reply")}</span></Button>
+          </div>
           {slash !== null && !note && canSend && <div className="popbox" role="listbox" aria-label={t("Saved replies")} style={{ position: "static", maxHeight: 220, overflow: "auto" }}>{found.length ? found.map((r) => <button key={r.id} type="button" role="option" aria-selected={false} onClick={() => insert(r)}><b className="b">{r.title}</b>{r.category && <span className="cap mut"> {r.category}</span>}<span className="small sec trunc" style={{ display: "block" }}>{fillReply(pickText(r), c?.contact?.display_name || "", user!.full_name)}</span></button>) : <p className="small sec" style={{ padding: 12 }}>{t(sr.isLoading ? "Loading…" : "No saved reply matches. Press Escape to write freely.")}</p>}<p className="cap mut" style={{ padding: "4px 12px" }}>{t("Enter picks the first one.")}</p></div>}
           <ErrorNote error={send.error} />
           <div className="row">
@@ -188,7 +191,6 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
             {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { const f = fillReply(s, c.contact.display_name || "", user!.full_name); write(body.trim() ? `${body}\n${f}` : f); box.current?.focus(); }} />}
             {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
             <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
-            <Button type="submit" kind="primary" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}>{note ? "Add note" : SEND[c.channel] ?? "Send reply"}</Button>
           </div>
         </form>
       )}

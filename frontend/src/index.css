@@ -367,3 +367,7 @@ th{background:var(--sunken)}
 @media (max-width:1240px){.thead .grow{min-width:0!important}.thead .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.thead .chips>*{flex:none}}
 @media (max-width:1100px){header.bar .iconbtn{width:44px;height:44px}header.bar .searchbtn,header.bar select,header.bar button{min-height:44px;min-width:44px}}
 @media (max-width:1100px){.btn,.in,.slot{min-height:44px}select.in{padding-block:0}}
+.sendrow{display:flex;gap:8px;align-items:flex-end}.sendrow textarea{flex:1 1 auto;min-width:0}.sendrow .sendbtn{flex:none}
+@media (max-width:720px){.sendrow .sendbtn{width:44px;padding:0;border-radius:50%;justify-content:center}.sendrow .sendbtn .slabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.thead{align-items:flex-start;flex-wrap:nowrap}.thead .grow{flex:1 1 0;min-width:0!important}.thead .tactions{flex:none}
+@media (max-width:720px){.thead{flex-wrap:wrap;align-items:center}.thead .tactions{flex:1 1 100%}}

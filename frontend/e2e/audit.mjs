@@ -28,8 +28,9 @@ for (const [w, h] of sizes) for (const dark of [false, true]) {
         if (e.children.length === 0 && e.scrollWidth > e.clientWidth + 2 && st.overflowX === 'visible' && st.display !== 'inline') clip.push(nm(e));
         if (touch && e.matches('button,a[href],input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea,[role=tab],[role=option]') && !e.closest('label,.sr') && (q.height < 44 || q.width < 44)) small.push(nm(e) + ` ${Math.round(q.width)}x${Math.round(q.height)}`);
       }
+      const ctl = [...document.querySelectorAll('main select, main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main [role=combobox]')].filter((e) => !e.closest('.fpanel') && e.getBoundingClientRect().width && e.getBoundingClientRect().top < 700).length;
       const ax = await axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations'] });
-      return { wide: Math.max(de.scrollWidth - vw, main ? main.scrollWidth - main.clientWidth : 0), over: [...new Set(over)].length, overEx: [...new Set(over)].slice(0, 4), clip: [...new Set(clip)].length, clipEx: [...new Set(clip)].slice(0, 3), small: small.length, smallEx: [...new Set(small)].slice(0, 4), contrast: ax.violations.reduce((n, v) => n + v.nodes.length, 0), contrastEx: ax.violations.flatMap((v) => v.nodes.slice(0, 2).map((n) => n.target.join(' ').slice(0, 50))).slice(0, 3) };
+      return { ctl, wide: Math.max(de.scrollWidth - vw, main ? main.scrollWidth - main.clientWidth : 0), over: [...new Set(over)].length, overEx: [...new Set(over)].slice(0, 4), clip: [...new Set(clip)].length, clipEx: [...new Set(clip)].slice(0, 3), small: small.length, smallEx: [...new Set(small)].slice(0, 4), contrast: ax.violations.reduce((n, v) => n + v.nodes.length, 0), contrastEx: ax.violations.flatMap((v) => v.nodes.slice(0, 2).map((n) => n.target.join(' ').slice(0, 50))).slice(0, 3) };
     }, touch);
     out.push({ page: label, size: `${w}x${h}`, theme: dark ? 'dark' : 'light', ...o, errs: [...p.errs].slice(0, 3) });
     await p.screenshot({ path: `${dir}/${label}-${w}-${dark ? 'dark' : 'light'}.png` });
