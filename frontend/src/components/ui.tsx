@@ -113,22 +113,25 @@ export function Panel({ title, sub, acts, flush, className, q, empty, n, childre
     </section>
   );
 }
-/** `sheet` holds the filters: inline on a laptop, behind one "Filters" button (a bottom sheet) on a phone. `children` stay visible (the actions). */
-export function PageHead({ left, children, sheet, active = 0 }: { left?: ReactNode; children?: ReactNode; sheet?: ReactNode; active?: number }) {
+/** Filters: inline on a laptop, one "Filters" button that opens a bottom sheet on a phone. */
+export function FilterSheet({ children, active = 0, clear }: { children: ReactNode; active?: number; clear?: () => void }) {
   const { t } = useApp(); const [open, setOpen] = useState(false);
   return (
-    <div className="pagehead">{left && <div className="grow">{left}</div>}
-      {(sheet || children) && <div className="row wrap end">
-        {sheet && <>
-          <button type="button" className="btn fbtn" aria-expanded={open} onClick={() => setOpen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{active > 0 && <span className="fcount" aria-label={t("{n} active", { n: active })}>{active}</span>}</button>
-          {open && <div className="fback" onClick={() => setOpen(false)} aria-hidden="true" />}
-          <div className={cx("row wrap fpanel", open && "open")} role={open ? "dialog" : undefined} aria-label={t("Filters")}>
-            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm primary" onClick={() => setOpen(false)}>{t("Done")}</button></div>
-            {sheet}
-          </div>
-        </>}
+    <>
+      <button type="button" className="btn fbtn" aria-expanded={open} onClick={() => setOpen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{active > 0 && <span className="fcount" aria-label={t("{n} active", { n: active })}>{active}</span>}</button>
+      {open && <div className="fback" onClick={() => setOpen(false)} aria-hidden="true" />}
+      <div className={cx("row wrap fpanel", open && "open")} role={open ? "dialog" : undefined} aria-label={t("Filters")}>
+        <div className="fhead"><b>{t("Filters")}</b>{clear && <button type="button" className="btn sm" disabled={!active} onClick={clear}>{t("Clear")}</button>}<button type="button" className="btn sm primary" onClick={() => setOpen(false)}>{t("Done")}</button></div>
         {children}
-      </div>}
+      </div>
+    </>
+  );
+}
+/** `sheet` holds the filters (see FilterSheet). `children` stay visible: the actions. */
+export function PageHead({ left, children, sheet, active = 0 }: { left?: ReactNode; children?: ReactNode; sheet?: ReactNode; active?: number }) {
+  return (
+    <div className="pagehead">{left && <div className="grow">{left}</div>}
+      {(sheet || children) && <div className="row wrap end">{sheet && <FilterSheet active={active}>{sheet}</FilterSheet>}{children}</div>}
     </div>
   );
 }

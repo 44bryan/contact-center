@@ -239,10 +239,11 @@ export function Sentiment() {
   const none = !!s && !n && { icon: HeartPulse, title: "No conversations analysed yet", text: can("settings.manage") ? "Use Analyse new conversations to start." : "An administrator can start the analysis." };
   return (
     <>
-      <PageHead left={<p className="small">{t("Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.")}</p>}>
+      <PageHead left={<p className="small">{t("Read from the words patients wrote, by fixed bilingual rules unless a model is chosen under AI tasks.")}</p>} active={[chan, dep].filter(Boolean).length + (days !== 30 ? 1 : 0)} sheet={<>
         <Select fit label="Period" opts={PERIODS.slice(1)} value={days} onChange={(e) => setDays(Number(e.target.value))} />
         <Select fit label="Channel" opts={[["", "All channels"], ...Object.keys(CHANNELS).map((c): [string, string] => [c, channelLabel(c)])]} value={chan} onChange={(e) => setChan(e.target.value)} />
         <Select fit label="Department" raw opts={[["", t("All departments")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.code, deptName(d, lang)])]} value={dep} onChange={(e) => setDep(e.target.value)} />
+      </>}>
         {can("settings.manage") && <Button kind="primary" icon={RefreshCw} busy={run.isPending} onClick={() => run.mutate()}>Analyse new conversations</Button>}
       </PageHead>
       <SentimentNotes s={s} />

@@ -10,7 +10,7 @@ import { MediaTools, MediaView } from "../components/media";
 import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
-import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced } from "../components/ui";
+import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -363,7 +363,7 @@ export function Contacts() {
     <div className="grid side-main split" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
-          <Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} />
+          <FilterSheet active={segment ? 1 : 0} clear={() => { setSegment(""); setPage(0); }}><Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} /></FilterSheet>
           {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
         {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />

@@ -365,3 +365,4 @@ th{background:var(--sunken)}
 .tabs>.tab{flex:none}
 @media (max-width:720px){.tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tabs>.tab{scroll-snap-align:start}}
 @media (max-width:1240px){.thead .grow{min-width:0!important}.thead .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.thead .chips>*{flex:none}}
+@media (max-width:1100px){header.bar .iconbtn{width:44px;height:44px}header.bar .searchbtn,header.bar select,header.bar button{min-height:44px;min-width:44px}}
