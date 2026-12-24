@@ -3026,6 +3026,8 @@ It can then be scheduled.|Elle pourra ensuite être planifiée.
 No approved template yet|Aucun modèle approuvé pour l’instant
 The call is connected. Type what the caller says, or press a key.|L’appel est connecté. Écrivez ce que dit l’appelant, ou appuyez sur une touche.
 The caller was passed to staff. This transfer is simulated.|L’appelant a été transféré au personnel. Ce transfert est simulé.
+Filters|Filtres
+{n} active|{n} actifs
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

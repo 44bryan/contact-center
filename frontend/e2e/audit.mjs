@@ -4,7 +4,7 @@
 // Writes <outDir>/report.json. Runs one browser context at a time (low memory).
 import { launch, open, go, ROUTES, slug } from './app.mjs';
 import fs from 'fs';
-const [dir = 'e2e/audit', routesArg = 'all', widthsArg] = process.argv.slice(2);
+const [dir = process.env.AUDIT_DIR ?? 'e2e/audit', routesArg = process.env.AUDIT_ROUTES ?? 'all', widthsArg = process.env.AUDIT_SIZES] = process.argv.slice(2);
 const routes = routesArg === 'all' ? ROUTES : routesArg.split(',');
 const sizes = (widthsArg ? widthsArg.split(',') : ['360x740', '390x844', '768x1024', '1024x768', '1440x900']).map((s) => s.split('x').map(Number));
 const axeSrc = fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
