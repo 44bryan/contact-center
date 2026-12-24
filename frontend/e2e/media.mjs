@@ -23,7 +23,7 @@ try {
 
   await p.getByRole('button', { name: 'Record a voice note' }).click();
   await p.getByRole('status', { name: 'Recording' }).waitFor(); await p.waitForTimeout(1500);
-  await p.getByRole('button', { name: 'Stop' }).click();
+  await p.getByRole('button', { name: 'Stop', exact: true }).click();
   await p.getByLabel('Your recording').waitFor({ timeout: 8000 });
   ok(true, 'a voice note can be recorded and reviewed before sending');
   await p.getByRole('button', { name: 'Send voice note' }).click();
