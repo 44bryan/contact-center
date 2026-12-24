@@ -17,5 +17,8 @@ pypdf>=4.2
 python-docx>=1.1
 openpyxl>=3.1
 python-pptx>=0.6.23
+# AI provider SDKs (at least one needed for live AI)
+openai>=1.30
+google-genai>=1.0
 # Tests
 pytest>=8.0
