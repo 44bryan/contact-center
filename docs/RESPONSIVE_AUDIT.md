@@ -25,3 +25,22 @@ Dark and light themes pass contrast everywhere measured; bottom navigation works
 
 ## Not tested yet
 A real on-screen keyboard (the headless browser has none), real iOS Safari (only Chrome engine was run), and slow-network behaviour.
+
+# After the fixes (same audit, same 390 checks)
+| Check | Before | After |
+|---|---|---|
+| Pages scrolling sideways (360 / 390 / 768 wide) | 2 / 2 / 2 (the open conversation, both themes) | 0 / 0 / 0 (768 fixed in a last small change, re-checked on its own) |
+| Touch targets under 44 px, 360 / 390 wide | 364 / 364 | 4 / 4 |
+| Touch targets under 44 px, 768 / 1024 wide | 4,776 / 4,856 | 942 / 1,020 |
+| Contrast failures | 0 | 0 |
+| "Clipped" text on phones | 10 | 10 (hidden table headers and tab rows that scroll on purpose, not visible defects) |
+
+Full browser suite: 28 of 29 passed in the full run; `media.mjs` failed once because a random patient name contained the letters "stop" and matched the Stop button. It passes alone, and the test now matches the button exactly.
+
+Screenshots: `docs/responsive-screens/` (before-/after- Inbox list, open conversation, Overview at 390 wide, light).
+
+## Still open
+- Filters sheet is built into the Inbox and the Overview only. Other pages with filter rows (Tickets, Contacts, Sentiment, Campaigns, Services and others) are not converted yet.
+- About 940 small targets remain at tablet widths (mostly buttons inside tables and small links).
+- Send button still sits under the text box on phones, not beside it.
+- Real on-screen keyboard and real iPhone Safari were not tested.
