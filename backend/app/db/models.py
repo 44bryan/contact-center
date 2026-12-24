@@ -591,6 +591,7 @@ class OutgoingSendClaim(Base):
 
 class WhatsAppTemplate(Base):
     __tablename__ = "whatsapp_templates"
+    __table_args__ = (Index("uq_wa_name_language", "name", "language", unique=True),)
     id: Mapped[str] = pk()
     name: Mapped[str] = mapped_column(String(120), index=True)
     language: Mapped[str] = mapped_column(String(10), default="en")

@@ -179,6 +179,8 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
                 return {"status": "failed", "error": "WhatsApp is not connected"}
             if kind != "broadcast":  # proactive WhatsApp messages must use a template approved by Meta
                 return {"status": "failed", "error": "Use a WhatsApp broadcast with an approved template"}
+            if item.variables or "{{" in item.template.body_text:
+                return {"status": "failed", "error": "Variable broadcasts disabled pending provider validation"}
             r = WhatsAppCloudSender(s.whatsapp_access_token, s.whatsapp_phone_number_id, s.whatsapp_graph_version).send_template(
                 contact.phone, item.template.name, item.template.language)
     except ValueError as exc:  # the channel is not configured
@@ -188,6 +190,10 @@ def transmit(channel: str, contact: Contact, subject: str, body: str, kind: str,
 
 def _start(db: Session, kind: str, item, now) -> None:
     from app.services import approvals
+    item = approvals.locked(db, type(item), item.id)
+    if item.status != "scheduled" or not item.schedule_at or item.schedule_at > now:
+        db.rollback()
+        return
     problem = approvals.send_problem(kind, item, db)  # the last check before anything is sent: valid approval, from someone else, for this exact content
     if problem:
         approvals.invalidate(db, kind, item, None, "Not started: " + problem)

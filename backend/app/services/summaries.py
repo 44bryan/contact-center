@@ -100,7 +100,8 @@ def generate(db: Session, conv: Conversation, trigger: str, user: User | None = 
 
 def auto(db: Session, conv: Conversation, trigger: str) -> ConversationSummary | None:
     """Handover and closing summaries. Never for playground conversations; never twice for the same messages; a person's edit is never replaced."""
-    if conv.is_test:
+    from app.core import pilot
+    if conv.is_test or pilot.ai_mode() == '1':
         return None
     db.flush()  # what was just added (a message, an escalation) must be counted
     sections, count = build_sections(db, conv)

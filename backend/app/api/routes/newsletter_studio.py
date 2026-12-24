@@ -93,7 +93,7 @@ def delete_template(template_id: str, user: User = Depends(EDIT), db: Session = 
 
 @router.put("/newsletters/{newsletter_id}/design")
 def save_design(newsletter_id: str, body: DesignIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
-    n = get_or_404(db, Newsletter, newsletter_id)
+    n = approvals.locked(db, Newsletter, newsletter_id)
     if n.status not in approvals.EDITABLE:
         raise HTTPException(409, f"This newsletter is '{n.status}' and cannot be modified in this way")
     before, was = approvals.fingerprint("newsletter", n), n.status

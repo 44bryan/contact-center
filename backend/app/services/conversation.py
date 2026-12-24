@@ -450,4 +450,4 @@ def send_notification(db: Session, contact: Contact, body: str, kind: str, templ
                        external_id=result.get("external_id"), delivery_status=result["status"], meta={"kind": kind}))
         return "sent" if result["ok"] else result.get("status", "unknown")
     m = _add_out(db, conv, body, "system", meta={"kind": kind})
-    return m.delivery_status if m.delivery_status in ("simulated", "sent") else "failed"
+    return m.delivery_status if m.delivery_status in ("simulated", "sent", "unknown") else "failed"

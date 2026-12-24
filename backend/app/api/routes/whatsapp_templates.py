@@ -132,7 +132,8 @@ def get_template(template_id: str, _: User = Depends(VIEW), db: Session = Depend
 
 @router.put("/whatsapp-templates/{template_id}")
 def edit_template(template_id: str, body: TemplateIn, user: User = Depends(MANAGE), db: Session = Depends(get_db)):
-    t = _get(db, template_id)
+    from app.services import approvals
+    t = approvals.locked(db, WhatsAppTemplate, template_id)
     if t.origin_status not in wt.EDITABLE:
         raise HTTPException(409, detail={"code": "not_editable", "message": "Only a local draft or a rejected template can be edited. Create a new version instead."})
     _checked(body)
@@ -161,15 +162,19 @@ def validate_saved(template_id: str, _: User = Depends(VIEW), db: Session = Depe
 @router.post("/whatsapp-templates/{template_id}/wording-approval")
 def approve_wording(template_id: str, user: User = Depends(SUBMIT), db: Session = Depends(get_db)):
     """The hospital's approval of the wording. It is lost whenever the text is edited."""
-    t = _get(db, template_id)
+    from app.services import approvals
+    t = approvals.locked(db, WhatsAppTemplate, template_id)
     if t.origin_status != "LOCAL_DRAFT":
         raise HTTPException(409, detail={"code": "not_a_draft", "message": "Only a local draft needs wording approval."})
     check = wt.validate(wt.content_of(t))
     if not check["ok"]:
         raise HTTPException(422, detail={"code": "invalid", "message": "Fix the template first.", "errors": check["errors"]})
+    if t.wording_approved:
+        raise HTTPException(409, "This wording already has an approval")
     if not wt.independent_wording(db, t, user.id):
         raise HTTPException(403, "An independent person must approve this wording.")
     t.wording_approved, t.wording_approved_by, t.wording_approved_at = True, user.id, utcnow()
+    approvals.record(db, "wording", t, "approve", user)
     audit(db, user, "whatsapp_template.wording_approved", "whatsapp_template", t.id, {"name": t.name, "version": t.version})
     db.commit()
     return wt.out(t)
@@ -177,7 +182,8 @@ def approve_wording(template_id: str, user: User = Depends(SUBMIT), db: Session 
 
 @router.post("/whatsapp-templates/{template_id}/submit")
 def submit_template(template_id: str, user: User = Depends(SUBMIT), db: Session = Depends(get_db)):
-    t = _get(db, template_id)
+    from app.services import approvals
+    t = approvals.locked(db, WhatsAppTemplate, template_id)
     result = wt.submit(db, user, t)
     db.commit()
     return result
@@ -193,9 +199,13 @@ def new_version(template_id: str, user: User = Depends(MANAGE), db: Session = De
 
 @router.delete("/whatsapp-templates/{template_id}")
 def delete_draft(template_id: str, user: User = Depends(MANAGE), db: Session = Depends(get_db)):
-    t = _get(db, template_id)
+    from app.services import approvals
+    t = approvals.locked(db, WhatsAppTemplate, template_id)
     if t.origin_status != "LOCAL_DRAFT":
         raise HTTPException(409, detail={"code": "not_a_draft", "message": "Only a local draft can be deleted."})
+    if db.scalar(select(approvals.ApprovalEvent.id).where(
+            approvals.ApprovalEvent.entity_type == "wording", approvals.ApprovalEvent.entity_id == t.id).limit(1)):
+        raise HTTPException(409, "Keep this template for its approval history")
     if wt.in_use(db, t):
         raise HTTPException(409, detail={"code": "in_use", "message": "A broadcast uses this template."})
     for v in db.scalars(select(WhatsAppTemplateVersion).where(WhatsAppTemplateVersion.template_id == t.id)):

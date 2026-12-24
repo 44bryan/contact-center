@@ -23,6 +23,9 @@ from app.services.common import audit, get_setting
 
 MODELS = {"campaign": Campaign, "newsletter": Newsletter, "broadcast": WhatsAppBroadcast}
 MATERIAL = {
+    "retention_policy": ("category", "name", "retention_days", "basis"),
+    "disposal_run": ("policy_id", "preview"),
+    "wording": ("version", "name", "language", "category", "components"),
     "workflow": ("version", "trigger_type", "trigger_config", "nodes", "edges"),  # what, once approved, must not change without a new approval
     "campaign": ("name", "campaign_type", "channel", "audience_filter", "template_id", "content"),
     "newsletter": ("name", "subject", "subject_fr", "preheader", "html_content", "text_content", "blocks", "design", "audience_filter", "template_key"),
@@ -54,13 +57,23 @@ def validate_policy(v) -> str | None:
     return None
 
 
+def locked(db, model, ident):
+    # Serialize writers before reading the approval state. SQLite has no FOR UPDATE.
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(update(model).where(model.id == ident).values(id=model.id))
+    row = db.get(model, ident, populate_existing=True, with_for_update={"of": model})
+    if row is None:
+        raise HTTPException(404, "Record not found")
+    return row
+
+
 def fingerprint(kind: str, item) -> str:
     data = {f: getattr(item, f, None) for f in MATERIAL[kind]}
     if kind == "workflow":
         data["version"] = getattr(item, "number", data["version"])
         data["workflow_id"] = getattr(item, "workflow_id", item.id)
     else:
-        data.update(id=item.id, creator=item.created_by, submitter=item.submitted_by)
+        data.update(id=item.id, creator=item.created_by, submitter=getattr(item, "submitted_by", None))
         if kind == "broadcast" and item.template:
             t = item.template
             data["template"] = [t.version, t.name, t.language, t.components, t.external_id]
@@ -108,6 +121,11 @@ def _refuse(code: int, why: str):
 
 def contributed(db, kind, item, actor):
     if actor in (item.created_by, getattr(item, "submitted_by", None), item.last_edited_by):
+        return True
+    if db.scalar(select(AuditLog.id).where(
+            AuditLog.entity == ("whatsapp_broadcast" if kind == "broadcast" else kind),
+            AuditLog.entity_id == item.id, AuditLog.user_id == actor,
+            AuditLog.action == f"{kind}.create").limit(1)):
         return True
     if kind == "workflow":
         return db.scalar(select(AuditLog.id).where(
@@ -237,6 +255,14 @@ def send_problem(kind: str, item, db=None) -> str | None:
         actor = db.get(User, item.approved_by, populate_existing=True)
         if not actor or not actor.is_active or not may_approve(db, actor):
             return "Approval authority was revoked"
+        pol = policy(db)
+        if pol["require_review"]:
+            reviewer = db.get(User, item.reviewed_by, populate_existing=True) if item.reviewed_by else None
+            if (not reviewer or not reviewer.is_active or not may_review(db, reviewer)
+                    or contributed(db, kind, item, reviewer.id)
+                    or (pol["distinct_reviewer_and_approver"] and reviewer.id == actor.id)
+                    or not attested(db, kind, item, "review", reviewer.id, item.approved_hash)):
+                return "Current independent review required"
         if not attested(db, kind, item, "approve", actor.id, item.approved_hash):
             return "Approval record missing"
         if item.status != "approved" and not attested(db, kind, item, "schedule", item.scheduled_by, schedule_hash(kind, item)):

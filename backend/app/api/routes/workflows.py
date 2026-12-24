@@ -75,7 +75,7 @@ def get(wid: str, _: User = Depends(require("settings.manage")), db: Session = D
 
 @router.put("/workflows/{wid}")
 def update(wid: str, body: WorkflowIn, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, wid)
+    w = approvals.locked(db, WorkflowDefinition, wid)
     if w.status == "archived":
         raise HTTPException(409, "An archived workflow cannot be changed")
     for k, v in body.model_dump().items():
@@ -89,7 +89,7 @@ def update(wid: str, body: WorkflowIn, user: User = Depends(require("settings.ma
 
 @router.post("/workflows/{wid}/publish")
 def publish(wid: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, wid)
+    w = approvals.locked(db, WorkflowDefinition, wid)
     if w.status == "archived":
         raise HTTPException(409, "An archived workflow cannot be published")
     if w.published_version == w.version and w.status == "published":
@@ -111,7 +111,7 @@ def publish(wid: str, user: User = Depends(require("settings.manage")), db: Sess
 
 @router.post("/workflows/{wid}/pause")
 def pause(wid: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, wid)
+    w = approvals.locked(db, WorkflowDefinition, wid)
     if w.status != "published":
         raise HTTPException(409, "Only a published workflow can be paused")
     w.status = "paused"
@@ -122,7 +122,7 @@ def pause(wid: str, user: User = Depends(require("settings.manage")), db: Sessio
 
 @router.post("/workflows/{wid}/archive")
 def archive(wid: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
-    w = get_or_404(db, WorkflowDefinition, wid)
+    w = approvals.locked(db, WorkflowDefinition, wid)
     w.status = "archived"
     audit(db, user, "workflow.archive", "workflow", w.id)
     db.commit()
@@ -140,7 +140,7 @@ def versions(wid: str, _: User = Depends(require("settings.manage")), db: Sessio
 @router.post("/workflows/{wid}/restore/{number}")
 def restore(wid: str, number: int, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
     """Copy an old published version back into the draft. It runs only after it is published again."""
-    w = get_or_404(db, WorkflowDefinition, wid)
+    w = approvals.locked(db, WorkflowDefinition, wid)
     v = db.scalar(select(WorkflowVersion).where(WorkflowVersion.workflow_id == wid, WorkflowVersion.number == number))
     if v is None:
         raise HTTPException(404, "No such version")

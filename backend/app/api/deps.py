@@ -26,6 +26,8 @@ def patient_scope(user):
     if not pilot.controlled():
         return "demo"
     role = user.role.name
+    if user.id in {x.strip() for x in os.getenv("PILOT_AGGREGATE_ONLY_USERS", "").split(",")}:
+        return "aggregate"
     if role == "Contact Centre Agent":
         return "assigned"
     if role == "Contact Centre Supervisor" and user.department_id:
@@ -54,13 +56,16 @@ def enforce_scope(db, request, user):
     path = request.url.path.removeprefix("/api/v1")
     if path.startswith("/auth/") or path == "/analytics/dashboard":
         return
+    if path == "/delivery-reconciliation" or path.startswith("/delivery-reconciliation/"):
+        if user.role.name in ("Super Administrator", "IT Administrator"):
+            return
     if scope != "aggregate":
-        if path == "/conversations" and request.method == "GET":
+        if path in ("/conversations", "/staff", "/departments", "/saved-replies") and request.method == "GET":
             return
         params = request.path_params
         thread = params.get("conv_id")
         if thread and path in {f"/conversations/{thread}{suffix}" for suffix in
-                               ("", "/assist", "/assist/draft", "/messages", "/read", "/resolve", "/takeover", "/template-send", "/template-check")}:
+                               ("", "/assist", "/assist/draft", "/messages", "/read", "/resolve", "/takeover", "/template-send", "/template-check", "/whatsapp-window", "/template-options")}:
             if db.scalar(select(Conversation.id).where(Conversation.id == thread, visible_threads(user))):
                 return
         media = params.get("media_id")

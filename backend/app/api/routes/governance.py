@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_or_404, require
 from app.core.security import utcnow
-from app.db.models import Contact, Conversation, DataRequest, DisposalRun, RetentionHold, RetentionPolicy, User
+from app.db.models import AuditLog, Contact, Conversation, DataRequest, DisposalRun, RetentionHold, RetentionPolicy, User
 from app.db.session import get_db
-from app.services import governance as svc
+from app.services import approvals, governance as svc
 from app.services.common import audit, get_setting, new_ref, set_setting
 
 router = APIRouter()
@@ -98,7 +98,7 @@ def add_policy(body: PolicyIn, user: User = Depends(perm), db: Session = Depends
 
 @router.put("/governance/policies/{pid}")
 def edit_policy(pid: str, body: PolicyIn, user: User = Depends(perm), db: Session = Depends(get_db)):
-    p = get_or_404(db, RetentionPolicy, pid)
+    p = approvals.locked(db, RetentionPolicy, pid)
     if p.status != "draft":
         raise HTTPException(409, "Only a draft can be changed. Retire this policy and write a new one.")
     for k, v in body.model_dump().items():
@@ -110,12 +110,15 @@ def edit_policy(pid: str, body: PolicyIn, user: User = Depends(perm), db: Sessio
 
 @router.post("/governance/policies/{pid}/approve")
 def approve_policy(pid: str, user: User = Depends(perm), db: Session = Depends(get_db)):
-    p = get_or_404(db, RetentionPolicy, pid)
+    p = approvals.locked(db, RetentionPolicy, pid)
     if p.status != "draft":
         raise HTTPException(409, "Only a draft can be approved")
-    if p.created_by == user.id:
+    if p.created_by == user.id or db.scalar(select(AuditLog.id).where(
+            AuditLog.entity == "retention_policy", AuditLog.entity_id == p.id, AuditLog.user_id == user.id,
+            AuditLog.action.in_(("retention.policy_create", "retention.policy_update"))).limit(1)):
         raise HTTPException(403, "Someone other than the author must approve a retention policy")
     p.status, p.approved_by, p.approved_at = "approved", user.id, utcnow()
+    approvals.record(db, "retention_policy", p, "approve", user)
     audit(db, user, "retention.policy_approve", "retention_policy", p.id, {"category": p.category, "days": p.retention_days})
     db.commit()
     return policy_out(p, who(db))
@@ -123,7 +126,7 @@ def approve_policy(pid: str, user: User = Depends(perm), db: Session = Depends(g
 
 @router.post("/governance/policies/{pid}/retire")
 def retire_policy(pid: str, user: User = Depends(perm), db: Session = Depends(get_db)):
-    p = get_or_404(db, RetentionPolicy, pid)
+    p = approvals.locked(db, RetentionPolicy, pid)
     p.status = "retired"
     audit(db, user, "retention.policy_retire", "retention_policy", p.id)
     db.commit()
@@ -132,7 +135,7 @@ def retire_policy(pid: str, user: User = Depends(perm), db: Session = Depends(ge
 
 @router.get("/governance/policies/{pid}/preview")
 def policy_preview(pid: str, _: User = Depends(perm), db: Session = Depends(get_db)):
-    p = get_or_404(db, RetentionPolicy, pid)
+    p = approvals.locked(db, RetentionPolicy, pid)
     out = svc.preview(db, p.category, p.retention_days)
     out.pop("ids", None)
     out.pop("ids_all", None)
@@ -153,7 +156,7 @@ def runs(_: User = Depends(perm), db: Session = Depends(get_db)):
 
 @router.post("/governance/runs", status_code=201)
 def start_run(body: RunIn, user: User = Depends(perm), db: Session = Depends(get_db)):
-    p = get_or_404(db, RetentionPolicy, body.policy_id)
+    p = approvals.locked(db, RetentionPolicy, body.policy_id)
     if p.status != "approved":
         raise HTTPException(409, "Only an approved retention policy can be run")
     if db.scalar(select(DisposalRun.id).where(DisposalRun.policy_id == p.id, DisposalRun.status.in_(("previewed", "approved")))):
@@ -170,12 +173,13 @@ def start_run(body: RunIn, user: User = Depends(perm), db: Session = Depends(get
 
 @router.post("/governance/runs/{rid}/approve")
 def approve_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_db)):
-    r = get_or_404(db, DisposalRun, rid)
+    r = approvals.locked(db, DisposalRun, rid)
     if r.status != "previewed":
         raise HTTPException(409, "This clean-up is not waiting for approval")
     if r.created_by == user.id:
         raise HTTPException(403, "Someone other than the person who prepared it must approve a clean-up")
     r.status, r.approved_by, r.approved_at = "approved", user.id, utcnow()
+    approvals.record(db, "disposal_run", r, "approve", user)
     audit(db, user, "retention.run_approve", "disposal_run", r.id, {"count": r.preview.get("count")})
     db.commit()
     return run_out(r, who(db), {})
@@ -183,7 +187,7 @@ def approve_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_
 
 @router.post("/governance/runs/{rid}/execute")
 def execute_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_db)):
-    r = get_or_404(db, DisposalRun, rid)
+    r = approvals.locked(db, DisposalRun, rid)
     p = db.get(RetentionPolicy, r.policy_id)
     if r.status != "approved":
         raise HTTPException(409, "Only an approved clean-up can be carried out")
@@ -191,6 +195,11 @@ def execute_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_
         raise HTTPException(409, "Independent approvals required for both policy and clean-up")
     if p.status != "approved":
         raise HTTPException(409, "The policy is no longer approved")
+    for kind, item in (("retention_policy", p), ("disposal_run", r)):
+        actor = db.get(User, item.approved_by)
+        if not actor or not actor.is_active or not approvals.attested(
+                db, kind, item, "approve", item.approved_by, approvals.fingerprint(kind, item)):
+            raise HTTPException(409, "Approval missing or approved content changed")
     if utcnow() - r.approved_at > timedelta(hours=48):
         r.status = "cancelled"
         audit(db, user, "retention.run_expired", "disposal_run", r.id)
@@ -210,7 +219,7 @@ def execute_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_
 
 @router.post("/governance/runs/{rid}/cancel")
 def cancel_run(rid: str, user: User = Depends(perm), db: Session = Depends(get_db)):
-    r = get_or_404(db, DisposalRun, rid)
+    r = approvals.locked(db, DisposalRun, rid)
     if r.status not in ("previewed", "approved"):
         raise HTTPException(409, "This clean-up is already finished")
     r.status = "cancelled"

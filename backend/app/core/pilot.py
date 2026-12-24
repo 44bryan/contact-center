@@ -67,7 +67,7 @@ FAQ_QUESTIONS = {
     "what are your opening hours?": "hours_en",
     "quelles sont vos heures d'ouverture ?": "hours_fr",
     "where is the optical shop?": "optical_en",
-    "o? se trouve la boutique d'optique ?": "optical_fr",
+    "o\u00f9 se trouve la boutique d'optique ?": "optical_fr",
     "how do i request an appointment?": "appointment_en",
     "comment prendre rendez-vous ?": "appointment_fr",
     "what services do you offer?": "services_en",

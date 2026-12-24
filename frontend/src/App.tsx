@@ -190,13 +190,15 @@ function Shell() {
   const [panel, setPanel] = useState<"" | "nav" | "find">(""); const [menu, setMenu] = useState(false); const pop = useRef<HTMLSpanElement>(null);
   const [online, setOnline] = useState(navigator.onLine); const [saving, setSaving] = useState(false);
 
+  const restricted = !!user?.patient_scope && !["all", "demo"].includes(user.patient_scope);
+  const inScope = (path: string) => !restricted || ["/", "/inbox", "/account", "/appearance"].includes(path);
   const gov = useQuery({ queryKey: ["governance"], queryFn: () => api("/ai/governance"), enabled: can("ai.view", "governance.manage"), refetchInterval: 30000 });
-  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: !!user, refetchInterval: 30000 });
+  const notif = useQuery({ queryKey: ["notif-count"], queryFn: () => api("/notifications?limit=1&unread_only=true"), enabled: !!user && !restricted, refetchInterval: 30000 });
   const waiting = useQuery({ queryKey: ["waiting", "count"], queryFn: () => api("/conversations?status=needs_human&limit=1"), enabled: can("conversations.view"), refetchInterval: 30000 });
   const counts: Counts = { "/inbox": waiting.data?.total, "/notifications": notif.data?.unread };
 
-  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also))) })).filter((s) => s.items.length);
-  const allowed = FLAT.filter((i) => (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also)));
+  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((i) => inScope(i.path) && (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also))) })).filter((s) => s.items.length);
+  const allowed = FLAT.filter((i) => inScope(i.path) && (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also)));
   const known = FLAT.find((i) => i.path === location.pathname), current = allowed.find((i) => i.path === location.pathname);
   const title = t(known?.label ?? "Page not found");
 

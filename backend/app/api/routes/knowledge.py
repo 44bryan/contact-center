@@ -96,6 +96,9 @@ def create_document(body: DocIn, user: User = Depends(require("knowledge.manage"
 async def upload_document(file: UploadFile = File(...), title: str = Form(""), category: str = Form("Frequently asked questions"),
                           language: str = Form("en"), access_level: str = Form("public"),
                           user: User = Depends(require("knowledge.manage")), db: Session = Depends(get_db)):
+    from app.core import pilot
+    if pilot.controlled() and not (file.filename or "").lower().endswith((".txt", ".md")):
+        raise HTTPException(415, "Only plain text knowledge imports are enabled in the controlled environment")
     data = await file.read(MAX_BYTES + 1)
     name = (file.filename or "upload").replace("\\", "/").split("/")[-1][:200]
     try:
