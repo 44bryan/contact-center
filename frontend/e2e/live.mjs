@@ -19,7 +19,7 @@ const T = {
     await btn(a, 'Take over').click(); await has(a, 'You are now answering'); await a.getByLabel('Reply to patient', { exact: true }).last().fill('Hello from staff ' + uid); await btn(a, 'Send on WhatsApp').click();
     const t1 = Date.now(); await has(w, 'Hello from staff ' + uid); const other = Date.now() - t1;
     await btn(a, 'Internal note').click(); await a.locator('.composer textarea').fill('Note ' + uid); await a.locator('.composer button[type=submit]').click(); await has(w, 'Note ' + uid);
-    await btn(a, 'Reply to patient').click(); await a.locator('.composer textarea').fill('Unsent text'); await go(a, '/contacts'); await go(a, '/inbox?id=' + id); await a.waitForTimeout(500); ok((await a.locator('.composer textarea').inputValue()) === 'Unsent text', 'unsent text lost'); await a.locator('.composer textarea').fill('');
+    await btn(a, 'Internal note').click(); await a.locator('.composer textarea').fill('Unsent text'); await go(a, '/contacts'); await go(a, '/inbox?id=' + id); await a.waitForTimeout(500); ok((await a.locator('.composer textarea').inputValue()) === 'Unsent text', 'unsent text lost'); await a.locator('.composer textarea').fill('');
     ok(!(await btn(w, 'Send on WhatsApp').isEnabled().catch(() => false)), 'second person can also send');
     await btn(a, 'Tag').click().catch(async () => { await btn(a, 'Details').click(); await btn(a, 'Tag').click(); }); await a.getByLabel('Tag', { exact: true }).last().fill('insurance'); await btn(a, 'Add tag').click(); await has(a, 'insurance');
     // An emergency message in an assigned conversation creates an alert for the assigned person.
