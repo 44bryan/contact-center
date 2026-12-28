@@ -45,8 +45,8 @@ NOTIFY_ONLY_REASONS = {"complaint", "clinical_question"}
 OPEN_STATUSES = ("new", "ai_handling", "awaiting_patient", "awaiting_human", "assigned", "in_progress", "escalated")
 
 
-AI_SECRET = re.compile(r"(ANTHROPIC|OPENAI|AZURE_OPENAI|GOOGLE|GEMINI|MISTRAL|OLLAMA|AI)_([A-Z0-9_]*_)?(API_)?KEY")
-AI_HOSTS = {"api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com", "localhost", "127.0.0.1", "ollama"}
+AI_SECRET = re.compile(r"(ANTHROPIC|GROQ|OPENAI|AZURE_OPENAI|GOOGLE|GEMINI|MISTRAL|OLLAMA|AI)_([A-Z0-9_]*_)?(API_)?KEY")
+AI_HOSTS = {"api.openai.com", "api.anthropic.com", "api.groq.com", "generativelanguage.googleapis.com", "localhost", "127.0.0.1", "ollama"}
 
 
 def provider_problem(secret_env: str, base_url: str) -> str:

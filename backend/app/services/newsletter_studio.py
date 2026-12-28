@@ -211,3 +211,55 @@ LAYOUTS = [
 for _lk, _ln, _ld, _lb in LAYOUTS:
     for _pk, _pn, _pd in PALETTES:
         SYSTEM_TEMPLATES.append({"key": f"{_lk}-{_pk}", "name": f"{_ln}, {_pn}", "description": _ld, "blocks": [dict(b) for b in _lb], "design": dict(_pd), "layout": _lk, "palette": _pk})
+
+
+# ---- Drafting with an AI model. The model sees only the description staff type. It never sees patient records. ----
+AI_SYSTEM = """You write patient newsletters for {hospital}, an eye hospital. Reply with ONE JSON object and nothing else:
+{{"subject": "...", "preheader": "...", "blocks": [ ... ]}}
+Each block is one of: {{"type":"header","text":"...","sub":"..."}}, {{"type":"text","text":"..."}}, {{"type":"columns","columns":["...","..."]}}, {{"type":"button","label":"...","url":""}}, {{"type":"divider"}}, {{"type":"footer","text":""}}.
+Rules: write in {language}. Start with one header block and end with a footer block. Use 3 to 7 blocks. Plain, warm, short sentences for patients.
+You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links.
+Never invent facts: no dates, prices, doctor names, phone numbers or medical claims that the description does not give; write a short bracketed gap such as [date] instead.
+Never include patient information. Do not use images."""
+_PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}\d")
+
+
+def ai_check_description(text: str) -> str:
+    """Why this description may not be sent to a model, or ''. Staff describe the newsletter; they must not paste patient details."""
+    if len(text.strip()) < 10:
+        return "Describe the newsletter in a sentence or two."
+    if _PERSONAL.search(text):
+        return "The description looks like it contains a phone number or email address. Remove personal details: the description is sent to the AI provider."
+    return ""
+
+
+def ai_parse(raw: str) -> dict:
+    """Pull the JSON out of the model's answer and keep only blocks the studio understands. Raises ValueError with a plain message."""
+    import json
+    m = re.search(r"\{.*\}", raw, re.S)
+    if not m:
+        raise ValueError("The AI did not return a design. Try again.")
+    try:
+        data = json.loads(m.group(0))
+    except ValueError as exc:
+        raise ValueError("The AI answer could not be read. Try again.") from exc
+    allowed = {"header": ("text", "sub"), "text": ("text",), "columns": ("columns",), "button": ("label", "url"), "divider": (), "footer": ("text",)}
+    blocks = []
+    for b in data.get("blocks", [])[:MAX_BLOCKS]:
+        if not isinstance(b, dict) or b.get("type") not in allowed:
+            continue
+        row: dict = {"type": b["type"]}
+        for f in allowed[b["type"]]:
+            v = b.get(f)
+            if f == "columns":
+                row[f] = [str(c)[:1500] for c in (v if isinstance(v, list) else [])][:2]
+            elif f == "url":
+                row[f] = ""  # never keep a link the model made up
+            elif v is not None:
+                row[f] = str(v)[:3000]
+        blocks.append(row)
+    if not any(b["type"] == "header" for b in blocks):
+        raise ValueError("The AI did not return a usable design. Try again.")
+    if not any(b["type"] == "footer" for b in blocks):
+        blocks.append({"type": "footer", "text": ""})
+    return {"subject": str(data.get("subject", ""))[:300], "preheader": str(data.get("preheader", ""))[:200], "blocks": blocks}

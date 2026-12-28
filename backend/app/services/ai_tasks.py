@@ -33,6 +33,7 @@ TASKS: dict[str, tuple[str, str, bool]] = {
     "text_to_speech": ("Text to speech", "audio", False),
     "translation": ("Translation", "chat", False),
     "agent_assist": ("Agent assistance", "chat", True),
+    "newsletter": ("Newsletter drafts", "chat", True),
 }
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "ollama"}
 DEFAULTS = {"enabled": True, "provider_id": None, "model": "", "timeout_s": 20, "retries": 1, "fallback_ids": [], "allow_external_fallback": False, "min_confidence": None}
@@ -129,16 +130,16 @@ def record_health(row: AIProviderConfig, ok: bool, latency_ms: int, error: str =
 class TaskProvider:
     """Looks like one provider to the rest of the code. Tries the chain with a time limit and retries; raises ProviderError if nothing answers."""
 
-    def __init__(self, db: Session, task: str, build):
+    def __init__(self, db: Session, task: str, build, allow_external: bool = False):
         self.db, self.task, self._build = db, task, build
         self.cfg = config(db, task)
         from app.core import pilot
         self.rows = chain(db, task)
-        if pilot.ai_mode() != "demo":
+        if pilot.ai_mode() == "1":
+            self.rows = []
+            self.cfg = {**self.cfg, "enabled": False}
+        elif pilot.ai_mode() != "demo" and not allow_external:  # allow_external is for jobs that send no patient text, such as newsletter drafts
             self.rows = [row for row in self.rows if is_local(row)]
-            if pilot.ai_mode() == "1":
-                self.rows = []
-                self.cfg = {**self.cfg, "enabled": False}
         first = self._build(self.rows[0]) if self.rows else self._build(None)
         self.kind = first.kind
         self.capabilities = first.capabilities
@@ -178,9 +179,9 @@ class TaskProvider:
         raise ProviderError(str(last) if last else "No AI provider is available") from None
 
 
-def provider_for(db: Session, task: str) -> TaskProvider:
+def provider_for(db: Session, task: str, allow_external: bool = False) -> TaskProvider:
     from app.services.conversation import provider_from_row  # late: conversation imports this module's users
-    return TaskProvider(db, task, provider_from_row)
+    return TaskProvider(db, task, provider_from_row, allow_external)
 
 
 def describe(db: Session, task: str) -> dict:

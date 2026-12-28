@@ -1,6 +1,6 @@
 /** Newsletter studio: build an email from blocks, preview it on desktop and phone, send a test, save as a template. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Columns2, GripVertical, Heading1, Image as ImageIcon, Minus, MousePointerClick, PanelBottom, Rows3, Trash2, Type } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns2, GripVertical, Heading1, Image as ImageIcon, Minus, MousePointerClick, PanelBottom, Rows3, Sparkles, Trash2, Type } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge, Button, Dialog, ErrorNote, Field, Input, Note, Select, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
@@ -43,7 +43,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
   const box = useQuery<any>({ queryKey: ["studio", "mailbox", id], queryFn: () => api(`/newsletter-studio/test-mailbox?newsletter_id=${id}`) });
   const saveTpl = useMutation({ mutationFn: (name: string) => api("/newsletter-studio/templates", { body: { name, blocks, design } }), onSuccess: () => { toast("Template saved"); qc.invalidateQueries({ queryKey: ["studio", "templates"] }); } });
   const apply = (key: string) => { const x = tpl.data?.items.find((i: any) => i.key === key); if (!x) return; if (blocks.length > 1 && !window.confirm(t("Replace the current design with this template?"))) return; edit(() => x.blocks.map((b: Block) => ({ ...b }))); if (x.design && Object.keys(x.design).length) setDesign({ ...design, ...x.design }); setSel(0); };
-  const [gallery, setGallery] = useState(false);
+  const [gallery, setGallery] = useState(false); const [aiOpen, setAiOpen] = useState(false);
   const close = () => { if (dirty && !window.confirm(t("Close without saving your changes?"))) return; onClose(); };
   const b = blocks[sel];
   return (
@@ -54,7 +54,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           <Field label="Subject (English)"><Input value={meta.subject} maxLength={300} onChange={(e) => { setMeta({ ...meta, subject: e.target.value }); setDirty(true); }} /></Field>
           <Field label="Subject (French)"><Input value={meta.subject_fr} maxLength={300} onChange={(e) => { setMeta({ ...meta, subject_fr: e.target.value }); setDirty(true); }} /></Field>
           <Field label="Preview line" hint="Shown after the subject in the inbox."><Input value={meta.preheader} maxLength={200} onChange={(e) => { setMeta({ ...meta, preheader: e.target.value }); setDirty(true); }} /></Field>
-          <div className="row" style={{ alignSelf: "end" }}><Button onClick={() => setGallery(true)}>{t("Browse {n} templates", { n: tpl.data?.items?.length ?? 35 })}</Button></div>
+          <div className="row wrap" style={{ alignSelf: "end" }}><Button icon={Sparkles} onClick={() => setAiOpen(true)}>{t("Describe it with AI")}</Button><Button onClick={() => setGallery(true)}>{t("Browse {n} templates", { n: tpl.data?.items?.length ?? 35 })}</Button></div>
           <div className="row" style={{ alignSelf: "end" }}><Button kind="primary" busy={save.isPending} onClick={() => save.mutate()}>Save design</Button>{dirty && <Badge tone="warn">Unsaved changes</Badge>}</div>
         </div>
         <ErrorNote error={save.error} />
@@ -100,6 +100,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           </section>
         </div>
       </>}
+      {aiOpen && <AiDraft onClose={() => setAiOpen(false)} onUse={(d) => { if (blocks.length > 1 && !window.confirm(t("Replace the current design with this draft?"))) return; edit(() => d.blocks); setMeta((m) => ({ ...m, subject: d.subject || m.subject, preheader: d.preheader || m.preheader })); setSel(0); setAiOpen(false); toast("Draft added. Check every detail and add your links."); }} />}
       {gallery && <TemplateGallery items={tpl.data?.items ?? []} onClose={() => setGallery(false)} onPick={(k) => { setGallery(false); apply(k); }} />}
     </Dialog>
   );
@@ -148,6 +149,27 @@ function TemplateGallery({ items, onClose, onPick }: { items: any[]; onClose: ()
               {x.blocks.some((b: Block) => b.type === "button") && <span className="tplbtn" style={{ background: d.brand ?? "#0B5F80" }} />}
             </span></span>
             <span className="tplname">{x.name}</span></button></li>); })}</ul>
+      </div>
+    </Dialog>
+  );
+}
+
+
+/** Asks the chosen AI provider for a first draft from a description. Only this description is sent: never patient records. Nothing is sent to patients from here. */
+function AiDraft({ onClose, onUse }: { onClose: () => void; onUse: (d: any) => void }) {
+  const { t, lang } = useApp(); const [text, setText] = useState(""); const [language, setLanguage] = useState<"en" | "fr">(lang === "fr" ? "fr" : "en");
+  const go = useMutation({ mutationFn: () => api("/newsletter-studio/ai-draft", { body: { description: text.trim(), language } }) });
+  const d = go.data as any;
+  return (
+    <Dialog title="Describe your newsletter" onClose={onClose}>
+      <div className="db stack g16">
+        <Note tone="warn">{t("Only the description below is sent to your AI provider. Do not type patient names, phone numbers or health details. The AI can make mistakes: read every line before you send.")}</Note>
+        <Field label="What should it say?" hint="For example: a friendly reminder about a free glaucoma screening day for adults over 40, with two tips to protect your eyes."><Textarea rows={5} maxLength={1500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        <Field label="Language"><Select value={language} opts={[["en", "English"], ["fr", "Français"]]} onChange={(e) => setLanguage(e.target.value as "en" | "fr")} /></Field>
+        {go.error && <ErrorNote error={go.error} />}
+        {d && <div className="stack g8"><p className="small sec">{t("Draft by {x}.", { x: `${d.provider} ${d.model}` })}{d.external ? ` ${t("The description left this server.")}` : ""}</p>
+          <p><b>{d.subject}</b></p><ol className="small stack g4" style={{ margin: 0, paddingLeft: 18 }}>{d.blocks.map((b: any, i: number) => <li key={i}><span className="mut">{b.type}</span> {b.text ?? b.label ?? (b.columns ?? []).join(" | ")}</li>)}</ol></div>}
+        <div className="row wrap"><Button kind="primary" busy={go.isPending} disabled={text.trim().length < 10} onClick={() => go.mutate()}>{t(d ? "Make another" : "Write a draft")}</Button>{d && <Button onClick={() => onUse(d)}>{t("Use this draft")}</Button>}<Button kind="quiet" onClick={onClose}>{t("Cancel")}</Button></div>
       </div>
     </Dialog>
   );

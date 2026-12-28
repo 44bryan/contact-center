@@ -15,6 +15,14 @@ try {
   await d().getByRole('button', { name: /Browse \d+ templates/ }).click(); const gal = p.locator('dialog[open]').last(); ok(await gal.locator('.tplcard').count() >= 30, 'gallery offers at least 30 templates'); await gal.getByRole('button', { name: /^Eye-health tips\./ }).first().click();
   await p.waitForTimeout(900);
   ok((await d().locator('.studio-block').count()) >= 5, 'a template fills the canvas with blocks');
+  // AI drafts: with no provider chosen the studio must say so, never invent a draft; personal details are refused.
+  await p.getByRole('button', { name: 'Describe it with AI' }).first().click();
+  const ai = p.locator('dialog[open]').last();
+  await ai.getByLabel('What should it say?').fill('Write to jean@example.com about glaucoma screening day'); await ai.getByRole('button', { name: 'Write a draft' }).click();
+  await ai.getByText(/phone number or email address/).waitFor({ timeout: 8000 }); ok(true, 'AI refuses a description with personal details');
+  await ai.getByLabel('What should it say?').fill('A friendly reminder about a free glaucoma screening day for adults over forty'); await ai.getByRole('button', { name: 'Write a draft' }).click();
+  await ai.getByText(/No AI provider is chosen/).waitFor({ timeout: 8000 }); ok((await ai.getByRole('button', { name: 'Use this draft' }).count()) === 0, 'no provider: honest message, no invented draft');
+  await ai.getByRole('button', { name: 'Cancel' }).click();
   const frame = p.frameLocator('iframe[title="Newsletter preview"]');
   await frame.getByText('Looking after your eyes').waitFor({ timeout: 8000 });
   ok(true, 'the preview shows the designed email');
@@ -43,6 +51,6 @@ try {
   await d().getByRole('button', { name: 'Close' }).click();
   await p.getByText('People who will not receive emails').waitFor();
   ok(true, 'the suppression list is on the newsletters page');
-  const real = p.errs.filter((x) => !/sandboxed/.test(x)); ok(real.length === 0, 'no page errors ' + real.join(' | '));  // the test harness runs a script inside the sandboxed preview frame
+  const real = p.errs.filter((x) => !/sandboxed|ai-draft|status of 4(09|22)/.test(x)); ok(real.length === 0, 'no page errors ' + real.join(' | '));  // the test harness runs a script inside the sandboxed preview frame
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1; }
 await b.close();

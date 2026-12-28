@@ -3111,6 +3111,18 @@ The address must be public HTTPS.|L'adresse doit être en HTTPS public.
 Choose a speech-to-text provider under AI tasks (a local one works).|Choisissez un fournisseur de reconnaissance vocale dans Tâches d'IA (un fournisseur local convient).
 No transcript is made until a provider is set. Voice notes stay playable either way.|Aucune transcription n'est faite tant qu'un fournisseur n'est pas défini. Les messages vocaux restent écoutables dans tous les cas.
 Demo tools|Outils de démonstration
+Describe it with AI|Décrire avec l'IA
+Describe your newsletter|Décrivez votre newsletter
+Only the description below is sent to your AI provider. Do not type patient names, phone numbers or health details. The AI can make mistakes: read every line before you send.|Seule la description ci-dessous est envoyée à votre fournisseur d'IA. Ne saisissez ni noms de patients, ni numéros de téléphone, ni données de santé. L'IA peut se tromper : relisez chaque ligne avant l'envoi.
+What should it say?|Que doit-elle dire ?
+For example: a friendly reminder about a free glaucoma screening day for adults over 40, with two tips to protect your eyes.|Par exemple : un rappel amical pour une journée de dépistage gratuit du glaucome pour les adultes de plus de 40 ans, avec deux conseils pour protéger les yeux.
+Draft by {x}.|Brouillon de {x}.
+The description left this server.|La description a quitté ce serveur.
+Write a draft|Rédiger un brouillon
+Use this draft|Utiliser ce brouillon
+Replace the current design with this draft?|Remplacer le modèle actuel par ce brouillon ?
+Draft added. Check every detail and add your links.|Brouillon ajouté. Vérifiez chaque détail et ajoutez vos liens.
+Newsletter drafts|Brouillons de newsletter
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

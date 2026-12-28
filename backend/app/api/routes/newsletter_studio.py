@@ -9,11 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import Page, get_or_404, require
 from app.api.routes.campaigns import _require_status, newsletter_out
+from app.ai.providers import ChatMessage, ProviderError
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.models import Delivery, EmailSuppression, Newsletter, NewsletterTemplate, SandboxEmail, User
 from app.db.session import get_db
-from app.services import approvals
+from app.services import ai_tasks, approvals
 from app.services import newsletter_studio as studio
 from app.services import outbound
 from app.services.common import audit
@@ -258,3 +259,31 @@ def remove_suppression(suppression_id: str, body: UnsuppressIn, user: User = Dep
     db.delete(row)
     db.commit()
     return {"ok": True}
+
+
+class AIDraftIn(BaseModel):
+    description: str = Field(min_length=1, max_length=1500)
+    language: Literal["en", "fr"] = "en"
+
+
+@router.post("/newsletter-studio/ai-draft")
+def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    """A first draft from a description. Only the description leaves this server, never patient data. Nothing is saved or sent: staff review and edit it in the studio."""
+    problem = studio.ai_check_description(body.description)
+    if problem:
+        raise HTTPException(422, problem)
+    provider = ai_tasks.provider_for(db, "newsletter", allow_external=True)
+    if not provider.rows or provider.kind == "mock":
+        raise HTTPException(409, "No AI provider is chosen for newsletters. Add one under AI Providers and pick it for Newsletter drafts under AI tasks.")
+    hospital = get_settings().hospital_name
+    system = studio.AI_SYSTEM.format(hospital=hospital, language="French" if body.language == "fr" else "English")
+    try:
+        result = provider.chat(system, [ChatMessage(role="user", content=body.description.strip())], max_tokens=1500)
+        draft = studio.ai_parse(result.text)
+    except ProviderError as exc:
+        raise HTTPException(502, f"The AI provider did not answer: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    audit(db, user, "newsletter.ai_draft", "newsletter", "", {"provider": result.provider, "model": result.model, "characters": len(body.description)})
+    db.commit()
+    return {**draft, "provider": result.provider, "model": result.model, "external": not ai_tasks.is_local(provider.used)}

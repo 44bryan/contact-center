@@ -23,7 +23,10 @@
       "Bash(curl -s -o /dev/null -w \"Backend: %{http_code}\\\\n\" http://localhost:8000/docs)",
       "Bash(curl -s -o /dev/null -w \"Frontend: %{http_code}\\\\n\" http://localhost:5173)",
       "Bash(chmod +x \"c:/Users/GROD/Pictures/micei-contact-centre 2/render-build.sh\")",
-      "WebFetch(domain:micei-contact-centre.onrender.com)"
+      "WebFetch(domain:micei-contact-centre.onrender.com)",
+      "WebFetch(domain:docs.render.com)",
+      "WebFetch(domain:render.com)",
+      "WebFetch(domain:developers.facebook.com)"
     ],
     "additionalDirectories": [
       "c:\\Users\\GROD\\.claude\\projects\\c--Users-GROD-Pictures-micei-contact-centre-2"
