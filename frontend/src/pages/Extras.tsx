@@ -49,8 +49,7 @@ export function Calls() {
   return (
     <>
       <Note tone="warn" icon={Phone}>The telephone system is not connected. This page simulates calls with typed text.</Note>
-      <div className={`grid ${sim ? "side-main" : ""}`}>
-        {sim && <div className="stack g16"><CallSimulator onEnd={setSel} /><DemoOutbox /></div>}
+      <div className={`grid ${sim ? "main-side" : ""}`}>
         <div className="stack g16">
           <Panel title="Call history" flush q={q} empty={!!q.data && !list.length && { icon: Phone, title: "No calls yet", text: "Finished calls appear here." }}>
             <Table caption="Call history" rows={list} rowKey={(c) => c.id} onRow={(c) => setSel(c.id)} isOn={(c) => c.id === sel} cols={[{ h: "Caller", c: "main", s: (c) => c.phone, v: (c) => <LinkButton onClick={() => setSel(c.id)}><span className="num">{c.phone}</span></LinkButton> }, { h: "Started", s: (c) => c.started_at, v: (c) => when(utc(c.started_at)) }, { h: "Result", s: (c) => c.disposition, v: (c) => (c.disposition ? t(words(c.disposition)) : "–") }, { h: "Turns", c: "n", s: (c) => c.turns, v: (c) => num(c.turns) }, { h: "Duration", c: "n", s: (c) => c.duration_seconds, v: (c) => clock(c.duration_seconds ?? 0) }, { h: "Status", c: "st", s: (c) => c.status, v: (c) => <Status value={c.status} /> }]} />
@@ -58,6 +57,7 @@ export function Calls() {
           </Panel>
           {x && <Panel title="Call transcript" sub={<>{x.phone}, {when(utc(x.started_at))}</>} acts={x.is_simulated && <Badge tone="warn">Simulated</Badge>} q={x.conversation_id ? conv : undefined} empty={(!x.conversation_id || (!!conv.data && !lines.length)) && { icon: Phone, title: "No transcript", text: "Nothing was said in this call." }}><Lines list={lines} /></Panel>}
         </div>
+        {sim && <details className="stack g16 simbox" open><summary className="small sec">{t("Demo tools")}</summary><CallSimulator onEnd={setSel} /><DemoOutbox /></details>}
       </div>
     </>
   );
