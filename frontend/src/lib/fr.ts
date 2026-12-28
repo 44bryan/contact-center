@@ -3110,6 +3110,7 @@ Set WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET.|Définissez WHATSAPP_VERIFY_T
 The address must be public HTTPS.|L'adresse doit être en HTTPS public.
 Choose a speech-to-text provider under AI tasks (a local one works).|Choisissez un fournisseur de reconnaissance vocale dans Tâches d'IA (un fournisseur local convient).
 No transcript is made until a provider is set. Voice notes stay playable either way.|Aucune transcription n'est faite tant qu'un fournisseur n'est pas défini. Les messages vocaux restent écoutables dans tous les cas.
+Demo tools|Outils de démonstration
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

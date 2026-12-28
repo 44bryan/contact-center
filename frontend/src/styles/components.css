@@ -462,3 +462,4 @@ li.nt:hover{background:var(--sunken)!important}
 .day .slot .num{font-size:13px;line-height:16px}
 .day .slot small{font-size:11px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1100px){.day .slot{min-height:44px}}
+.simbox>summary{cursor:pointer;margin-bottom:var(--s3)}
