@@ -169,3 +169,57 @@ def test_studio_actions_are_audited(client, admin, staff):  # noqa: F811
     with SessionLocal() as db:
         actions = {a.action for a in db.scalars(select(AuditLog))}
     assert {"newsletter.design", "email.suppress"} <= actions or "newsletter.design" in actions
+
+
+# ---- AI drafts ----
+GOOD_AI = ('Here you go: {"subject": "Eye health in March", "preheader": "Simple tips", "blocks": ['
+           '{"type": "header", "text": "Look after your eyes", "sub": "{{hospital}}"},'
+           '{"type": "text", "text": "Hello {{first_name}}, rest your eyes often."},'
+           '{"type": "image", "url": "https://evil.example/x.png", "alt": "no"},'
+           '{"type": "button", "label": "Book", "url": "https://made-up.example/book"}]}')
+
+
+def test_ai_draft_parsing_keeps_only_known_blocks_and_drops_links():
+    from app.services import newsletter_studio as s
+    d = s.ai_parse(GOOD_AI)
+    assert [b["type"] for b in d["blocks"]] == ["header", "text", "button", "footer"]
+    assert [b for b in d["blocks"] if b["type"] == "button"][0]["url"] == ""
+    with pytest.raises(ValueError):
+        s.ai_parse("no json here")
+    with pytest.raises(ValueError):
+        s.ai_parse('{"blocks": [{"type": "text", "text": "x"}]}')
+
+
+def test_ai_description_must_not_carry_personal_details():
+    from app.services import newsletter_studio as s
+    assert s.ai_check_description("A newsletter about summer eye care for everyone")==""
+    assert s.ai_check_description("short")
+    assert s.ai_check_description("Write to jean@example.com about glaucoma screening")
+    assert s.ai_check_description("Call +237 600 000 018 about screening day")
+
+
+def test_ai_draft_endpoint_refuses_without_a_real_provider_and_never_fakes(client, admin):  # noqa: F811
+    r = client.post(f"{API}/newsletter-studio/ai-draft", headers=admin, json={"description": "A newsletter about summer eye protection", "language": "en"})
+    assert r.status_code == 409 and "No AI provider" in r.json()["detail"]
+    r = client.post(f"{API}/newsletter-studio/ai-draft", headers=admin, json={"description": "Mail jean@example.com about it", "language": "en"})
+    assert r.status_code == 422
+
+
+def test_ai_draft_endpoint_with_a_provider(client, admin, monkeypatch):  # noqa: F811
+    from app.ai.providers.base import LLMResult
+    from app.services import ai_tasks
+    sent = {}
+
+    class Fake:
+        kind, capabilities, used = "openai_compatible", set(), None
+        def __init__(self): self.rows = [object()]
+        def chat(self, system, messages, **kw):
+            sent["system"], sent["text"] = system, messages[0].content
+            return LLMResult(text=GOOD_AI, input_tokens=1, output_tokens=1, model="m", provider="groq")
+    monkeypatch.setattr(ai_tasks, "provider_for", lambda db, task, allow_external=False: Fake())
+    monkeypatch.setattr(ai_tasks, "is_local", lambda row: False)
+    r = client.post(f"{API}/newsletter-studio/ai-draft", headers=admin, json={"description": "A newsletter about summer eye protection", "language": "fr"})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["subject"] == "Eye health in March" and j["external"] is True and j["blocks"][0]["type"] == "header"
+    assert "French" in sent["system"] and sent["text"].startswith("A newsletter")
