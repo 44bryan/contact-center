@@ -131,3 +131,50 @@ dialog.navd .railtip{display:none!important}
 .brand .mark,.compact .brand .mark,.app>.rail .brand .mark{display:inline-grid!important}
 .railtools{padding-bottom:var(--s3);margin-bottom:var(--s3);border-bottom:1px solid var(--line)}
 .lang{display:inline-flex;align-items:center}.lang button{display:inline-flex;align-items:center;justify-content:center}
+
+/* ================= Inbox (Concept B: queue, conversation, context) ================= */
+.msg header{flex-wrap:wrap;column-gap:6px}.msg header b{white-space:nowrap}
+@media (min-width:1241px){.inbox{grid-template-columns:344px minmax(0,1fr) 300px}}
+.pane{border-right-color:var(--line)}
+.phd{padding:var(--s3) var(--s4)}
+.queue .phd{padding:var(--s3) var(--s3) var(--s2);gap:var(--s2);position:relative}
+.queue .tabs{overflow:visible;gap:0}.queue .tab{padding:0 7px;font-size:var(--t-small);flex:0 1 auto}.queue .tab::after{left:7px;right:7px}.queue .tab b{margin-left:4px;padding:0 5px}
+.queue .fbtn{display:inline-flex;align-items:center;gap:var(--s2);width:auto;min-height:var(--h-ctl-sm);padding:0 var(--s3);font-size:var(--t-small);align-self:flex-start}
+.queue .fcount{min-width:18px;height:18px;border-radius:var(--r-s);font-size:var(--t-cap);background:var(--primary);color:var(--on-primary);display:inline-grid;place-items:center;padding:0 4px}
+@media (min-width:721px){
+  .queue .fpanel{display:none}
+  .queue .fpanel.open{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:var(--s3);position:absolute;left:var(--s3);right:var(--s3);top:100%;margin-top:-4px;z-index:30;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-m);padding:var(--s4);box-shadow:var(--lift)}
+  .queue .fpanel.open .fhead{display:flex;align-items:center;gap:var(--s2)}.queue .fpanel .fhead b{flex:1;font-size:var(--t-card)}
+  .queue .fback{display:block;position:fixed;inset:0;background:transparent;z-index:29}
+  .queue .fpanel.open select,.queue .fpanel.open .sel{width:100%;max-width:none}
+}
+/* queue rows */
+.q{padding:var(--s3);border-radius:var(--r-p);gap:var(--s3);transition:background var(--dur-1) var(--ease)}
+.q[aria-current=true]{background:var(--primary-soft);box-shadow:inset 3px 0 0 var(--primary)}
+.chan{background:var(--sunken);border-color:var(--line)}.q[aria-current=true] .chan{background:var(--surface)}
+.q .count{background:var(--primary);color:var(--on-primary);border-radius:var(--r-s);font-size:var(--t-cap);min-width:18px;padding:0 5px;line-height:18px;text-align:center;font-weight:var(--w-semibold)}
+/* conversation */
+.thead{gap:var(--s3)}.thead h2{font-size:var(--t-section);line-height:var(--t-section-lh)}
+.thead .chips{margin-top:var(--s1)}
+.log{background:var(--ground);padding:var(--s5) var(--s6);gap:var(--s3)}
+.msg{max-width:min(72%,600px)}
+.msg header{font-size:var(--t-cap);margin-bottom:3px}
+.bub{padding:10px 14px;font-size:var(--t-chat);line-height:var(--t-chat-lh);border-radius:var(--r-m) var(--r-m) var(--r-m) 4px;box-shadow:none}
+.msg.out .bub{border-radius:var(--r-m) var(--r-m) 4px var(--r-m)}
+.msg.ai .bub{background:var(--ai-soft);border:1px solid color-mix(in srgb,var(--c-ai) 25%,transparent);color:var(--ink)}
+.msg.staff .bub{background:var(--staff-soft);border:1px solid color-mix(in srgb,var(--c-staff) 28%,transparent);color:var(--ink)}
+.msg.note-m .bub{background:var(--wait-soft);border:1px dashed var(--wait);color:var(--wait-ink)}
+.event{font-size:var(--t-cap);margin:var(--s2) 0}
+/* composer */
+.composer{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line)}
+.composer .tabs[role=group]{align-self:flex-start}
+.sendrow{display:flex;gap:var(--s2);align-items:flex-end}.sendrow textarea{flex:1;min-height:var(--h-ctl);max-height:160px;border-radius:var(--r-m);padding:8px 12px}
+.sendbtn{border-radius:var(--r-m)}
+/* context pane */
+.details{background:var(--surface)}.details h2,.details h3{font-size:var(--t-card);line-height:var(--t-card-lh)}
+@media (max-width:1240px){.log{padding:var(--s4)}}
+@media (max-width:720px){
+  .log{padding:var(--s3) var(--s3) var(--s2)}.msg{max-width:86%}
+  .queue .fbtn{width:100%;align-self:stretch}
+}
+.thead .chips .badge{white-space:normal;max-width:100%;text-align:left}
