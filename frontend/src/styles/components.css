@@ -511,7 +511,14 @@ dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))
   .kbd .ebanner,.kbd .composer>.small,.kbd .composer>.row:last-child{display:none!important}
   .kbd .composer .sendbtn .slabel{display:none}
   .kbd body{overflow:hidden}
-  .kbd .app{position:fixed;top:var(--vvt,0);left:0;right:0}
+  .kbd .app{position:fixed;top:var(--vvt,0);left:0;right:0;height:var(--vvh,100dvh);bottom:auto}
+  .kbd .content{overflow:hidden}
+  .kbd .app:has(.inbox[data-pane=thread]) header.bar,
+  .kbd .app:has(.inbox[data-pane=thread]) .tabbar{display:none}
+  .kbd .pane.thread{height:100%;max-height:100%;overflow:hidden}
+  .kbd .pane.thread .log{flex:1;min-height:0;overflow-y:auto}
+  .kbd .composer{flex:none}
+  .kbd .thead.open .tactions{display:none}
 }
 
 /* Phones that resize the whole page for the keyboard (short screen): same trimming without the class */
