@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><title>Marie Tchinda — MICEI Connect</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>.mob .ab .who{min-width:0;flex:1}.mob .ab .who b{display:block;font-size:16px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mob .ab .who span{font-size:12px;line-height:16px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.mob .ab{padding-left:4px}</style>
+</head>
+<body>
+<div class="mob">
+  <header class="ab">
+    <a class="btn ghost icon touch" href="mobile-conversations.html" aria-label="Back to inbox"><i data-i="arrl" data-s="22"></i></a>
+    <span class="avatar">MT</span>
+    <div class="who"><b>Marie Tchinda</b><span><span class="ch wa">WA</span>+237 6XX XX XX 41 · FR</span></div>
+    <button class="btn ghost icon touch" aria-label="Call"><i data-i="phone" data-s="22"></i></button>
+    <button class="btn ghost icon touch" aria-label="Conversation details and actions"><i data-i="more" data-s="22"></i></button>
+  </header>
+  <div class="cstate"><span class="badge warn"><span class="dot"></span>Waiting for staff</span><span class="sla bad"><i data-i="clock"></i>18:04</span><span class="sp"></span><button class="btn primary" style="height:36px">Take over</button></div>
+
+  <main class="mchat" aria-label="Messages">
+    <div class="dsep"><span>Today</span></div>
+    <div class="m in"><div class="bub">Je voudrais décaler mon rendez-vous du 2 janvier d'une semaine.</div></div>
+    <div class="m out ai"><div class="who-l"><span class="aitag"><i data-i="bot" data-s="14"></i>AI assistant</span></div><div class="bub">Je passe le relais à un membre de l'équipe.</div><span class="stat">10:19</span></div>
+    <div class="sys"><span><i data-i="swap" data-s="14"></i>Handed over to staff · 10:22</span></div>
+    <div class="m out staff"><div class="who-l"><b>Aline Ngo</b></div><div class="bub">Bonjour Madame, ici Aline du MICEI. Je vérifie les disponibilités.</div><span class="stat"><i data-i="check" data-s="14"></i>Delivered · 10:30</span></div>
+    <div class="note" style="margin:12px 0 4px"><div class="nh"><i data-i="lock" data-s="14"></i>Internal note · Aline Ngo</div><p style="font-size:14px">Check slots from 5 Jan.</p></div>
+    <div class="usep"><span>2 new messages</span></div>
+    <div class="m in"><div class="att" style="width:auto"><span class="ic"><i data-i="file" data-s="20"></i></span><div><b>ordonnance-controle.pdf</b><span>PDF · 184 KB</span></div></div></div>
+    <div class="m in"><div class="bub">Le mardi 6 janvier est possible ?</div><span class="stat">10:40</span></div>
+  </main>
+
+  <div class="mcomp">
+    <div class="modes" role="group" aria-label="Message type"><button aria-pressed="true">Reply</button><button aria-pressed="false"><i data-i="lock" data-s="14"></i>Note</button><span class="win">Window 23 h 41</span></div>
+    <div class="row">
+      <button class="btn ghost icon touch" aria-label="Attach file"><i data-i="clip" data-s="22"></i></button>
+      <button class="btn ghost icon touch" aria-label="Saved replies and templates"><i data-i="zap" data-s="22"></i></button>
+      <textarea rows="1" aria-label="Write a reply" placeholder="Write a reply…"></textarea>
+      <button class="send" aria-label="Send"><i data-i="send" data-s="20"></i></button>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script>const c=document.querySelector('.mchat');c.scrollTop=c.scrollHeight;</script>
+</body></html>

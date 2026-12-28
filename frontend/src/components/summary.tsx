@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { utc, when } from "../lib/format";
-import { Badge, Button, failed, Note, Skeleton, Textarea, toast } from "./ui";
+import { Badge, Button, failed, Note, Sect, Skeleton, Textarea, toast } from "./ui";
 
 const LIST = [["main_enquiries", "Main enquiries"], ["information_provided", "Information provided"], ["pending_requests", "Pending requests"], ["actions_completed", "Actions completed"], ["recommended_follow_up", "Recommended follow-up"]] as const;
 const TRIGGER: Record<string, string> = { handover: "At handover", closing: "At closing", manual: "Written on request", regenerated: "Made again", edited: "Edited by staff" };
@@ -21,8 +21,7 @@ export function SavedSummary({ id }: { id: string }) {
   const start = () => { setDraft({ sections: JSON.parse(JSON.stringify(s.sections)), narrative: s.narrative }); setEditing(true); };
   const lines = (v: string[]) => v.join("\n"), unlines = (v: string) => v.split("\n").map((x) => x.trim()).filter(Boolean);
   return (
-    <section className="sect" aria-label={t("Conversation summary")}>
-      <h3>{t("Summary")}</h3>
+    <Sect title={t("Summary")} label={t("Conversation summary")}>
       {q.isLoading ? <Skeleton n={3} /> : !s ? <p className="small sec">{t("No summary yet. One is made when a patient is passed to staff and when the conversation is resolved.")}</p> : <>
         <div className="row wrap g4" style={{ marginBottom: 6 }}>
           <Badge tone={s.generated_by === "staff" ? "ok" : ""}>{t(s.generated_by === "ai" ? "Written by an AI model" : s.generated_by === "staff" ? "Edited by staff" : "Made from the record by fixed rules")}</Badge>
@@ -48,6 +47,6 @@ export function SavedSummary({ id }: { id: string }) {
       </div>}
       {history && q.data?.history?.map((h: any) => <details key={h.id} style={{ marginTop: 6 }}><summary className="small">{t("Version {n}", { n: h.version })} · {t(TRIGGER[h.trigger] ?? h.trigger)} · {when(utc(h.created_at))}{h.created_by ? ` · ${h.created_by}` : ""}</summary>
         <p className="small" style={{ whiteSpace: "pre-wrap" }}>{h.sections.reason_for_contact}{"\n"}{(h.sections.pending_requests ?? []).join("\n")}</p></details>)}
-    </section>
+    </Sect>
   );
 }

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox — MICEI Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app rail">
+<aside class="side" data-active="inbox"></aside>
+<div class="main">
+<div class="inbox">
+
+  <!-- 1. Queue -->
+  <section class="q" aria-label="Conversation queue">
+    <div class="q-h">
+      <div class="top"><h1>Inbox</h1><div style="display:flex;gap:4px"><button class="btn ghost icon" aria-label="Sort"><i data-i="swap"></i></button><button class="btn primary"><i data-i="plus"></i>New</button></div></div>
+      <label class="search" style="width:auto"><i data-i="search"></i><input placeholder="Search name, number, message" aria-label="Search conversations"></label>
+    </div>
+    <div class="q-tabs" style="margin-top:8px"><div class="tabs" role="tablist">
+      <button role="tab" aria-selected="false">Mine <span class="n">4</span></button>
+      <button role="tab" aria-selected="true">Waiting <span class="n">7</span></button>
+      <button role="tab" aria-selected="false">AI</button>
+      <button role="tab" aria-selected="false">Closed</button>
+    </div></div>
+    <div class="q-tools">
+      <select class="select" aria-label="Channel"><option>All channels</option><option>WhatsApp</option><option>Web chat</option></select>
+      <select class="select" aria-label="Sort order" style="width:132px"><option>Oldest wait</option><option>Newest</option></select>
+    </div>
+    <div class="q-list" role="list">
+      <div class="qi unread" role="listitem" aria-current="true"><span class="avatar g">MT</span><span class="nm">Marie Tchinda</span><span class="tm">18 min</span>
+        <span class="pv">Je voudrais décaler mon rendez-vous de cataracte à la semaine prochaine</span>
+        <span class="meta"><span class="ch wa">WA</span><span class="sla bad"><i data-i="clock"></i>18:04</span><span class="prio" title="High priority"></span><span class="u">2</span></span></div>
+      <div class="qi unread" role="listitem"><span class="avatar g">PE</span><span class="nm">Paul Essomba</span><span class="tm">12 min</span>
+        <span class="pv">Where can I collect my glasses prescription?</span>
+        <span class="meta"><span class="ch">Web</span><span class="sla bad"><i data-i="clock"></i>11:37</span><span class="u">1</span></span></div>
+      <div class="qi unread" role="listitem"><span class="avatar g">JM</span><span class="nm">Josiane Mballa</span><span class="tm">5 min</span>
+        <span class="pv">Est-ce que le scanner OCT est pris en charge par la CNPS ?</span>
+        <span class="meta"><span class="ch wa">WA</span><span class="sla warn"><i data-i="clock"></i>04:52</span><span class="u">3</span></span></div>
+      <div class="qi" role="listitem"><span class="avatar g">TP</span><span class="nm">Test Patient</span><span class="tm">3 min</span>
+        <span class="pv">Bonjour, je voudrais un rendez-vous en pédiatrie</span>
+        <span class="meta"><span class="ch sms">SMS</span><span class="sla ok"><i data-i="clock"></i>01:20</span><span class="badge info" style="margin-left:auto">New contact</span></span></div>
+      <div class="qi" role="listitem"><span class="avatar g">AB</span><span class="nm">Alain Biyong</span><span class="tm">26 min</span>
+        <span class="pv">Staff: Votre rendez-vous est confirmé pour jeudi à 9h30.</span>
+        <span class="meta"><span class="ch wa">WA</span><span class="badge ok"><span class="dot"></span>Replied</span></span></div>
+      <div class="qi" role="listitem"><span class="avatar g">CN</span><span class="nm">Clarisse Nkodo</span><span class="tm">41 min</span>
+        <span class="pv">AI: The ophthalmology clinic is open Monday to Friday, 8:00 to 17:00.</span>
+        <span class="meta"><span class="ch">Web</span><span class="badge info"><i data-i="bot" data-s="12"></i>AI handling</span></span></div>
+      <div class="qi" role="listitem"><span class="avatar g">RF</span><span class="nm">Roger Fouda</span><span class="tm">1 h</span>
+        <span class="pv">Merci beaucoup, c'est noté.</span>
+        <span class="meta"><span class="ch wa">WA</span><span class="badge">Resolved</span></span></div>
+    </div>
+  </section>
+
+  <!-- 2. Thread -->
+  <section class="thread" aria-label="Conversation with Marie Tchinda">
+    <header class="th-h">
+      <span class="avatar">MT</span>
+      <div class="who"><b>Marie Tchinda <span class="badge warn" style="vertical-align:1px;margin-left:4px"><span class="dot"></span>Waiting for staff</span></b><span><span class="ch wa">WA</span>+237 6XX XX XX 41<span aria-hidden="true">·</span>French</span></div>
+      <div class="sp"></div>
+      <span class="sla bad" title="First reply SLA 3 min — exceeded"><i data-i="clock"></i>18:04</span>
+      <button class="btn primary">Take over</button>
+      <button class="btn">Resolve</button>
+      <button class="btn ghost icon" aria-label="More actions"><i data-i="more"></i></button>
+      <button class="btn ghost icon" aria-label="Toggle contact panel" aria-pressed="true" title="Contact panel"><i data-i="panel"></i></button>
+    </header>
+
+    <div class="msgs">
+      <div class="dsep"><span>Today, 28 December</span></div>
+
+      <div class="m in"><div class="who-l"><b>Marie Tchinda</b><span>10:19</span></div><div class="bub">Bonjour, j'ai un rendez-vous de consultation cataracte le 2 janvier.</div></div>
+      <div class="m in"><div class="bub">Je voudrais le décaler à la semaine suivante si possible.</div></div>
+
+      <div class="m out ai"><div class="who-l"><span class="aitag"><i data-i="bot" data-s="14"></i>AI assistant</span><span>10:19</span></div><div class="bub">Pour modifier une consultation spécialisée, je passe le relais à un membre de l'équipe.</div></div>
+
+      <div class="sys"><span><i data-i="swap" data-s="14"></i>Handed over to staff — reason: appointment change · 10:22</span></div>
+
+      <div class="m out staff"><div class="who-l"><b>Aline Ngo</b><span>10:30</span></div><div class="bub">Bonjour Madame Tchinda, ici Aline du centre de contact MICEI. Je regarde les disponibilités avec le Dr Atangana.</div><span class="stat"><i data-i="check" data-s="14"></i>Delivered</span></div>
+
+      <div class="note"><div class="nh"><i data-i="lock" data-s="14"></i>Internal note · Aline Ngo · 10:31 <span style="font-weight:400">— not visible to the patient</span></div><p>Patient had cataract pre-op scan on 14 Dec. Dr Atangana is in surgery until 12:00, check slots from 5 Jan.</p></div>
+
+      <div class="usep"><span>2 new messages</span></div>
+
+      <div class="m in"><div class="who-l"><b>Marie Tchinda</b><span>10:40</span></div><div class="att"><span class="ic"><i data-i="file" data-s="20"></i></span><div><b>ordonnance-controle.pdf</b><span>PDF · 184 KB</span></div><button class="btn ghost icon" style="margin-left:auto" aria-label="Download"><i data-i="dl"></i></button></div></div>
+      <div class="m in"><div class="bub">Est-ce que le mardi 6 janvier est possible ?</div></div>
+    </div>
+
+    <div class="comp">
+      <div class="modes" role="group" aria-label="Message type"><button aria-pressed="true"><i data-i="send" data-s="14"></i>Reply</button><button class="n" aria-pressed="false"><i data-i="lock" data-s="14"></i>Internal note</button></div>
+      <div class="box">
+        <textarea rows="1" aria-label="Write a reply" placeholder="Write a reply in French…"></textarea>
+        <div class="bar2">
+          <button class="btn ghost" title="Saved replies"><i data-i="zap"></i>Saved replies</button>
+          <button class="btn ghost" title="Message templates"><i data-i="tpl"></i>Templates</button>
+          <button class="btn ghost icon" aria-label="Attach file"><i data-i="clip"></i></button>
+          <span class="win"><i data-i="clock" data-s="12" style="vertical-align:-2px"></i> WhatsApp window: 23 h 41 min left</span>
+          <button class="btn primary"><i data-i="send"></i>Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Context -->
+  <aside class="ctx" aria-label="Contact details">
+    <div class="sec" style="padding:16px;display:flex;gap:12px;align-items:center"><span class="avatar lg">MT</span><div><b style="font-size:15px;font-weight:600">Marie Tchinda</b><div class="t13 muted">Patient since 2022 · ID P-004187</div></div></div>
+    <details class="sec" open><summary>Details <i data-i="down" data-s="14"></i></summary>
+      <dl><dt>Phone</dt><dd>+237 6XX XX XX 41</dd><dt>Language</dt><dd>French</dd><dt>Channel</dt><dd>WhatsApp</dd><dt>Insurance</dt><dd>CNPS</dd><dt>Assigned</dt><dd>Aline Ngo</dd></dl>
+      <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><span class="tag">cataract</span><span class="tag">reschedule</span><span class="tag">pre-op</span><button class="btn ghost" style="height:20px;padding:0 4px;font-size:12px"><i data-i="plus" data-s="12"></i>Tag</button></div>
+    </details>
+    <details class="sec" open><summary>Next appointment <i data-i="down" data-s="14"></i></summary>
+      <div style="margin-top:8px;border:1px solid var(--line);border-radius:6px;padding:8px 12px">
+        <div class="semi">Cataract consultation</div><div class="t13 muted">Fri 2 Jan 2026 · 09:30 · Dr Atangana</div>
+        <div style="margin-top:8px;display:flex;gap:12px;align-items:center"><span class="badge ok"><span class="dot"></span>Confirmed</span><a class="t13" href="#">Reschedule</a></div></div>
+    </details>
+    <details class="sec" open><summary>History <i data-i="down" data-s="14"></i></summary>
+      <ul class="tl" style="margin-top:12px">
+        <li class="ap"><div class="h">Pre-op OCT scan <time>14 Dec</time></div><p>Completed, report sent</p></li>
+        <li><div class="h">WhatsApp conversation <time>2 Dec</time></div><p>Asked about opening hours. Resolved by AI.</p></li>
+        <li class="tk"><div class="h">Ticket #2291 <time>19 Nov</time></div><p>Invoice copy requested, closed</p></li>
+      </ul>
+      <a class="t13" href="desktop-contacts.html">Open full contact record</a>
+    </details>
+  </aside>
+</div>
+</div></div>
+<script src="app.js"></script>
+<script>
+const mg=document.querySelector('.msgs');mg.scrollTop=mg.scrollHeight;
+const nb=document.querySelector('.modes .n'),ta=document.querySelector('.comp textarea'),box=document.querySelector('.comp .box');
+document.querySelector('.comp .modes').addEventListener('click',()=>{const n=nb.getAttribute('aria-pressed')==='true';ta.placeholder=n?'Write an internal note — only staff will see it…':'Write a reply in French…';box.style.background=n?'#FFFBEF':'#fff'});
+</script>
+</body></html>

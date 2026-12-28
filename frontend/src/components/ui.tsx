@@ -155,28 +155,38 @@ export function Tabs<K extends string>({ items, value, onChange, label }: { item
 
 /* ---------- Key figures ---------- */
 /** Change on the period before. Rates change in points, not in percent of a percent. */
-export function Change({ now, before, goodUp = true, points }: { now?: number | null; before?: number | null; goodUp?: boolean; points?: boolean }) {
+export function Change({ now, before, goodUp = true, points, vs }: { now?: number | null; before?: number | null; goodUp?: boolean; points?: boolean; vs?: boolean }) {
   const { t } = useApp();
   if (now == null || !before) return null;
   const p = Math.round(points ? now - before : ((now - before) / before) * 100); const I = p > 0 ? ArrowUpRight : p < 0 ? ArrowDownRight : Minus;
-  return <span className={cx("chg", p !== 0 && ((p > 0) === goodUp ? "good" : "bad"))}><I size={14} aria-hidden="true" />{Math.abs(p)}{points ? " pts" : "%"}<span className="sr"> {t(p >= 0 ? "up on the previous period" : "down on the previous period")}</span></span>;
+  return <span className={cx("chg", p !== 0 && ((p > 0) === goodUp ? "good" : "bad"))}><I size={14} aria-hidden="true" />{Math.abs(p)}{points ? " pts" : "%"}<span className="sr"> {t(p >= 0 ? "up on the previous period" : "down on the previous period")}</span>{vs && <span className="vs" aria-hidden="true">{t("vs period before")}</span>}</span>;
 }
 export type Kpi = { label: string; value: ReactNode; sub?: ReactNode; change?: ReactNode; spark?: number[] | null };
-export function Kpis({ items, small, q }: { items: Kpi[]; small?: boolean; q?: Q }) {
-  const { t } = useApp(); const failed = !!q?.error && q.data === undefined;
+export function Kpis({ items, small, q, hide }: { items: Kpi[]; small?: boolean; q?: Q; hide?: boolean }) {
+  const { t } = useApp(); if (hide) return null; const failed = !!q?.error && q.data === undefined;
   return (
     <section className="strip" aria-label={t("Key figures")}>
-      {items.map((k) => (
-        <div key={k.label} className={cx("kpi", small && "sm")}>
-          <span>{t(k.label)}</span>
-          <div className="v">
-            <b className="num">{q?.isLoading ? <i className="sk" style={{ width: 80, height: 24, display: "inline-block" }} /> : failed ? <><span aria-hidden="true">–</span><span className="sr">{t("Not available")}</span></> : k.value}</b>
-            {!q?.isLoading && !failed && <>{k.change}{k.spark && k.spark.length > 1 && <Sparkline values={k.spark} />}</>}
+      {items.map((k) => {
+        const ready = !q?.isLoading && !failed;
+        return (
+          <div key={k.label} className={cx("kpi", small && "sm")}>
+            <span className="kl">{t(k.label)}</span>
+            <div className="v"><b className="num">{q?.isLoading ? <i className="sk" style={{ width: 80, height: 24, display: "inline-block" }} /> : failed ? <><span aria-hidden="true">–</span><span className="sr">{t("Not available")}</span></> : k.value}</b></div>
+            {ready && (k.change || k.sub) && <div className="kd">{k.change}{k.sub && <small>{k.sub}</small>}</div>}
+            {ready && k.spark && k.spark.length > 1 && <Sparkline values={k.spark} />}
           </div>
-          {!q?.isLoading && !failed && k.sub && <small>{k.sub}</small>}
-        </div>
-      ))}
+        );
+      })}
     </section>
+  );
+}
+/** A compact choice between a few values, as a row of buttons (a toolbar control, not a page tab). */
+export function Segmented<K extends string | number>({ items, value, onChange, label, disabled }: { items: [K, string][]; value: K; onChange: (k: K) => void; label: string; disabled?: boolean }) {
+  const { t } = useApp();
+  return (
+    <div className="tabs seg" role="group" aria-label={t(label)}>
+      {items.map(([k, l]) => <button key={String(k)} type="button" className="tab" aria-pressed={k === value && !disabled} disabled={disabled} onClick={() => onChange(k)}>{t(l)}</button>)}
+    </div>
   );
 }
 export function Stars({ n }: { n: number }) {
@@ -360,7 +370,7 @@ export function Dialog({ title, onClose, children, drawer, className, labelHidde
   useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
     <dialog ref={ref} className={cx(drawer && "drawer", className)} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); if (e.target === ref.current) onClose(); }} onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}>
-      {labelHidden ? <h2 className="sr" id={id}>{tx(title)}</h2> : <div className="dh"><h2 id={id}>{tx(title)}</h2><IconButton icon={X} label="Close" onClick={onClose} /></div>}
+      {labelHidden ? <div className="dh"><h2 className="sr" id={id}>{tx(title)}</h2><span className="grow" /><IconButton icon={X} label="Close" onClick={onClose} /></div> : <div className="dh"><h2 id={id}>{tx(title)}</h2><IconButton icon={X} label="Close" onClick={onClose} /></div>}
       {children}{foot && <div className="df">{foot}</div>}
     </dialog>
   );
@@ -399,3 +409,17 @@ export function Overlays() {
 }
 /** Reports a failed action that has no form of its own. */
 export const failed = (e: unknown) => toast((e as Error).message, true);
+
+/** A section of a side panel that can be folded away; the choice is remembered per title. A disclosure button, so it works from the keyboard and with screen readers. */
+export function Sect({ title, action, open = true, label, children }: { title: ReactNode; action?: ReactNode; open?: boolean; label?: string; children: ReactNode }) {
+  const key = `micei_sect_${typeof title === "string" ? title : ""}`; const id = useId();
+  const [isOpen, setOpen] = useState(() => { try { const v = localStorage.getItem(key); return v === null ? open : v === "1"; } catch { return open; } });
+  const flip = () => setOpen((o) => { try { localStorage.setItem(key, o ? "0" : "1"); } catch { /* not remembered */ } return !o; });
+  return (
+    <section className="sect fold" aria-label={label} data-open={isOpen}>
+      <button type="button" className="foldhead" aria-expanded={isOpen} aria-controls={id} onClick={flip}><h3>{title}</h3><ChevronDown size={16} aria-hidden="true" /></button>
+      {action && <div className="fold-action">{action}</div>}
+      <div className="fold-body" id={id} hidden={!isOpen}>{children}</div>
+    </section>
+  );
+}

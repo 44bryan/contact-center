@@ -45,7 +45,7 @@ export function Appointments() {
           <div className="week" tabIndex={0} role="region" aria-label={t("Available times")} style={{ borderTop: "1px solid var(--line)" }}>{days.map((d) => {
             const own = list.filter((s) => s.start_at.startsWith(d)), noon = local(d + "T12:00");
             return <div key={d} className={`day ${d === today ? "today" : ""}`}><header>{date(noon, { weekday: "short" })}<b className="num">{Number(d.slice(8))}</b></header>
-              {own.map((s) => { const past = s.start_at <= now, left = s.capacity - s.booked_count; return <button key={s.id} type="button" className="slot" disabled={past || left < 1 || !man} onClick={() => setForm({ kind: "book", slot: s })}><span className="num">{time(local(s.start_at))}</span><small>{depName(s)}</small><small>{past ? t("Passed") : left < 1 ? t("Full") : t("{n} of {m} free", { n: left, m: s.capacity })}</small></button>; })}
+              {own.map((s) => { const past = s.start_at <= now, left = s.capacity - s.booked_count; return <button key={s.id} type="button" className="slot" title={`${depName(s)}: ${left} of ${s.capacity}`} disabled={past || left < 1 || !man} onClick={() => setForm({ kind: "book", slot: s })}><span className="num">{time(local(s.start_at))}</span><small>{depName(s)}</small>{(past || left < s.capacity) && <small>{past ? t("Passed") : left < 1 ? t("Full") : t("{n} of {m} free", { n: left, m: s.capacity })}</small>}</button>; })}
               {!own.length && <p className="cap mut" style={{ padding: "4px 2px" }}>{t("No times")}</p>}</div>;
           })}</div>
           {list.length >= 500 && <p className="small sec" style={{ padding: "10px 20px" }}>{t("Only the first 500 times are shown. Choose a department to see the rest.")}</p>}
@@ -158,7 +158,7 @@ export function PatientFeedback() {
   const d = q.data as any, n = d?.responses ?? 0, v = (k: number) => d?.distribution?.[k] ?? 0, hi = v(5) + v(4), lo = v(1) + v(2);
   return (
     <>
-      <Kpis q={q} items={[{ label: "Average rating", value: dec(d?.average), change: n ? <Stars n={d.average} /> : null, sub: t("Out of 5") }, { label: "Responses", value: num(n), sub: t("All time") }, { label: "Rated 4 or 5", value: n ? share(hi, n) : "–", sub: t("{n} patients", { n: num(hi) }) }, { label: "Rated 1 or 2", value: n ? share(lo, n) : "–", sub: t("{n} patients", { n: num(lo) }) }]} />
+      <Kpis hide={!!d && !n} q={q} items={[{ label: "Average rating", value: dec(d?.average), change: n ? <Stars n={d.average} /> : null, sub: t("Out of 5") }, { label: "Responses", value: num(n), sub: t("All time") }, { label: "Rated 4 or 5", value: n ? share(hi, n) : "–", sub: t("{n} patients", { n: num(hi) }) }, { label: "Rated 1 or 2", value: n ? share(lo, n) : "–", sub: t("{n} patients", { n: num(lo) }) }]} />
       <div className="grid side-main">
         <Panel title="Ratings" sub="After a conversation is resolved" q={q} empty={!!d && !n && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}><Bars rows={[5, 4, 3, 2, 1].map((k) => ({ label: t(k === 1 ? "1 star" : "{n} stars", { n: k }), v: v(k) }))} label="Ratings" width={70} /></Panel>
         <Panel title="Latest ratings" sub="The survey asks for a number from 1 to 5. It does not collect comments." flush q={q} empty={!!d && !d.items.length && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}>

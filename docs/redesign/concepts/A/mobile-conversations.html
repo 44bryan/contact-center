@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><title>Inbox — MICEI Connect</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="mob">
+  <header class="ab">
+    <h1>Inbox</h1><span class="sp"></span>
+    <button class="btn ghost icon touch" aria-label="Search"><i data-i="search" data-s="22"></i></button>
+    <button class="btn ghost icon touch" data-sheet aria-label="Filters, 1 active"><i data-i="filter" data-s="22"></i></button>
+    <button class="btn primary icon touch" aria-label="New conversation"><i data-i="plus" data-s="22"></i></button>
+  </header>
+  <div class="chips" role="group" aria-label="Status">
+    <button class="chip" aria-pressed="false">Mine <span class="n">4</span></button>
+    <button class="chip" aria-pressed="true">Waiting <span class="n">7</span></button>
+    <button class="chip" aria-pressed="false">AI</button>
+    <button class="chip" aria-pressed="false">Closed</button>
+  </div>
+  <main class="scroll" aria-label="Conversations">
+    <a class="mli unread" href="mobile-chat.html" style="color:inherit"><span class="avatar g">MT</span><span class="nm">Marie Tchinda</span><span class="tm">18 min</span>
+      <span style="grid-column:2/4"><span class="pv">Est-ce que le mardi 6 janvier est possible ?</span><span class="meta"><span class="ch wa">WA</span><span class="sla bad"><i data-i="clock"></i>18:04</span><span class="prio"></span><span class="u">2</span></span></span></a>
+    <a class="mli unread" href="#" style="color:inherit"><span class="avatar g">PE</span><span class="nm">Paul Essomba</span><span class="tm">12 min</span>
+      <span style="grid-column:2/4"><span class="pv">Where can I collect my glasses prescription?</span><span class="meta"><span class="ch">Web</span><span class="sla bad"><i data-i="clock"></i>11:37</span><span class="u">1</span></span></span></a>
+    <a class="mli unread" href="#" style="color:inherit"><span class="avatar g">JM</span><span class="nm">Josiane Mballa</span><span class="tm">5 min</span>
+      <span style="grid-column:2/4"><span class="pv">Est-ce que le scanner OCT est pris en charge par la CNPS ?</span><span class="meta"><span class="ch wa">WA</span><span class="sla warn"><i data-i="clock"></i>04:52</span><span class="u">3</span></span></span></a>
+    <a class="mli" href="#" style="color:inherit"><span class="avatar g">TP</span><span class="nm">Test Patient</span><span class="tm">3 min</span>
+      <span style="grid-column:2/4"><span class="pv">Bonjour, je voudrais un rendez-vous en pédiatrie</span><span class="meta"><span class="ch sms">SMS</span><span class="sla ok"><i data-i="clock"></i>01:20</span><span class="badge info" style="margin-left:auto">New contact</span></span></span></a>
+    <a class="mli" href="#" style="color:inherit"><span class="avatar g">AB</span><span class="nm">Alain Biyong</span><span class="tm">26 min</span>
+      <span style="grid-column:2/4"><span class="pv">Vous : Votre rendez-vous est confirmé pour jeudi à 9h30.</span><span class="meta"><span class="ch wa">WA</span><span class="badge ok"><span class="dot"></span>Replied</span></span></span></a>
+    <a class="mli" href="#" style="color:inherit"><span class="avatar g">CN</span><span class="nm">Clarisse Nkodo</span><span class="tm">41 min</span>
+      <span style="grid-column:2/4"><span class="pv">AI : The ophthalmology clinic is open Monday to Friday.</span><span class="meta"><span class="ch">Web</span><span class="badge info"><i data-i="bot" data-s="12"></i>AI handling</span></span></span></a>
+    <a class="mli" href="#" style="color:inherit"><span class="avatar g">RF</span><span class="nm">Roger Fouda</span><span class="tm">1 h</span>
+      <span style="grid-column:2/4"><span class="pv">Merci beaucoup, c'est noté.</span><span class="meta"><span class="ch wa">WA</span><span class="badge">Resolved</span></span></span></a>
+  </main>
+  <nav class="bn" aria-label="Primary">
+    <a href="mobile-dashboard.html"><i data-i="home"></i>Overview</a>
+    <a href="mobile-conversations.html" aria-current="page"><i data-i="inbox"></i>Inbox<span class="cnt">7</span></a>
+    <a href="#"><i data-i="users"></i>Contacts</a>
+    <a href="#"><i data-i="cal"></i>Calendar</a>
+    <a href="#"><i data-i="menu"></i>More</a>
+  </nav>
+</div>
+<div class="sheet-bg"></div>
+<div class="sheet" role="dialog" aria-label="Filters">
+  <h2>Filter conversations</h2>
+  <div class="field" style="margin-bottom:12px"><label for="f1">Channel</label><select id="f1" class="select touch"><option>All channels</option></select></div>
+  <div class="field" style="margin-bottom:16px"><label for="f2">Sort by</label><select id="f2" class="select touch"><option>Longest waiting first</option></select></div>
+  <div style="display:flex;gap:8px"><button class="btn touch" style="flex:1" data-sheet>Reset</button><button class="btn primary touch" style="flex:2" data-sheet>Show results</button></div>
+</div>
+<script src="app.js"></script>
+</body></html>

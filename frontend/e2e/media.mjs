@@ -46,9 +46,9 @@ try {
 
   // filters
   await go(p, '/inbox');
-  await p.getByLabel('Assigned to').selectOption('me'); await p.waitForTimeout(700);
+  await p.locator('.queue').getByRole('button', { name: /^Filters/ }).click(); await p.locator('.queue').getByLabel('Assigned to').selectOption('me'); await p.locator('.queue').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(700);
   ok((await p.locator('.queue li').count()) >= 1, 'filter: assigned to me lists my conversation');
-  await p.getByLabel('Handled by').selectOption('ai'); await p.waitForTimeout(700);
+  await p.locator('.queue').getByRole('button', { name: /^Filters/ }).click(); await p.locator('.queue').getByLabel('Handled by').selectOption('ai'); await p.locator('.queue').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(700);
   ok((await p.locator('.queue li').count()) === 0 && /Nothing matches/.test(await p.locator('.queue').innerText()), 'filters combine, and an empty result says so');
   await p.getByRole('button', { name: 'Clear filters' }).click(); await p.waitForTimeout(700);
   ok((await p.locator('.queue li').count()) >= 1, 'clear filters brings the list back');

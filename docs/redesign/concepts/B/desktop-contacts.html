@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts - MICEI Connect (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.wrap{display:grid;grid-template-columns:360px minmax(0,1fr);height:100%;min-height:0}
+.lp{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.lp-h{padding:12px 16px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--line)}
+.lp-h .t{display:flex;align-items:center;gap:8px}.lp-h h1{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.lp-chips{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+.lp-chips .chip{height:28px;font-size:12px;padding:0 10px}
+.lp-list{overflow:auto;flex:1;min-height:0}
+.cr{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:relative;color:inherit;min-height:60px}
+.cr:hover{background:var(--surface-2);text-decoration:none}
+.cr.sel{background:var(--brand-50)}.cr.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand-500)}
+.cr .n{font-weight:600;line-height:20px}.cr .s{font-size:12px;line-height:16px;color:var(--ink-3);display:flex;gap:6px;align-items:center}
+.cr .r{margin-left:auto;text-align:right;font-size:12px;color:var(--ink-3);flex:none}
+.letter{padding:6px 16px;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.det{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.dh{background:#fff;padding:20px 24px 0;border-bottom:1px solid var(--line);flex:none}
+.dh .top{display:flex;gap:16px;align-items:center}
+.dh h1{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em;display:flex;gap:8px;align-items:center}
+.dh .meta{white-space:nowrap;display:flex;gap:12px;align-items:center;font-size:13px;color:var(--ink-3);margin-top:2px;flex-wrap:wrap}
+.dh .tabs{padding:0;margin-top:16px;border-bottom:0}
+.dbody{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:20px 24px;align-items:start}
+.tl{list-style:none;margin:0;padding:0 16px 8px}
+.tl .day{font-size:12px;font-weight:600;color:var(--ink-3);padding:14px 0 6px 40px}
+.tl li.ev{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:8px 0;position:relative}
+.tl li.ev::before{content:"";position:absolute;left:13px;top:36px;bottom:-8px;width:1px;background:var(--line)}
+.tl li.ev:last-child::before{display:none}
+.tl .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#EBF0F4;color:var(--ink-2);position:relative;z-index:1}
+.tl .ic .i{width:14px;height:14px}
+.tl .ic.wa{background:var(--ch-wa-bg);color:var(--ch-wa)}.tl .ic.voice{background:var(--ch-voice-bg);color:var(--ch-voice)}.tl .ic.sms{background:var(--ch-sms-bg);color:var(--ch-sms)}.tl .ic.mail{background:var(--ch-mail-bg);color:var(--ch-mail)}.tl .ic.br{background:var(--brand-100);color:var(--brand-700)}
+.tl .tt{font-size:14px;font-weight:500;line-height:20px}.tl .ds{font-size:13px;color:var(--ink-2);line-height:18px;margin-top:2px}.tl .tm{font-size:12px;color:var(--ink-3);padding-top:2px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.mini>div{padding:12px 16px}.mini>div+div{border-left:1px solid var(--line)}
+.mini b{display:block;font-size:20px;line-height:24px;font-weight:600}.mini span{font-size:12px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<a class="skip" href="#detail">Skip to contact details</a>
+<div class="app">
+<nav class="rail" data-active="contacts"></nav>
+<main class="main" style="min-height:0">
+<div class="wrap">
+  <section class="lp" aria-label="Contact list">
+    <div class="lp-h">
+      <div class="t"><h1>Contacts</h1><span class="badge">12,480</span><span class="grow"></span><button class="btn icon ghost" aria-label="Import contacts"><i data-i="filter"></i></button><button class="btn primary"><i data-i="plus" class="sm"></i>Add</button></div>
+      <div class="search"><i data-i="search" class="sm"></i><input class="input" placeholder="Search name, phone or MRN" aria-label="Search contacts"></div>
+      <div class="lp-chips"><button class="chip flt" aria-pressed="true">All</button><button class="chip flt" aria-pressed="false">Active</button><button class="chip flt" aria-pressed="false">Opted out</button><button class="chip flt" aria-pressed="false">Follow-up</button></div>
+    </div>
+    <div class="lp-list" id="clist"></div>
+  </section>
+
+  <section class="det" id="detail" aria-label="Contact detail">
+    <header class="dh">
+      <div class="top">
+        <span class="av xl">CN</span>
+        <div style="min-width:0;flex:1">
+          <h1>Claire Nkodo <span class="badge ok"><i data-i="check" class="xs"></i>Opted in</span></h1>
+          <div class="meta"><span>+237 6XX XX XX XX</span><span aria-hidden="true">&middot;</span><span>MRN MICEI-00-4821</span><span aria-hidden="true">&middot;</span><span>French</span></div>
+        </div>
+        <button class="btn"><i data-i="phone" class="sm"></i>Call</button>
+        <button class="btn"><i data-i="calendar" class="sm"></i>Book appointment</button>
+        <button class="btn primary"><i data-i="msg" class="sm"></i>Message</button>
+        <button class="btn icon ghost" aria-label="More"><i data-i="more"></i></button>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Contact sections">
+        <button class="tab" role="tab" aria-selected="true" style="padding:0 10px">Timeline</button>
+        <button class="tab" role="tab" aria-selected="false" style="padding:0 10px">Appointments <span class="n">3</span></button>
+        <button class="tab" role="tab" aria-selected="false" style="padding:0 10px">Tickets <span class="n">1</span></button>
+        <button class="tab" role="tab" aria-selected="false" style="padding:0 10px">Notes <span class="n">2</span></button>
+        <button class="tab" role="tab" aria-selected="false" style="padding:0 10px">Consents</button>
+      </div>
+    </header>
+
+    <div class="dbody">
+      <section class="panel" aria-label="Communication timeline">
+        <div class="panel-h"><h2>Communication timeline</h2><span class="meta">14 conversations since Mar 2025</span><span class="grow"></span>
+          <button class="btn sm"><i data-i="filter" class="xs"></i>All channels <i data-i="cd" class="xs"></i></button></div>
+        <ul class="tl">
+          <li class="day">Today</li>
+          <li class="ev"><span class="ic wa"><i data-i="wa"></i></span><div><div class="tt">WhatsApp conversation <span class="badge brand" style="margin-left:6px">Open</span></div><div class="ds">Asked to bring forward the Thursday check-up. Tue 29 at 09:00 offered and accepted. Waiting on access address.</div><div class="ds" style="color:var(--ink-3)">Handled by Aline M. &middot; AI assistant handed off at 10:32</div></div><span class="tm">10:31</span></li>
+          <li class="day">21 December</li>
+          <li class="ev"><span class="ic sms"><i data-i="sms"></i></span><div><div class="tt">Appointment reminder sent</div><div class="ds">Automated SMS for Thu 31 Dec, 09:30 &middot; Delivered</div></div><span class="tm">08:00</span></li>
+          <li class="ev"><span class="ic voice"><i data-i="phone"></i></span><div><div class="tt">Inbound call &middot; 4 min 12 s</div><div class="ds">Booked post-op check-up with Dr. Fouda.</div><div class="ds" style="color:var(--ink-3)">Handled by Patrick N.</div></div><span class="tm">15:12</span></li>
+          <li class="day">12 December</li>
+          <li class="ev"><span class="ic br"><i data-i="calendar"></i></span><div><div class="tt">Visit completed &middot; Cataract surgery, right eye</div><div class="ds">Discharged with prescription. Follow-up in 2 weeks.</div></div><span class="tm">11:40</span></li>
+          <li class="ev"><span class="ic mail"><i data-i="mail"></i></span><div><div class="tt">Email sent &middot; Invoice 2026-0388</div><div class="ds">Opened by patient &middot; PDF attached</div></div><span class="tm">17:05</span></li>
+          <li class="day">28 November</li>
+          <li class="ev"><span class="ic br"><i data-i="ticket"></i></span><div><div class="tt">Ticket #1402 resolved &middot; Insurance pre-authorisation</div><div class="ds">Closed by Billing in 2 days.</div></div><span class="tm">14:20</span></li>
+        </ul>
+      </section>
+
+      <aside class="panel" aria-label="Contact summary">
+        <div class="mini"><div><b>14</b><span>Conversations</span></div><div><b>6</b><span>Visits</span></div><div><b>4.8</b><span>Satisfaction</span></div></div>
+        <div class="cx-sec">
+          <div class="sec-h"><h3><i data-i="calendar" class="xs"></i>Next appointment</h3><a href="#" style="font-size:12px">Reschedule</a></div>
+          <div style="font-weight:600">Thu 31 Dec &middot; 09:30</div>
+          <div style="font-size:13px;color:var(--ink-3)">Post-op check-up &middot; Dr. Fouda</div>
+          <span class="badge warn" style="margin-top:8px">Change requested</span>
+        </div>
+        <div class="cx-sec">
+          <div class="sec-h"><h3><i data-i="user" class="xs"></i>Details</h3><a href="#" style="font-size:12px">Edit</a></div>
+          <dl class="kv" style="grid-template-columns:88px 1fr">
+            <dt>Email</dt><dd>c.nkodo@example.test</dd>
+            <dt>City</dt><dd>Yaoundé</dd>
+            <dt>Insurance</dt><dd>Private &middot; ref. ****42</dd>
+            <dt>Prefers</dt><dd>WhatsApp</dd>
+            <dt>Owner</dt><dd>Aline M.</dd>
+          </dl>
+        </div>
+        <div class="cx-sec" style="border-bottom:0">
+          <div class="sec-h"><h3><i data-i="tag" class="xs"></i>Tags</h3></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">cataract</span><span class="tag">post-op</span><span class="tag">french</span><span class="tag">insured</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+<script src="common.js"></script>
+<script>
+ const L=[['A',[['Francine Abena','mail','Email · 09:12',3,'c5','FA'],['Nadine Atangana','wa','WhatsApp · Yesterday',3,'c3','NA']]],
+ ['B',[['Samuel Biyick','web','Web chat · 10:21',4,'c4','SB']]],
+ ['E',[['Jean-Paul Essomba','voice','Voice · 09:58',3,'c3','JE']]],
+ ['K',[['Dieudonné Kamga','sms','SMS · 10:33',4,'c6','DK']]],
+ ['M',[['Roland Mvondo','web','Web chat · Yesterday',4,'c4','RM']]],
+ ['N',[['Claire Nkodo','wa','WhatsApp · 10:52',0,'','CN',1]]],
+ ['T',[['Marthe Tchamba','wa','WhatsApp · 10:40',2,'c2','MT'],['Test Patient','wa','WhatsApp · 24 Dec',0,'c4','TP']]]];
+ const lbl={wa:'WhatsApp',web:'Web chat',voice:'Voice',sms:'SMS',mail:'Email'};
+ document.getElementById('clist').innerHTML=L.map(([g,a])=>`<div class="letter">${g}</div>`+a.map(([n,c,s,_,col,ini,sel])=>`<a class="cr${sel?' sel':''}" href="#"${sel?' aria-current="true"':''}><span class="av lg ${col}">${ini}</span><span style="min-width:0"><span class="n" style="display:block">${n}</span><span class="s"><i data-ch="${c}"></i>${s}</span></span><span class="r">${sel?'<span class="badge brand">Open</span>':''}</span></a>`).join('')).join('');
+ MC.hydrate(document.getElementById('clist'));
+</script>
+</body>
+</html>

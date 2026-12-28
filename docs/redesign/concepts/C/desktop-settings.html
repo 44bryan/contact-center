@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shared.css">
+<style>
+.lay{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1180px;margin:0 auto;padding:0 32px;gap:40px}
+.sn{padding:24px 0;position:sticky;top:var(--bar);align-self:start}
+.sn h3{font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px;padding:0 10px}
+.sn h3:first-child{margin-top:0}
+.sn a{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:var(--r);color:var(--ink-2);font-weight:500;position:relative}
+.sn a:hover{background:var(--sunken);text-decoration:none}
+.sn a.on{background:var(--brand-50);color:var(--brand-800)}
+.sn a small{margin-left:auto;color:var(--muted);font-weight:400}
+.cnt{padding:24px 0 96px;min-width:0}
+.cnt h1{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.015em}
+.cnt>p{color:var(--muted);margin:2px 0 24px}
+.sec{border-top:1px solid var(--line-2);padding:20px 0 4px;margin-bottom:12px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px}
+.sec>div:first-child h2{font-size:14px;font-weight:600}
+.sec>div:first-child p{color:var(--muted);font-size:13px;margin-top:4px;line-height:19px}
+.fr{display:grid;gap:16px;padding-bottom:20px}
+.f label,.f .lb{display:block;font-weight:500;margin-bottom:6px}
+.f .hp{color:var(--muted);font-size:12px;line-height:16px;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tg{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.tg:first-child{border-top:0;padding-top:0}
+.tg .tx{flex:1}.tg .tx b{font-weight:500;display:block}.tg .tx span{color:var(--muted);font-size:13px;display:block;line-height:18px;margin-top:2px}
+.hr{display:grid;grid-template-columns:96px 1fr 1fr 40px;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.hr:first-child{border-top:0}
+.hr .dy{font-weight:500}
+.hr.cl .dy{color:var(--muted)}
+.save{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line-2);z-index:10}
+.save>div{max-width:1180px;margin:0 auto;padding:12px 32px 12px 312px;display:flex;align-items:center;gap:12px}
+.save .u{display:flex;align-items:center;gap:8px;color:var(--ink-2)}
+.save .u i[data-d]{width:8px;height:8px;border-radius:50%;background:#D49A2A;display:block}
+.save .r{margin-left:auto;display:flex;gap:8px}
+.rg{display:flex;gap:8px}
+</style></head><body>
+<main>
+<div class="lay">
+<nav class="sn" aria-label="Settings">
+ <h3>Organisation</h3><a href="#" class="on"><i data-ic="sliders"></i>General</a><a href="#"><i data-ic="clock"></i>Hours & SLA</a><a href="#"><i data-ic="users"></i>Users & roles</a>
+ <h3>Channels</h3><a href="#"><i data-ic="msg"></i>WhatsApp<small>Live</small></a><a href="#"><i data-ic="globe"></i>Web chat<small>Live</small></a><a href="#"><i data-ic="phone"></i>Phone & SMS</a><a href="#"><i data-ic="mail"></i>Email</a>
+ <h3>Messaging</h3><a href="#"><i data-ic="msg"></i>Saved replies<small>28</small></a><a href="#"><i data-ic="tmpl"></i>Templates</a>
+ <h3>Automation</h3><a href="#"><i data-ic="bot"></i>AI assistant</a><a href="#"><i data-ic="zap"></i>Routing rules</a>
+ <h3>Security</h3><a href="#"><i data-ic="shield"></i>Access & privacy</a><a href="#"><i data-ic="bell"></i>Notifications</a>
+</nav>
+<div class="cnt">
+ <div class="crumb">Admin · Settings</div><h1>General</h1><p>Organisation profile, language and how conversations are handled by default.</p>
+
+ <section class="sec"><div><h2>Organisation</h2><p>Shown to patients in greetings and message footers.</p></div>
+  <div class="fr"><div class="f"><label for="o1">Display name</label><input id="o1" class="input" value="Magrabi ICO Cameroon Eye Institute"></div>
+   <div class="two"><div class="f"><label for="o2">Time zone</label><select id="o2" class="select"><option>Africa/Douala (WAT, UTC+1)</option></select></div><div class="f"><label for="o3">Default language</label><select id="o3" class="select"><option>Français</option></select><div class="hp">Used when a patient's language is unknown.</div></div></div>
+   <div class="f"><label for="o4">Contact email for patients</label><input id="o4" class="input" value="contact@example.org" style="max-width:360px"></div></div></section>
+
+ <section class="sec"><div><h2>Working hours</h2><p>Outside these hours the assistant answers and queues requests for the next opening.</p></div>
+  <div class="fr"><div>
+   <div class="hr"><span class="dy">Mon – Fri</span><input class="input sm" value="07:30" aria-label="Opens"><input class="input sm" value="17:30" aria-label="Closes"><button class="sw" role="switch" aria-checked="true" aria-label="Open"></button></div>
+   <div class="hr"><span class="dy">Saturday</span><input class="input sm" value="08:00" aria-label="Opens"><input class="input sm" value="13:00" aria-label="Closes"><button class="sw" role="switch" aria-checked="true" aria-label="Open"></button></div>
+   <div class="hr cl"><span class="dy">Sunday</span><input class="input sm" value="—" disabled aria-label="Opens"><input class="input sm" value="—" disabled aria-label="Closes"><button class="sw" role="switch" aria-checked="false" aria-label="Open"></button></div></div></div></section>
+
+ <section class="sec"><div><h2>Conversation handling</h2><p>Defaults applied to new conversations on every channel.</p></div>
+  <div class="fr"><div class="two"><div class="f"><label for="c1">First-response target</label><select id="c1" class="select"><option>5 minutes</option></select></div><div class="f"><label for="c2">Resolution target</label><select id="c2" class="select"><option>24 hours</option></select></div></div>
+   <div class="f"><label for="c3">Auto-close inactive conversations after</label><select id="c3" class="select" style="max-width:240px"><option>3 days of silence</option></select><div class="hp">Patients can reopen by replying within 7 days.</div></div>
+   <div><div class="tg"><div class="tx"><b>Assign automatically</b><span>Round-robin among online agents who speak the patient's language.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Assign automatically"></button></div>
+   <div class="tg"><div class="tx"><b>Show typing indicator to patients</b><span>Only on web chat; WhatsApp does not support it.</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Typing indicator"></button></div></div></div></section>
+
+ <section class="sec"><div><h2>AI assistant</h2><p>Controls what the assistant may do without a staff member.</p></div>
+  <div class="fr"><div><div class="tg"><div class="tx"><b>Reply to patients automatically</b><span>When off, the assistant only drafts replies for staff to review.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Automatic replies"></button></div>
+   <div class="tg"><div class="tx"><b>Disclose that replies come from an assistant</b><span>Adds a short line to the first AI message. Required by policy.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Disclose AI"></button></div>
+   <div class="tg"><div class="tx"><b>Hand over to staff for clinical questions</b><span>Symptoms, medication and results are never answered automatically.</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Clinical handover"></button></div></div>
+   <div class="f"><label for="a1">Hand over after</label><select id="a1" class="select" style="max-width:240px"><option>2 unresolved attempts</option></select></div></div></section>
+</div></div>
+</main>
+<div class="save"><div><span class="u"><i data-d></i>3 unsaved changes</span><span class="r"><button class="btn">Discard</button><button class="btn pri">Save changes</button></span></div></div>
+<script src="shared.js"></script>
+<script>buildTop('Admin','Settings');document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true')));</script>
+</body></html>

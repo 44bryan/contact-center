@@ -40,7 +40,7 @@ try {
   await p.getByRole('button', { name: 'Reply' }).click(); await p.getByLabel('Message').fill('A later note');
   const later = new Date(Date.now() + 86400000); later.setMinutes(later.getMinutes() - later.getTimezoneOffset());
   await p.getByLabel('Send later').fill(later.toISOString().slice(0, 16));
-  await p.getByRole('button', { name: 'Schedule' }).click(); await p.getByRole('button', { name: 'Cancel sending' }).click();
+  await p.getByRole('button', { name: 'Schedule', exact: true }).click(); await p.getByRole('button', { name: 'Cancel sending' }).click();
   await p.waitForTimeout(800); ok((await main()).includes('Cancelled before sending'), 'scheduled, then cancelled');
   await tab('Figures'); await p.getByText('Waiting for a reply').waitFor(); ok(true, 'figures shown');
   await tab('Mail');

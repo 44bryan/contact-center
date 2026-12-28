@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design tokens — MICEI Connect, Concept A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.wrap{max-width:1200px;margin:0 auto;padding:32px 24px 64px}
+h2.s{font-size:16px;line-height:24px;font-weight:600;margin:32px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.sp-row{display:flex;align-items:center;gap:12px;padding:4px 0;font-size:12px}.sp-row i{display:block;height:12px;background:var(--brand-500);border-radius:2px}
+.rad{display:flex;gap:16px}.rad div{width:120px;padding:0 4px;text-align:center;height:56px;border:1px solid #8FA0AB;background:var(--brand-50);display:grid;place-items:center;font-size:12px}
+.st{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.st .code{width:120px}
+.hov{background:var(--hover)!important;border-color:#C6CED4!important}
+.phov{background:var(--brand-700)!important;border-color:var(--brand-700)!important}
+.fcs{box-shadow:var(--focus)!important}
+</style></head>
+<body><div class="wrap">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><img src="micei-logo.png" alt="MICEI" style="height:40px;background:#fff"><span style="font-weight:600;font-size:14px;color:var(--ink-2);padding-left:12px;border-left:1px solid var(--line)">Connect</span></div>
+<h1 style="font-size:20px;line-height:28px;font-weight:600">Concept A — Clinical Enterprise · Design tokens</h1>
+<p class="muted t13">Font: IBM Plex Sans 400/500/600, tabular figures · Base 14px · 4/8px grid</p>
+
+<h2 class="s">Colour</h2>
+<h3 class="t13 semi" style="margin-bottom:8px">Brand (cerulean)</h3>
+<div class="tk-grid" id="brand"></div>
+<h3 class="t13 semi" style="margin:16px 0 8px">Neutral</h3>
+<div class="tk-grid" id="neutral"></div>
+<h3 class="t13 semi" style="margin:16px 0 8px">Semantic</h3>
+<div class="tk-grid" id="sem"></div>
+
+<h2 class="s">Typography (IBM Plex Sans)</h2>
+<div class="specimen"><span class="code">28/36 · 600</span><span style="font:600 28px/36px var(--font)">1,284 conversations</span></div>
+<div class="specimen"><span class="code">20/28 · 600</span><span style="font:600 20px/28px var(--font)">Page title — Vue d'ensemble</span></div>
+<div class="specimen"><span class="code">16/24 · 600</span><span style="font:600 16px/24px var(--font)">Section heading</span></div>
+<div class="specimen"><span class="code">14/20 · 400</span><span>Body text: Bonjour, j'ai un rendez-vous le 2 janvier. Appointment on 2 January.</span></div>
+<div class="specimen"><span class="code">13/18 · 400</span><span class="t13">Secondary text and table cells, helper copy</span></div>
+<div class="specimen"><span class="code">12/16 · 500</span><span class="t12">Captions, timestamps, hints — 10:42 · 1,284 · 62%</span></div>
+<div class="specimen"><span class="code">11/16 · 600 caps</span><span style="font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Navigation group label</span></div>
+
+<div class="cols">
+<div><h2 class="s">Spacing (4px base)</h2>
+<div id="spc"></div></div>
+<div><h2 class="s">Radii &amp; elevation</h2>
+<div class="rad"><div style="border-radius:4px">4 · tags, badges</div><div style="border-radius:6px">6 · controls</div><div style="border-radius:8px">8 · panels</div><div style="border-radius:999px">full · avatar only</div></div>
+<p class="t13 muted" style="margin-top:12px">Elevation: none. Separation is made with 1px hairlines (#DCE2E7 / #EAEEF1). Only sheets and menus may use a shadow.</p>
+<h2 class="s">Heights</h2>
+<p class="t13">Controls: 32px (36px large) on desktop · 44px touch on mobile · table rows 44px (36px dense) · nav items 32px · mobile bottom nav 56px + safe area.</p></div>
+</div>
+
+<h2 class="s">Components and states</h2>
+<div class="st"><span class="code">Button primary</span><button class="btn primary">Default</button><button class="btn primary phov">Hover</button><button class="btn primary fcs">Focus</button><button class="btn primary" disabled>Disabled</button><button class="btn primary touch">Touch 44</button></div>
+<div class="st"><span class="code">Button secondary</span><button class="btn">Default</button><button class="btn hov">Hover</button><button class="btn fcs">Focus</button><button class="btn" disabled>Disabled</button><button class="btn danger">Danger</button></div>
+<div class="st"><span class="code">Input</span><input class="input" style="width:160px" value="Default"><input class="input" style="width:160px;border-color:#8FA0AB" value="Hover"><input class="input fcs" style="width:160px;border-color:var(--brand-600)" value="Focus"><input class="input err" style="width:160px" value="Error"><input class="input" style="width:160px" disabled value="Disabled"></div>
+<div class="st"><span class="code">Tabs</span><div class="tabs" role="tablist" style="min-width:420px"><button role="tab" aria-selected="true">Waiting <span class="n">7</span></button><button role="tab" aria-selected="false">Mine <span class="n">4</span></button><button role="tab" aria-selected="false">AI</button><button role="tab" aria-selected="false" style="color:var(--ink)">Hover</button></div></div>
+<div class="st"><span class="code">Badges</span><span class="badge">Neutral</span><span class="badge info"><span class="dot"></span>Info</span><span class="badge ok"><span class="dot"></span>Resolved</span><span class="badge warn"><span class="dot"></span>Waiting</span><span class="badge bad"><span class="dot"></span>Past SLA</span></div>
+<div class="st"><span class="code">Channel tags</span><span class="ch wa">WA</span><span class="ch">Web</span><span class="ch sms">SMS</span><span class="ch vo">Tel</span><span class="sla ok"><i data-i="clock"></i>01:20</span><span class="sla warn"><i data-i="clock"></i>04:52</span><span class="sla bad"><i data-i="clock"></i>18:04</span></div>
+<div class="st"><span class="code">Switch / check</span><label class="sw"><input type="checkbox" checked aria-label="On"><i></i></label><label class="sw"><input type="checkbox" aria-label="Off"><i></i></label><label class="chk"><input type="checkbox" checked>Checked</label><span class="seg"><button aria-pressed="false">7 days</button><button aria-pressed="true">14 days</button></span></div>
+</div>
+<script src="app.js"></script>
+<script>
+const sw=(id,a)=>document.getElementById(id).innerHTML=a.map(([n,h,u])=>`<div class="sw-c"><div class="c" style="background:${h}"></div><div><b>${n}</b>${h}${u?'<br><span class="muted">'+u+'</span>':''}</div></div>`).join('');
+sw('brand',[['brand-50','#EAF4F8','selected bg, info bg'],['brand-100','#D3E8F1','avatar, count'],['brand-300','#7DBBD2','AI bubble border'],['brand-500','#1088B0','official; charts, accents'],['brand-600','#0A6F94','actions (5.7:1 on white)'],['brand-700','#086088','official dark; links, hover'],['brand-800','#064B69','pressed']]);
+sw('neutral',[['ink','#17232B','text 15.6:1'],['ink-2','#3B4A54','secondary 9.4:1'],['muted','#566772','captions 5.6:1'],['line','#DCE2E7','borders'],['line-2','#EAEEF1','row dividers'],['bg','#F4F6F8','app background'],['surface','#FFFFFF','panels'],['side','#FAFBFC','sidebar']]);
+sw('sem',[['success','#17744A','on #E6F3EC'],['warning','#855300','on #FFF3D1'],['danger','#B42318','on #FDECEA'],['info','#086088','on #EAF4F8']]);
+document.getElementById('spc').innerHTML=[4,8,12,16,24,32,48].map(n=>`<div class="sp-row"><span class="code" style="width:48px">${n}px</span><i style="width:${n*3}px"></i></div>`).join('');
+</script></body></html>

@@ -22,7 +22,7 @@ try {
   ok('simulated patient message', !!conv, JSON.stringify(m.d).slice(0, 120));
   const agent = await open(b, { role: 'agent', path: `/inbox?id=${conv}` }); await agent.getByText(/Reply due in \d+ min/).first().waitFor({ timeout: 8000 }).then(() => ok('countdown in the inbox', true), () => ok('countdown in the inbox', false)); await shot(agent, 'inbox');
   await go(agent, '/notifications'); ok('alert reached the agent', /A patient needs staff|A patient needs urgent help/.test(await text(agent)));
-  await btn(agent, 'Open').first().click(); await agent.waitForURL(/inbox\?id=/); ok('alert opens the conversation', agent.url().includes(conv), agent.url());
+  await agent.locator('main .ntmain').first().click(); await agent.waitForURL(/inbox\?id=/); ok('alert opens the conversation', agent.url().includes(conv), agent.url());
   await btn(agent, 'Take over').click(); await agent.locator('main textarea').fill('Hello, I am here to help.'); await agent.getByRole('button', { name: /^(Send|Reply)/ }).last().click();
   await agent.getByText(/Resolve in/).first().waitFor({ timeout: 8000 }).then(() => ok('clock moves on to resolution', true), () => ok('clock moves on to resolution', false));
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Overview — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css">
+<style>
+main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.hero{padding:16px 16px 16px}
+.hero h1{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.015em}
+.hero p{color:var(--muted);font-size:13px;margin:2px 0 14px}
+.stack{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px;margin:0 0 6px}
+.stack i{display:block}
+.att{display:grid;grid-template-columns:36px 1fr auto;gap:0 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center;color:inherit;min-height:60px;text-decoration:none}
+.att:first-of-type{border-top:0}
+.sl{padding:10px 0;border-top:1px solid var(--line)}
+.sl:first-of-type{border-top:0}
+.sl .t{display:flex;align-items:baseline;gap:8px}.sl .t b{font-weight:500}.sl .t span{margin-left:auto;font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sl .bar{margin:8px 0 6px;overflow:visible}
+.sl .m{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.tk{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+</style></head><body class="m">
+<header class="appbar"><img src="micei-logo.png" alt="MICEI" style="height:32px"><span style="width:1px;height:18px;background:var(--line-2)"></span><b style="font-weight:600;color:var(--brand-700);font-size:15px">Connect</b>
+<div class="sp"><button class="ib" aria-label="Search"><i data-ic="search" data-s="20"></i></button><button class="ib" aria-label="Notifications"><i data-ic="bell" data-s="20"></i><span class="dot"></span></button></div></header>
+<main>
+<div class="hero"><h1>Overview</h1><p>Nov 28 – Dec 27 · updated 09:41</p>
+<div class="seg full" role="group" aria-label="Period"><button aria-pressed="false">7 days</button><button aria-pressed="true">30 days</button><button aria-pressed="false">90 days</button></div></div>
+
+<section class="msec" style="border-top:0;padding-top:4px"><div class="mk" aria-label="Key indicators">
+ <div><div class="l">Conversations</div><div class="v">5,025</div><div class="d"><span class="dlt up"><svg viewBox="0 0 12 12"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>3.5%</span>vs prev.</div></div>
+ <div><div class="l">First response</div><div class="v">1m 42s</div><div class="d"><span class="dlt up"><svg viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>12.4%</span>faster</div></div>
+ <div><div class="l">Resolution rate</div><div class="v">87.3<small>%</small></div><div class="d"><span class="dlt up"><svg viewBox="0 0 12 12"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>1.9 pts</span>vs prev.</div></div>
+ <div><div class="l">SLA attainment</div><div class="v">94.1<small>%</small></div><div class="d"><span class="dlt dn"><svg viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>0.6 pts</span>vs prev.</div></div>
+</div></section>
+
+<section class="msec"><div class="hd"><h2>Daily volume</h2><span style="color:var(--muted);font-size:12px;margin-left:auto">Last 7 days</span></div>
+ <svg id="wk" viewBox="0 0 358 176" width="100%" role="img" aria-label="Conversations per day for the last 7 days versus the previous week"></svg>
+ <div style="display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;background:#1088B0;border-radius:2px;vertical-align:-1px;margin-right:6px"></i>This week</span><span><i style="display:inline-block;width:12px;height:0;border-top:2px solid #5B6674;vertical-align:middle;margin-right:6px"></i>Previous week</span></div></section>
+
+<section class="msec"><div class="hd"><h2>Needs attention</h2><a href="mobile-conversations.html">All 8</a></div>
+ <a class="att" href="mobile-chat.html"><span class="avatar lg" style="width:36px;height:36px;font-size:12px;background:var(--danger-bg);color:var(--danger)">TP</span><div><b style="font-weight:500">Test Patient 0096</b><small style="display:block;color:var(--muted)">SMS · results request</small></div><span class="sla danger"><i data-ic="clock" data-s="13"></i>Overdue 02:10</span></a>
+ <a class="att" href="mobile-chat.html"><span class="avatar lg" style="width:36px;height:36px;font-size:12px;background:var(--warn-bg);color:var(--warn)">TP</span><div><b style="font-weight:500">Test Patient 0142</b><small style="display:block;color:var(--muted)">WhatsApp · reschedule</small></div><span class="sla warn"><i data-ic="clock" data-s="13"></i>03:12</span></a>
+ <a class="att" href="mobile-chat.html"><span class="avatar lg" style="width:36px;height:36px;font-size:12px">TP</span><div><b style="font-weight:500">Test Patient 0058</b><small style="display:block;color:var(--muted)">Voicemail · call back</small></div><span class="sla"><i data-ic="clock" data-s="13"></i>14:20</span></a></section>
+
+<section class="msec"><div class="hd"><h2>Channels</h2><span style="color:var(--muted);font-size:12px;margin-left:auto">Share of 5,025</span></div>
+ <div class="stack"><i style="width:52%;background:#086088"></i><i style="width:21%;background:#1088B0"></i><i style="width:14%;background:#5BB0CC"></i><i style="width:13%;background:#CDE6F0"></i></div>
+ <div class="mrow"><span style="width:10px;height:10px;border-radius:2px;background:#086088"></span><span class="nmx">WhatsApp</span><span class="num" style="color:var(--muted)">2,613</span><b class="num" style="width:40px;text-align:right;font-weight:600">52%</b></div>
+ <div class="mrow"><span style="width:10px;height:10px;border-radius:2px;background:#1088B0"></span><span class="nmx">Web chat</span><span class="num" style="color:var(--muted)">1,055</span><b class="num" style="width:40px;text-align:right;font-weight:600">21%</b></div>
+ <div class="mrow"><span style="width:10px;height:10px;border-radius:2px;background:#5BB0CC"></span><span class="nmx">Phone</span><span class="num" style="color:var(--muted)">704</span><b class="num" style="width:40px;text-align:right;font-weight:600">14%</b></div>
+ <div class="mrow"><span style="width:10px;height:10px;border-radius:2px;background:#CDE6F0"></span><span class="nmx">SMS and email</span><span class="num" style="color:var(--muted)">653</span><b class="num" style="width:40px;text-align:right;font-weight:600">13%</b></div></section>
+
+<section class="msec"><div class="hd"><h2>Service levels</h2></div>
+ <div class="sl"><div class="t"><b>First response ≤ 5 min</b><span>94.1%</span></div><div class="bar"><i style="width:94.1%"></i><span class="tk" style="left:90%"></span></div><div class="m"><span>Target 90%</span><span class="badge ok">Met</span></div></div>
+ <div class="sl"><div class="t"><b>Resolution ≤ 24 h</b><span>88.7%</span></div><div class="bar"><i style="width:88.7%"></i><span class="tk" style="left:85%"></span></div><div class="m"><span>Target 85%</span><span class="badge ok">Met</span></div></div>
+ <div class="sl"><div class="t"><b>Escalations ≤ 15 min</b><span>79.2%</span></div><div class="bar"><i style="width:79.2%;background:#B8322A"></i><span class="tk" style="left:85%"></span></div><div class="m"><span>Target 85%</span><span class="badge danger">Below target</span></div></div></section>
+</main>
+<script src="shared.js"></script>
+<script>
+buildBottom('Overview');
+(function(){
+ const cur=[212,198,224,187,205,104,96],prev=[196,201,208,190,181,98,92],days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const W=358,H=176,T=22,B=24,bw=30,gap=(W-7*bw)/7;let s='<line x1="0" x2="'+W+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="#D5DAE1"/>';
+ const Y=v=>T+(H-T-B)*(1-v/240);
+ cur.forEach((v,i)=>{const x=gap/2+i*(bw+gap);const hi=i===2;
+  s+='<rect x="'+x+'" y="'+Y(v)+'" width="'+bw+'" height="'+(H-B-Y(v))+'" rx="3" fill="'+(hi?'#086088':'#1088B0')+'"/>';
+  s+='<line x1="'+(x-3)+'" x2="'+(x+bw+3)+'" y1="'+Y(prev[i])+'" y2="'+Y(prev[i])+'" stroke="#5B6674" stroke-width="2"/>';
+  s+='<text x="'+(x+bw/2)+'" y="'+(Math.min(Y(v),Y(prev[i]))-6)+'" text-anchor="middle" class="lbl" fill="'+(hi?'#086088':'#38424F')+'">'+v+'</text>';
+  s+='<text x="'+(x+bw/2)+'" y="'+(H-7)+'" text-anchor="middle" class="ax" style="font-size:12px">'+days[i]+'</text>'});
+ document.getElementById('wk').innerHTML=s;
+})();
+</script></body></html>

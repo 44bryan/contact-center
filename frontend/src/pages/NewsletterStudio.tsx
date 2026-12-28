@@ -42,7 +42,8 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
   const test = useMutation({ mutationFn: () => api(`/newsletters/${id}/test-send`, { body: { to: mail.trim(), language: pl } }), onSuccess: (r: any) => { setNote(r.message); qc.invalidateQueries({ queryKey: ["studio", "mailbox", id] }); } });
   const box = useQuery<any>({ queryKey: ["studio", "mailbox", id], queryFn: () => api(`/newsletter-studio/test-mailbox?newsletter_id=${id}`) });
   const saveTpl = useMutation({ mutationFn: (name: string) => api("/newsletter-studio/templates", { body: { name, blocks, design } }), onSuccess: () => { toast("Template saved"); qc.invalidateQueries({ queryKey: ["studio", "templates"] }); } });
-  const apply = (key: string) => { const x = tpl.data?.items.find((i: any) => i.key === key); if (!x) return; if (blocks.length > 1 && !window.confirm(t("Replace the current design with this template?"))) return; edit(() => x.blocks.map((b: Block) => ({ ...b }))); if (x.design && Object.keys(x.design).length) setDesign(x.design); setSel(0); };
+  const apply = (key: string) => { const x = tpl.data?.items.find((i: any) => i.key === key); if (!x) return; if (blocks.length > 1 && !window.confirm(t("Replace the current design with this template?"))) return; edit(() => x.blocks.map((b: Block) => ({ ...b }))); if (x.design && Object.keys(x.design).length) setDesign({ ...design, ...x.design }); setSel(0); };
+  const [gallery, setGallery] = useState(false);
   const close = () => { if (dirty && !window.confirm(t("Close without saving your changes?"))) return; onClose(); };
   const b = blocks[sel];
   return (
@@ -53,7 +54,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           <Field label="Subject (English)"><Input value={meta.subject} maxLength={300} onChange={(e) => { setMeta({ ...meta, subject: e.target.value }); setDirty(true); }} /></Field>
           <Field label="Subject (French)"><Input value={meta.subject_fr} maxLength={300} onChange={(e) => { setMeta({ ...meta, subject_fr: e.target.value }); setDirty(true); }} /></Field>
           <Field label="Preview line" hint="Shown after the subject in the inbox."><Input value={meta.preheader} maxLength={200} onChange={(e) => { setMeta({ ...meta, preheader: e.target.value }); setDirty(true); }} /></Field>
-          <Field label="Start from a template"><Select value="" opts={[["", "Choose…"], ...(tpl.data?.items ?? []).map((i: any): [string, string] => [i.key, i.name])]} onChange={(e) => apply(e.target.value)} /></Field>
+          <div className="row" style={{ alignSelf: "end" }}><Button onClick={() => setGallery(true)}>{t("Browse {n} templates", { n: tpl.data?.items?.length ?? 35 })}</Button></div>
           <div className="row" style={{ alignSelf: "end" }}><Button kind="primary" busy={save.isPending} onClick={() => save.mutate()}>Save design</Button>{dirty && <Badge tone="warn">Unsaved changes</Badge>}</div>
         </div>
         <ErrorNote error={save.error} />
@@ -80,6 +81,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
             <details><summary>{t("Look and feel")}</summary><div className="stack g8">
               <Field label="Hospital name"><Input value={design.hospital ?? ""} maxLength={300} onChange={(e) => { setDesign({ ...design, hospital: e.target.value }); setDirty(true); }} /></Field>
               <Field label="Address in the footer"><Input value={design.address ?? ""} maxLength={300} onChange={(e) => { setDesign({ ...design, address: e.target.value }); setDirty(true); }} /></Field>
+              <Field label="Logo address" hint="A picture on the web, starting with https://. Shown at the top of the email."><Input value={design.logo ?? ""} maxLength={1000} placeholder="https://" onChange={(e) => { setDesign({ ...design, logo: e.target.value }); setDirty(true); }} /></Field>
               <Field label="Brand colour" hint="White text is shown on it."><Input type="color" value={design.brand ?? "#0F766E"} onChange={(e) => { setDesign({ ...design, brand: e.target.value }); setDirty(true); }} /></Field>
             </div></details>
             <button type="button" className="link" onClick={() => { const n = window.prompt(t("Name for the template")); if (n?.trim()) saveTpl.mutate(n.trim()); }}>{t("Save as a template")}</button>
@@ -98,6 +100,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           </section>
         </div>
       </>}
+      {gallery && <TemplateGallery items={tpl.data?.items ?? []} onClose={() => setGallery(false)} onPick={(k) => { setGallery(false); apply(k); }} />}
     </Dialog>
   );
 }
@@ -120,5 +123,32 @@ export function SuppressionList() {
         <Field label="Email address"><Input name="email" type="email" required autoFocus /></Field><Field label="Reason" hint="Kept with the entry."><Input name="note" maxLength={120} /></Field><ErrorNote error={make.error} />
         <div className="df"><Button onClick={() => setAdd(false)}>Cancel</Button><Button type="submit" kind="primary" busy={make.isPending}>Add</Button></div></form></Dialog>}
     </details>
+  );
+}
+
+
+/** A gallery of ready-made designs. Each card is drawn from the template's own colours and blocks, so what you see is the starting point you get. */
+function TemplateGallery({ items, onClose, onPick }: { items: any[]; onClose: () => void; onPick: (key: string) => void }) {
+  const { t } = useApp(); const [layout, setLayout] = useState(""); const [palette, setPalette] = useState("");
+  const layouts = [...new Map(items.filter((i) => i.layout).map((i) => [i.layout, i.name.split(",")[0]])).entries()], palettes = [...new Map(items.filter((i) => i.palette).map((i) => [i.palette, i.name.split(", ").slice(1).join(", ")])).entries()];
+  const shown = items.filter((i) => (!layout || i.layout === layout) && (!palette || i.palette === palette));
+  return (
+    <Dialog title="Choose a template" onClose={onClose} className="gallery">
+      <div className="db stack g16">
+        <div className="row wrap">
+          <Select fit label="Layout" value={layout} opts={[["", "All layouts"], ...layouts.map(([k, n]): [string, string] => [k as string, n as string])]} onChange={(e) => setLayout(e.target.value)} />
+          <Select fit label="Colours" value={palette} opts={[["", "All colours"], ...palettes.map(([k, n]): [string, string] => [k as string, n as string])]} onChange={(e) => setPalette(e.target.value)} />
+          <span className="small sec">{t("{n} templates", { n: shown.length })}</span>
+        </div>
+        <ul className="tplgrid">{shown.map((x) => { const d = x.design ?? {}; const head = x.blocks.find((b: Block) => b.type === "header"); return (
+          <li key={x.key}><button type="button" className="tplcard" onClick={() => onPick(x.key)} aria-label={`${x.name}. ${x.description}`}>
+            <span className="tplpage" style={{ background: d.background ?? "#EEF4F8" }}><span className="tplmail">
+              <span className="tplhead" style={{ background: d.brand ?? "#0B5F80" }}><i className="tpllogo" /><b>{head?.text ?? ""}</b></span>
+              <span className="tplbody"><i /><i /><i className="s" />{x.blocks.some((b: Block) => b.type === "columns") && <span className="tplcols" style={{ background: d.accent }}><i /><i /></span>}</span>
+              {x.blocks.some((b: Block) => b.type === "button") && <span className="tplbtn" style={{ background: d.brand ?? "#0B5F80" }} />}
+            </span></span>
+            <span className="tplname">{x.name}</span></button></li>); })}</ul>
+      </div>
+    </Dialog>
   );
 }

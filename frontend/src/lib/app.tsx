@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { setLocale } from "./format";
-import { applyTheme, Mode, set as remember, storedMode, storedTheme, systemDark, ThemeId, THEMES } from "../theme";
+import { applyTheme, migrateTheme, Mode, set as remember, storedMode, storedTheme, systemDark, ThemeId } from "../theme";
 
 export type User = {
   id: string; email: string; full_name: string; role: string; permissions: string[]; availability: string; mfa_enabled: boolean;
@@ -52,7 +52,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [localTheme, setThemeState] = useState(storedTheme);
   const [localMode, setModeState] = useState(storedMode);
   // Own saved choice first, then the hospital default, then what this browser last used.
-  const theme = THEMES.find((x) => x.id === (user?.theme || user?.default_theme))?.id ?? localTheme;
+  const theme = migrateTheme(user?.theme || user?.default_theme) ?? localTheme;
   const mode = (user?.color_mode as Mode) || localMode;
   const saveLook = useCallback((look: { theme?: ThemeId; color_mode?: Mode }) => {
     setUser((u) => u && { ...u, ...look });

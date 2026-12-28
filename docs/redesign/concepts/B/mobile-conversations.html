@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inbox - MICEI Connect mobile (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.head{background:#fff;border-bottom:1px solid var(--line);padding:0 0 12px;flex:none}
+.head .t{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 16px}
+.head h1{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+.head .s{padding:0 16px 12px}
+.head .input{height:44px;font-size:16px;padding-left:38px}
+.head .search .i{left:12px}
+.chips{padding-bottom:2px}
+.mr{padding:12px 16px;min-height:76px;gap:12px;align-items:center;background:#fff}
+.mr .av{width:48px;height:48px;font-size:15px}
+.mr .name{font-size:16px;line-height:22px}
+.mr .prev{font-size:14px;line-height:20px;color:var(--ink-2)}
+.mr .meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;align-self:flex-start;padding-top:2px}
+.mr .meta .time{font-size:12px}
+.mr .l1{align-items:center}
+.mr .l2{display:flex;gap:6px;align-items:center;margin-top:2px}
+.fab{position:absolute;right:16px;bottom:84px;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--brand-600);color:#fff;border:0;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;box-shadow:0 4px 12px rgba(8,96,136,.32)}
+.m{position:relative}
+.grp{padding:8px 16px;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--bg);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="m">
+  <div class="head">
+    <div class="t"><h1>Inbox</h1><span class="grow"></span>
+      <button class="btn ghost icon touch" aria-label="Sort and filter"><i data-i="filter"></i></button>
+      <button class="btn primary icon touch" aria-label="New conversation"><i data-i="plus"></i></button></div>
+    <div class="s"><div class="search"><i data-i="search"></i><input class="input" placeholder="Search name, phone or message" aria-label="Search conversations"></div></div>
+    <div class="hscroll chips" role="group" aria-label="Filters">
+      <button class="chip flt t" aria-pressed="true">Mine <span class="n">9</span></button>
+      <button class="chip flt t" aria-pressed="false">Unassigned <span class="n">4</span></button>
+      <button class="chip flt t" aria-pressed="false">All <span class="n">31</span></button>
+      <button class="chip flt t" aria-pressed="false"><i data-i="clock" class="sm"></i>SLA risk <span class="n">2</span></button>
+      <button class="chip flt t" aria-pressed="false">Resolved</button>
+      <button class="chip flt t" aria-pressed="false"><i data-i="globe" class="sm"></i>Channel<i data-i="cd" class="sm"></i></button>
+    </div>
+  </div>
+
+  <div class="m-scroll" id="list">
+    <div class="grp"><span>Needs attention</span><span>2</span></div>
+    <a class="row mr unread" href="mobile-chat.html"><span class="avw"><span class="av c3">JE</span><i data-ch="voice"></i></span><span class="body"><span class="l1"><span class="name">Jean-Paul Essomba</span><span class="time">09:58</span></span><span class="prev">Missed call - voicemail 0:42</span><span class="l2"><span class="sla bad"><i data-i="clock" class="xs"></i>-4m</span><span class="badge bad">Priority</span></span></span></a>
+    <a class="row mr unread" href="mobile-chat.html"><span class="avw"><span class="av c4">SB</span><i data-ch="web"></i></span><span class="body"><span class="l1"><span class="name">Samuel Biyick</span><span class="time">10:21</span></span><span class="prev">Is the ophthalmology clinic open on Saturday?</span><span class="l2"><span class="sla warn"><i data-i="clock" class="xs"></i>6m left</span><span class="badge">Unassigned</span></span></span></a>
+    <div class="grp"><span>My conversations</span><span>7</span></div>
+    <a class="row mr unread" href="mobile-chat.html"><span class="avw"><span class="av">CN</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Claire Nkodo</span><span class="time">10:52</span></span><span class="prev">Pouvez-vous m'envoyer l'adresse exacte&nbsp;?</span><span class="l2"><span class="sla ok"><i data-i="clock" class="xs"></i>38m</span><span class="badge brand">Reschedule</span><span class="grow"></span><span class="count">2</span></span></span></a>
+    <a class="row mr" href="mobile-chat.html"><span class="avw"><span class="av c2">MT</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Marthe Tchamba</span><span class="time">10:40</span></span><span class="prev"><i data-i="check2" class="xs tick read"></i> Votre rendez-vous est confirmé pour lundi</span><span class="l2"><span class="badge ok">Awaiting patient</span></span></span></a>
+    <a class="row mr unread" href="mobile-chat.html"><span class="avw"><span class="av c6">DK</span><i data-ch="sms"></i></span><span class="body"><span class="l1"><span class="name">Dieudonné Kamga</span><span class="time">10:33</span></span><span class="prev">STOP reminders - please remove my number</span><span class="l2"><span class="sla warn"><i data-i="clock" class="xs"></i>14m</span><span class="badge warn">Opt-out</span><span class="grow"></span><span class="count">1</span></span></span></a>
+    <a class="row mr" href="mobile-chat.html"><span class="avw"><span class="av c5">FA</span><i data-ch="mail"></i></span><span class="body"><span class="l1"><span class="name">Francine Abena</span><span class="time">09:12</span></span><span class="prev">Re: Invoice 2026-0412 - corrected insurance no.</span><span class="l2"><span class="badge line">Billing</span><span class="badge">Ticket #1482</span></span></span></a>
+    <a class="row mr" href="mobile-chat.html"><span class="avw"><span class="av c4">RM</span><i data-ch="web"></i></span><span class="body"><span class="l1"><span class="name">Roland Mvondo</span><span class="time">Yesterday</span></span><span class="prev"><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i> AI: Les horaires sont de 8h à 17h</span><span class="l2"><span class="badge ok">AI handled</span></span></span></a>
+    <a class="row mr" href="mobile-chat.html"><span class="avw"><span class="av c3">NA</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Nadine Atangana</span><span class="time">Yesterday</span></span><span class="prev"><i data-i="alert" class="xs" style="color:var(--bad)"></i> Message not delivered</span><span class="l2"><span class="badge bad">Delivery failed</span></span></span></a>
+  </div>
+
+  <nav class="tabbar" data-active="inbox"></nav>
+</div>
+<script src="common.js"></script>
+<script>document.querySelectorAll('.chip.flt').forEach(b=>b.addEventListener('click',()=>{const g=b.parentElement;g.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))}))</script>
+</body>
+</html>

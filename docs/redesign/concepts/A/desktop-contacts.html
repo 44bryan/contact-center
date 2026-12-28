@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts — MICEI Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.cg{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:16px;align-items:start}
+.tools{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line-2);align-items:center}
+.who2{display:flex;gap:12px;align-items:center}
+.who2 b{font-weight:500;display:block;line-height:18px}.who2 span{font-size:12px;color:var(--muted);line-height:16px}
+.pg{display:flex;justify-content:space-between;align-items:center;padding:0 16px;height:48px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line-2)}
+.stats div{padding:12px 16px;border-left:1px solid var(--line-2)}.stats div:first-child{border-left:0}
+.stats .v{font-size:20px;line-height:28px;font-weight:600;display:block}.stats .l{font-size:12px;color:var(--muted)}
+</style></head>
+<body>
+<div class="app">
+<aside class="side" data-active="contacts"></aside>
+<div class="main">
+  <header class="topbar">
+    <div class="crumbs"><span>Patients</span><span>/</span><b>Contacts</b></div>
+    <div class="sp"></div>
+    <label class="search"><i data-i="search"></i><input placeholder="Search patients, conversations, tickets" aria-label="Global search"><kbd>/</kbd></label>
+    <div class="seg" aria-label="Language"><button aria-pressed="true">EN</button><button aria-pressed="false">FR</button></div>
+    <button class="btn ghost icon" aria-label="Notifications"><i data-i="bell"></i></button>
+  </header>
+  <main class="page">
+    <div class="ph"><div><h1>Contacts</h1><p>3,482 patients and enquirers · synthetic demo data</p></div>
+      <div class="acts"><button class="btn"><i data-i="dl"></i>Export</button><button class="btn primary"><i data-i="plus"></i>New contact</button></div></div>
+    <div class="cg">
+      <section class="panel" aria-label="Contact list">
+        <div class="tools">
+          <label class="search" style="width:280px;background:#fff"><i data-i="search"></i><input placeholder="Name, phone or patient ID" aria-label="Search contacts"></label>
+          <select class="select" style="width:140px" aria-label="Language"><option>All languages</option><option>French</option><option>English</option></select>
+          <select class="select" style="width:140px" aria-label="Channel"><option>All channels</option></select>
+          <select class="select" style="width:150px" aria-label="Status"><option>Any activity</option></select>
+          
+        </div>
+        <table class="t">
+          <thead><tr><th style="width:36px"><input type="checkbox" aria-label="Select all" style="accent-color:var(--brand-600)"></th><th>Contact</th><th>Phone</th><th>Channel</th><th>Lang</th><th>Last contact</th><th class="r">Waiting</th></tr></thead>
+          <tbody>
+            <tr class="sel"><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm">MT</span><div><b>Marie Tchinda</b><span>P-004187</span></div></div></td><td>+237 6XX XX XX 41</td><td><span class="ch wa">WA</span></td><td>FR</td><td>Today 10:40</td><td class="r"><span class="badge warn">1 waiting</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">PE</span><div><b>Paul Essomba</b><span>P-003920</span></div></div></td><td>+237 6XX XX XX 18</td><td><span class="ch">Web</span></td><td>EN</td><td>Today 10:30</td><td class="r"><span class="badge warn">1 waiting</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">JM</span><div><b>Josiane Mballa</b><span>P-005012</span></div></div></td><td>+237 6XX XX XX 77</td><td><span class="ch wa">WA</span></td><td>FR</td><td>Today 10:37</td><td class="r"><span class="badge warn">1 waiting</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">TP</span><div><b>Test Patient</b><span>New contact</span></div></div></td><td>+237 6XX XX XX 02</td><td><span class="ch sms">SMS</span></td><td>FR</td><td>Today 10:39</td><td class="r"><span class="badge warn">1 waiting</span></td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">AB</span><div><b>Alain Biyong</b><span>P-002744</span></div></div></td><td>+237 6XX XX XX 63</td><td><span class="ch wa">WA</span></td><td>FR</td><td>Today 10:16</td><td class="r muted">0</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">CN</span><div><b>Clarisse Nkodo</b><span>P-005201</span></div></div></td><td>+237 6XX XX XX 25</td><td><span class="ch">Web</span></td><td>EN</td><td>Today 10:01</td><td class="r muted">0</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">RF</span><div><b>Roger Fouda</b><span>P-001388</span></div></div></td><td>+237 6XX XX XX 90</td><td><span class="ch wa">WA</span></td><td>FR</td><td>Today 09:42</td><td class="r muted">0</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">SK</span><div><b>Sandrine Kamga</b><span>P-004655</span></div></div></td><td>+237 6XX XX XX 36</td><td><span class="ch vo">Tel</span></td><td>FR</td><td>Yesterday</td><td class="r muted">0</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">DO</span><div><b>David Owona</b><span>P-003011</span></div></div></td><td>+237 6XX XX XX 54</td><td><span class="ch wa">WA</span></td><td>EN</td><td>Yesterday</td><td class="r muted">0</td></tr>
+            <tr><td><input type="checkbox" aria-label="Select" style="accent-color:var(--brand-600)"></td><td><div class="who2"><span class="avatar sm g">LB</span><div><b>Léa Bella</b><span>P-005377</span></div></div></td><td>+237 6XX XX XX 08</td><td><span class="ch sms">SMS</span></td><td>FR</td><td>26 Dec</td><td class="r muted">0</td></tr>
+          </tbody>
+        </table>
+        <div class="pg"><span>1–10 of 3,482</span><div style="display:flex;gap:8px"><button class="btn icon" aria-label="Previous page" disabled><i data-i="left"></i></button><button class="btn icon" aria-label="Next page"><i data-i="right"></i></button></div></div>
+      </section>
+
+      <section class="panel" aria-label="Contact detail">
+        <div style="padding:16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line-2)">
+          <span class="avatar lg">MT</span>
+          <div style="flex:1;min-width:0"><h2 style="font-size:16px;line-height:24px;font-weight:600">Marie Tchinda</h2><div class="t13 muted">P-004187 · Patient since March 2022</div></div>
+          <button class="btn" aria-label="Edit contact"><i data-i="edit"></i>Edit</button>
+        </div>
+        <div class="stats"><div><span class="v">9</span><span class="l">Conversations</span></div><div><span class="v">4</span><span class="l">Appointments</span></div><div><span class="v">2</span><span class="l">Tickets</span></div></div>
+        <div style="padding:16px;display:grid;grid-template-columns:128px 1fr;gap:8px;font-size:13px;line-height:18px;border-bottom:1px solid var(--line-2)">
+          <span class="muted">Phone</span><b style="font-weight:500">+237 6XX XX XX 41</b>
+          <span class="muted">Language</span><b style="font-weight:500">French</b>
+          <span class="muted">Preferred channel</span><b style="font-weight:500">WhatsApp</b>
+          <span class="muted">Consent</span><span><span class="badge ok"><span class="dot"></span>Messaging allowed</span></span>
+        </div>
+        <div class="tabs" role="tablist" style="padding:0 8px"><button role="tab" aria-selected="true">Timeline</button><button role="tab" aria-selected="false">Appointments <span class="n">4</span></button><button role="tab" aria-selected="false">Notes</button></div>
+        <ul class="tl" style="padding:16px">
+          <li><div class="h">WhatsApp conversation — appointment change <time>Today 10:40</time></div><p>Waiting for staff. Handed over by AI at 10:22.</p></li>
+          <li class="ap"><div class="h">Appointment — Cataract consultation <time>2 Jan, 09:30</time></div><p>Dr Atangana · Confirmed</p></li>
+          <li class="ap"><div class="h">Appointment — Pre-op OCT scan <time>14 Dec</time></div><p>Completed</p></li>
+          <li><div class="h">WhatsApp conversation — opening hours <time>2 Dec</time></div><p>Resolved by AI alone in 2 messages.</p></li>
+          <li class="tk"><div class="h">Ticket #2291 — invoice copy <time>19 Nov</time></div><p>Closed by Aline Ngo after 1 day.</p></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div></div>
+<script src="app.js"></script>
+</body></html>

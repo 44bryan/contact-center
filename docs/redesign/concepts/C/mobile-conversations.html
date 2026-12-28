@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Inbox — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css">
+<style>main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.tools{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.tools .field{flex:1}.tools .input{height:44px}.tools .field i{left:12px}.tools .field .input{padding-left:36px}
+</style></head><body class="m">
+<header class="appbar"><span class="t">Inbox</span><span class="badge ok" style="margin-left:4px"><span class="d"></span>Online</span>
+<div class="sp"><button class="ib" aria-label="Notifications"><i data-ic="bell" data-s="20"></i><span class="dot"></span></button><button class="ib" aria-label="New conversation" style="color:var(--brand-700)"><i data-ic="plus" data-s="22"></i></button></div></header>
+<nav class="mtabs" aria-label="Queues"><a href="#" class="on">Mine <span class="ct">12</span></a><a href="#">Unassigned <span class="ct">8</span></a><a href="#">All <span class="ct">46</span></a><a href="#">Escalated <span class="ct">5</span></a><a href="#">Resolved</a></nav>
+<div class="tools"><div class="field"><i data-ic="search"></i><input class="input" placeholder="Search name, phone, message" aria-label="Search"></div><button class="btn ico" style="width:44px" aria-label="Filters"><i data-ic="filter" data-s="18"></i></button></div>
+<main><div id="ml"></div></main>
+<script src="shared.js"></script>
+<script>
+buildBottom('Inbox');
+const G=[['Waiting for staff · 4','Longest wait first',[
+['Test Patient 0096','09:05','S','I need my results from last week',['<span class="badge danger"><span class="d"></span>Overdue</span>','<span class="sla danger"><i data-ic="clock" data-s="13"></i>02:10</span>'],0],
+['Test Patient 0142','09:31','W','Vendredi 9h30 me convient très bien.',['<span class="badge warn"><span class="d"></span>Needs staff</span>','<span class="sla warn"><i data-ic="clock" data-s="13"></i>03:12</span>'],2],
+['Test Patient 0058','08:40','P','Voicemail · 0:42',['<span class="badge warn"><span class="d"></span>Call back</span>','<span class="sla"><i data-ic="clock" data-s="13"></i>14:20</span>'],1],
+['Test Patient 0203','09:18','C','Do you accept insurance from Company X?',['<span class="badge info">AI drafted</span>','<span class="sla"><i data-ic="clock" data-s="13"></i>11:40</span>'],1]]],
+['Handled by AI · 3','',[
+['Test Patient 0187','09:24','W','Merci beaucoup, à bientôt !',['<span class="badge info">AI</span>'],0],
+['Test Patient 0274','08:31','W','Je souhaite annuler mon rendez-vous',['<span class="badge info">AI</span>'],0],
+['Test Patient 0311','08:52','C','Quels sont vos horaires du samedi ?',['<span class="badge ok"><span class="d"></span>Resolved</span>'],0]]]];
+document.getElementById('ml').innerHTML=G.map(g=>'<div class="mgrp"><span>'+g[0]+'</span><span style="font-weight:500">'+g[1]+'</span></div>'+g[2].map(q=>'<a class="mi'+(q[5]?' unr':'')+'" href="mobile-chat.html"><span class="av"><span class="avatar lg" style="width:44px;height:44px">TP</span><span class="chn">'+q[2]+'</span></span><div class="nm">'+q[0]+'</div><div class="tm">'+q[1]+'</div><div class="pv">'+q[3]+'</div><div class="ft">'+q[4].join('')+(q[5]?'<span class="ub">'+q[5]+'</span>':'')+'</div></a>').join('')).join('');
+</script></body></html>

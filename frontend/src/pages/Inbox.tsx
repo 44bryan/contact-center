@@ -1,5 +1,5 @@
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -10,7 +10,7 @@ import { MediaTools, MediaView } from "../components/media";
 import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
-import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
+import { ask, Sect, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -19,6 +19,18 @@ const DM: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
 const LANG: Record<string, string> = { en: "English", fr: "French" };
 const CONSENT: Record<string, [string, "" | "ok" | "bad"]> = { opted_in: ["Given", "ok"], opted_out: ["Refused", "bad"], unknown: ["Not asked yet", ""] };
 export const Consent = ({ value }: { value: string }) => { const [l, tone] = CONSENT[value] ?? [words(value), ""]; return <Badge tone={tone}>{l}</Badge>; };
+const initialsOf = (n: string) => (n.match(/\p{L}+/gu) ?? []).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+const toneOf = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 6; };
+/** A patient's initials in a tinted circle, with the channel in a small badge. Without a name it shows a person. */
+function Avatar({ name, channel, size = 40 }: { name: string; channel?: string; size?: number }) {
+  const { t } = useApp(); const ini = initialsOf(name), C = channel ? CHANNELS[channel]?.icon : null;
+  return (
+    <span className={`av tone${toneOf(name)}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }} aria-hidden="true">
+      {ini || <User size={Math.round(size * 0.46)} />}
+      {C && <i className="avch" title={t(channelLabel(channel!))}><C size={Math.max(9, Math.round(size * 0.26))} /></i>}
+    </span>
+  );
+}
 const short = (iso: string) => { const d = utc(iso); return isToday(d) ? time(d) : date(d, DM); };
 // Unsent text stays when the user opens another conversation, another page, or reloads. It lives in this tab only (session storage)
 // and is gone when the tab closes or the person signs out.
@@ -89,21 +101,22 @@ function Rate({ id }: { id: string }) {
   const { t, can } = useApp(); const [done, setDone] = useState("");
   if (!can("conversations.reply")) return null;
   const rate = (verdict: string) => api(`/messages/${id}/feedback`, { body: { verdict } }).then(() => { setDone(verdict); toast("Rating saved"); }, failed);
-  return <div className="row wrap g4" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
+  return <div className="row wrap g4 rate" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
 }
 
-function Message({ m, name, staff, resend, retry }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void; retry?: () => void }) {
+function Message({ m, name, staff, resend, retry, first = true, last = true }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void; retry?: () => void; first?: boolean; last?: boolean }) {
   const { t, can } = useApp();
+  if (m.sender_type === "system") return <p className="event sysev"><ShieldAlert size={13} aria-hidden="true" />{m.body} <span className="num">· {time(utc(m.created_at))}</span></p>;
   const kind = m.direction === "note" ? "note-m" : m.direction === "in" ? "" : m.sender_type === "ai" ? "ai" : "staff";
   const facts = [m.meta?.intent && t("Subject: {x}", { x: t(words(m.meta.intent)) }), m.meta?.sources?.length && t("Source: {x}", { x: m.meta.sources.map((s: any) => s.title).join(", ") }), m.meta?.provider === "mock" && t("Example AI model"), ...(m.meta?.flags ?? []).map((f: string) => t(words(f)))].filter(Boolean);
   return (
-    <article className={cx("msg", m.direction !== "in" && "out", kind)}>
-      <header>
+    <article className={cx("msg", m.direction !== "in" && "out", kind, !first && "g-next", !last && "g-more")}>
+      {first && <header>
         {kind === "ai" ? <><Bot size={13} aria-hidden="true" /><b>{t("AI assistant")}</b></> : kind === "staff" ? <><User size={13} aria-hidden="true" /><b>{m.sender_user_id ? staff(m.sender_user_id) : t("Automatic message")}</b></> : kind === "note-m" ? <><Lock size={13} aria-hidden="true" /><b>{t("Internal note")}{m.sender_user_id && `, ${staff(m.sender_user_id)}`}</b></> : <b>{name}</b>}
-        <span className="num">{time(utc(m.created_at))}{m.direction === "out" && m.delivery_status !== "failed" && `, ${m.delivery_status === "simulated" ? t("simulated, not delivered") : t(words(m.delivery_status)).toLowerCase()}`}</span>
-      </header>
+      </header>}
       {(!m.media?.length || m.body !== m.meta?.media_label) && <div className="bub">{m.body}</div>}
       {!!m.media?.length && <MediaView items={m.media} edit={can("conversations.reply")} />}
+      {(last || m.delivery_status === "simulated") && m.delivery_status !== "failed" && <p className="meta num">{time(utc(m.created_at))}{m.direction === "out" && `, ${m.delivery_status === "simulated" ? t("simulated, not delivered") : t(words(m.delivery_status)).toLowerCase()}`}</p>}
       {kind === "ai" && <Rate id={m.id} />}
       {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{m.meta?.delivery_error && <span className="small"> {m.meta.delivery_error.slice(0, 160)}</span>}{m.meta?.kind === "template" ? (retry && m.meta.retryable && !m.meta.retried_by && <LinkButton onClick={retry}>{t("Send again")}</LinkButton>) : resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
@@ -111,7 +124,7 @@ function Message({ m, name, staff, resend, retry }: { m: any; name: string; staf
 }
 
 const SEND: Record<string, string> = { whatsapp: "Send on WhatsApp", webchat: "Send on web chat", sms: "Send by SMS" };
-function Thread({ id, back, details }: { id: string; back: () => void; details: () => void }) {
+function Thread({ id, back, details, wide }: { id: string; back: () => void; details: () => void; wide: { hidden: boolean; toggle: () => void } }) {
   const { user, can, t, live } = useApp(); const qc = useQueryClient(); const staff = useStaff();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }), refetchInterval: live ? 30000 : 8000 });
   const [note, setNote] = useState(false); const key = `${user!.id}:${id}:${note ? "note" : "reply"}`;
@@ -144,27 +157,34 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
   const reply = can("conversations.reply"), canSend = note || (mine && !closed), busy = sending || act.isPending, name = patientName(c.contact);
   const why = closed ? "This conversation is resolved. You can still add an internal note." : other ? "Another member of staff is answering this patient." : "Take over to reply. The AI assistant stops answering when you do.";
   const submit = () => { if (body.trim() && canSend && !busy) send.mutate({ body, note, key }); else box.current?.focus(); };
-  let day = "";
+  let day = ""; const shown = new Set<string>();
   return (
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
       <header className="phd row wrap thead">
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
+        <span className="hide-s"><Avatar name={name} channel={c.channel} size={40} /></span>
         <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <div className="row wrap tactions">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
             <Button disabled={busy} onClick={async () => { if (await ask({ title: "Mark this conversation as resolved?", text: "The patient may receive a satisfaction survey.", yes: "Resolve" })) act.mutate("resolve"); }}>Resolve</Button>
           </>}
-          <span className="only-t"><Button onClick={details}>Details</Button></span>
+          <span className="only-t"><Button onClick={details}>Details</Button></span><span className="only-wide"><IconButton icon={wide.hidden ? PanelRightOpen : PanelRightClose} label={wide.hidden ? "Show patient details" : "Hide patient details"} onClick={wide.toggle} /></span>
         </div>
       </header>
       {!closed && c.escalations.filter((e: any) => e.status === "open").map((e: any) => <div key={e.id} style={{ padding: "8px 16px 0" }}><Note tone={/urgent|high/.test(e.priority) ? "bad" : "warn"}><b className="b">{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })}</b>, {when(utc(e.created_at))}</Note></div>)}
       <div className="log scroll" ref={log} role="log" aria-label={t("Messages")} tabIndex={0}>
         {c.has_older && <Note>Only the latest 500 messages are shown.</Note>}
-        {c.messages.map((m: any) => {
-          const d = date(utc(m.created_at), { weekday: "long", day: "numeric", month: "long" }), first = d !== day; day = d;
-          return <Fragment key={m.id}>{first && <p className="event">{d}</p>}<Message m={m} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} retry={mine && !closed && !busy ? () => retryTpl.mutate(m.id) : undefined} /></Fragment>;
+        {c.messages.map((m: any, i: number, all: any[]) => {
+          const d = date(utc(m.created_at), { weekday: "long", day: "numeric", month: "long" }), newDay = d !== day; day = d;
+          // Messages from the same sender within five minutes read as one group: one name, rounded as a stack, one time at the end.
+          const same = (a: any, b: any) => !!a && !!b && a.direction === b.direction && a.sender_type === b.sender_type && a.sender_user_id === b.sender_user_id && Math.abs(Date.parse(a.created_at) - Date.parse(b.created_at)) < 300000 && date(utc(a.created_at), { day: "numeric" }) === date(utc(b.created_at), { day: "numeric" });
+          const grpFirst = !same(all[i - 1], m), grpLast = !same(m, all[i + 1]);
+          const esc = (c.escalations ?? []).filter((e: any) => !shown.has(e.id) && Date.parse(e.created_at) <= Date.parse(m.created_at));
+          esc.forEach((e: any) => shown.add(e.id));
+          return <Fragment key={m.id}>{newDay && <p className="event">{d}</p>}{esc.map((e: any) => <p key={e.id} className="event sysev urgent"><AlertTriangle size={13} aria-hidden="true" />{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })} <span className="num">· {time(utc(e.created_at))}</span></p>)}<Message m={m} first={grpFirst || newDay} last={grpLast} name={name} staff={staff.name} resend={mine && !closed && !busy ? () => send.mutate({ body: m.body, note: false }) : undefined} retry={mine && !closed && !busy ? () => retryTpl.mutate(m.id) : undefined} /></Fragment>;
         })}
+        {(c.escalations ?? []).filter((e: any) => !shown.has(e.id)).map((e: any) => <p key={e.id} className="event sysev urgent"><AlertTriangle size={13} aria-hidden="true" />{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })} <span className="num">· {time(utc(e.created_at))}</span></p>)}
         {closed && <p className="event">{t("Resolved")}</p>}
       </div>
       {tpl && <TemplateSender id={id} onClose={() => setTpl(false)} onSent={done} />}
@@ -225,19 +245,19 @@ function QuickBook({ contact }: { contact: any }) {
   const free: any[] = (q.data?.items ?? []).filter((s: any) => s.start_at > hospitalNow() && s.booked_count < s.capacity).slice(0, 4);
   const ok = /^\+?\d{8,15}$/.test(contact.phone ?? "") && contact.display_name?.length > 1;
   return (
-    <section className="sect"><h3>{t("Book an appointment")}</h3>
+    <Sect title={t("Book an appointment")} open={false}>
       {contact.is_synthetic || !ok ? <p className="small sec">{t(contact.is_synthetic ? "A demo patient cannot take a real appointment time." : "This patient needs a name and a phone number first. Use the Appointments page.")}</p> : <div className="stack g8">
         <Select label="Department" value={dep} raw opts={[["", t("All departments")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.code, deptName(d, lang)])]} onChange={(e) => { setDep(e.target.value); setSlot(""); }} />
         {q.isLoading ? <Skeleton n={3} /> : free.map((s) => <button key={s.id} type="button" className="slot row" aria-pressed={slot === s.id} onClick={() => setSlot(s.id)}><span>{date(local(s.start_at), { weekday: "short", ...DM })}</span><span className="end num">{time(local(s.start_at))}</span></button>)}
         {!q.isLoading && !free.length && <p className="small sec">{t("No free times in the next 14 days.")}</p>}
         <Button block disabled={!slot} busy={book.isPending} onClick={() => book.mutate()}>{slot ? "Book this time" : "Choose a time"}</Button>
       </div>}
-    </section>
+    </Sect>
   );
 }
 function ConversationTasks({ id, contactId }: { id: string; contactId: string }) {
   const { t, can } = useApp(); const [add, setAdd] = useState(false);
-  return <section className="sect"><div className="row"><h3 className="grow">{t("Follow-ups")}</h3>{can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}</div><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</section>;
+  return <Sect title={t("Follow-ups")} action={can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</Sect>;
 }
 
 function Details({ id, back }: { id: string; back: () => void }) {
@@ -250,17 +270,17 @@ function Details({ id, back }: { id: string; back: () => void }) {
     <aside className="pane details" aria-label={t("Patient details")}>
       <header className="phd row only-m"><IconButton icon={ChevronLeft} label="Back to conversation" onClick={back} /><h2>{t("Patient details")}</h2></header>
       <div className="scroll">{!c ? (q.error ? <LoadError q={q} /> : <Skeleton n={8} />) : <>
-        <section className="sect"><h3>{t("Patient")}</h3>
+        <SavedSummary id={id} />
+        <Sect title={t("Patient")}>
           <KV rows={[["Phone", <span className="num">{c.contact.phone}</span>], ["Language", t(LANG[c.language || c.contact.preferred_language] ?? "Not known")], ["Identity", c.contact.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], seeContact && ["Consent", <Consent value={c.contact.consent_status} />],
             ["Channel", t(channelLabel(c.channel))], ["Subject", c.last_intent ? t(words(c.last_intent)) : "–"], ["Started", when(utc(c.created_at))], ["Last message", when(utc(c.updated_at))], seeContact && !!c.contact.tags?.length && ["Patient tags", c.contact.tags.join(", ")]]} />
           <Tags id={id} edit={can("conversations.reply") && !closed} />
           {seeContact && <p style={{ marginTop: 12 }}><Link className="link small" to={`/contacts?id=${c.contact.id}`}>{t("Open full record")}</Link></p>}
-        </section>
+        </Sect>
         {can("conversations.reply") && <Handover c={c} />}
-        <SavedSummary id={id} />
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
         {can("tasks.view") && <ConversationTasks id={id} contactId={c.contact.id} />}
-        {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}
+        {seeContact && <Sect title={t("History")} open={false}>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</Sect>}
       </>}</div>
     </aside>
   );
@@ -275,17 +295,20 @@ export function Inbox() {
   const [page, setPage] = useState(0); const [details, setDetails] = useState(false); const [simulate, setSimulate] = useState(false);
   const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
-  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length;
+  const [noDet, setNoDet] = useState(() => { try { return localStorage.getItem("micei_inbox_details") === "0"; } catch { return false; } }); const toggleDet = () => setNoDet((v) => { try { localStorage.setItem("micei_inbox_details", v ? "1" : "0"); } catch { /* not remembered */ } return !v; });
+  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
   const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
   const counts = useQueries({ queries: (["open", "waiting", "mine"] as View[]).map((v) => ({ queryKey: ["conversations", "count", v], queryFn: () => api(`/conversations?limit=1&${FILTER[v]}`), refetchInterval: 30000 })) }).map((x) => (x.data as any)?.total ?? null);
   const items: any[] = q.data?.items ?? [], total = q.data?.total ?? 0, filtered = !!(channel || find || Object.keys(more).length);
+  const needs = (c: any) => (c.status === "needs_human" || c.priority === "urgent") && !/resolved|closed/.test(c.status);
+  const attention = view === "waiting" || view === "resolved" ? [] : items.filter(needs), rest = items.filter((c) => !attention.includes(c));
   const row = (c: any) => {
-    const I = CHANNELS[c.channel]?.icon ?? MessageCircle, urgent = c.priority === "urgent" && !/resolved|closed/.test(c.status);
+    const urgent = c.priority === "urgent" && !/resolved|closed/.test(c.status);
     return (
       <li key={c.id}><button type="button" className="q" aria-current={c.id === id} onClick={() => pick(c.id)}>
-        <span className="chan"><I size={16} aria-hidden="true" /><span className="sr">{t(channelLabel(c.channel))}</span></span>
+        <Avatar name={patientName(c.contact)} channel={c.channel} size={40} /><span className="sr">{t(channelLabel(c.channel))}</span>
         <span style={{ minWidth: 0, display: "block" }}>
           <span className="row"><b className="b trunc grow">{patientName(c.contact)}</b>{c.unread > 0 && <span className="count">{c.unread}<span className="sr"> {t("unread")}</span></span>}<span className="cap mut num">{short(c.updated_at)}</span></span>
           <span className="small sec trunc" style={{ display: "block", ...(c.unread ? { fontWeight: 600, color: "var(--ink)" } : {}) }}>{c.last_message || "–"}</span>
@@ -295,15 +318,15 @@ export function Inbox() {
     );
   };
   return (
-    <div className={cx("inbox", details && "show-details")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
+    <div className={cx("inbox", details && "show-details", noDet && "nodet")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
       <section className="pane queue" aria-label={t("Conversations")}>
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
-          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} /></div>
-          <button type="button" className="btn fbtn" aria-expanded={fopen} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button>
+          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
           {fopen && <div className="fback" onClick={() => setFopen(false)} aria-hidden="true" />}
           <div className={cx("row wrap fpanel", fopen && "open")} style={{ gap: 6 }} role={fopen ? "dialog" : undefined} aria-label={t("Filters")}>
-            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => setMore({}))} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
+            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => { setMore({}); setChannel(""); })} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
+            <Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} />
             <Select fit label="Assigned to" value={more.assigned ?? ""} opts={[["", "Anyone"], ["me", "Me"], ["none", "Unassigned"]]} onChange={(e) => setOne("assigned", e.target.value)} />
             <Select fit label="Handled by" value={more.control ?? ""} opts={[["", "AI or staff"], ["ai", "AI"], ["human", "Staff"]]} onChange={(e) => setOne("control", e.target.value)} />
             <Select fit label="Priority" value={more.priority ?? ""} opts={[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]]} onChange={(e) => setOne("priority", e.target.value)} />
@@ -313,14 +336,14 @@ export function Inbox() {
         </div>
         </div>
         <div className="scroll" style={{ padding: 6 }}>
-          {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? <ul>{items.map(row)}</ul>
+          {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? (attention.length && rest.length ? <><h3 className="qgrp">{t("Needs attention")}<span className="num">{attention.length}</span></h3><ul>{attention.map(row)}</ul><h3 className="qgrp">{t("Other conversations")}<span className="num">{rest.length}</span></h3><ul>{rest.map(row)}</ul></> : <ul>{items.map(row)}</ul>)
             : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); setMore({}); })}>Clear filters</Button>} />
             : <State icon={InboxIcon} title={view === "waiting" ? "No one is waiting" : "No conversations"} text={view === "mine" ? "Conversations you take over appear here." : "New messages from patients will appear here."} />}
         </div>
         {total > 30 && <Pager page={page} pages={Math.ceil(total / 30)} onPage={setPage} busy={q.isFetching} />}
         {user!.app_mode !== "production" && can("conversations.reply") && <div style={{ borderTop: "1px solid var(--line)", padding: 6 }}><Button kind="quiet" sm block icon={FlaskConical} onClick={() => setSimulate(true)}>Simulate a patient message</Button></div>}
       </section>
-      {id ? <><Thread key={id} id={id} back={() => pick(null)} details={() => setDetails(!details)} /><Details key={`d${id}`} id={id} back={() => setDetails(false)} /></> : <><section className="pane thread"><State icon={MessageCircle} title="Choose a conversation" text="Select a patient in the list to read and reply." /></section><aside className="pane details" /></>}
+      {id ? <><Thread key={id} id={id} back={() => pick(null)} details={() => setDetails(!details)} wide={{ hidden: noDet, toggle: toggleDet }} /><Details key={`d${id}`} id={id} back={() => setDetails(false)} /></> : <><section className="pane thread"><State icon={MessageCircle} title="Choose a conversation" text="Select a patient in the list to read and reply." /></section><aside className="pane details" /></>}
       {simulate && <Simulator onClose={() => setSimulate(false)} onDone={(x) => { setSimulate(false); reset(() => setView("open")); if (x) pick(x); }} />}
     </div>
   );
@@ -362,7 +385,7 @@ export function Contacts() {
   const q = useQuery<any>({ queryKey: ["contacts", find, page, segment], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}${segment ? `&segment=${segment}` : ""}`, { signal }), placeholderData: keepPreviousData });
   const items: any[] = q.data?.items ?? [];
   return (
-    <div className="grid side-main split" data-open={!!id}>
+    <div className="grid side-main split frame2" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
           <FilterSheet active={segment ? 1 : 0} clear={() => { setSegment(""); setPage(0); }}><Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} /></FilterSheet>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Overview — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shared.css">
+<style>
+.filters{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.filters .sp{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px}
+.kpi{padding:14px 16px 14px;border-left:1px solid var(--line);min-width:0}
+.kpi:first-child{border-left:0}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between}
+.kpi .v{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:6px;display:flex;align-items:baseline;gap:3px}
+.kpi .v{height:36px}.kpi .v small{line-height:1;font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.kpi .d{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12px;color:var(--muted)}
+.kpi .sk{margin-top:10px;height:28px}
+.kpi .sk svg{width:100%;height:28px;display:block}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--brand);vertical-align:middle;margin-right:6px}
+.legend i.p{border-top:1.5px dashed var(--faint)}
+.ch-row{display:grid;grid-template-columns:12px 1fr auto 56px;gap:8px;align-items:center;height:36px;border-top:1px solid var(--line)}
+.ch-row:first-child{border-top:0}
+.ch-row .sw8{width:10px;height:10px;border-radius:2px}
+.stack{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px;margin:6px 0 10px}
+.stack i{display:block}
+.sla-r{padding:12px 0;border-top:1px solid var(--line)}
+.sla-r:first-of-type{border-top:0;padding-top:4px}
+.sla-r .top{display:flex;align-items:baseline;gap:8px}
+.sla-r .top b{font-weight:500}
+.sla-r .top .pc{margin-left:auto;font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sla-r .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.tk{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.hm{display:grid;grid-template-columns:36px repeat(16,1fr);gap:3px;align-items:center}
+.hm .c{height:22px;border-radius:3px}
+.hm .rl,.hm .cl{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hm .cl{text-align:center}
+.scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.scale span.g{display:flex;gap:2px}.scale span.g i{width:20px;height:10px;border-radius:2px}
+</style></head><body>
+<main>
+<div class="ph">
+  <div class="ph-row">
+    <div><div class="crumb">Insights</div><h1>Overview</h1><p>Contact-centre volume, response times and service levels across all channels.</p></div>
+    <div class="acts"><button class="btn"><i data-ic="dl"></i>Export</button><button class="btn pri"><i data-ic="plus"></i>New report</button></div>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Overview</button><button role="tab" aria-selected="false">Channels</button><button role="tab" aria-selected="false">Team</button><button role="tab" aria-selected="false">AI assistant</button><button role="tab" aria-selected="false">Satisfaction</button></div>
+</div>
+<div class="wrap">
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Period"><button aria-pressed="false">7 days</button><button aria-pressed="true">30 days</button><button aria-pressed="false">90 days</button><button aria-pressed="false">Custom</button></div>
+    <select class="select sm" style="width:148px" aria-label="Channel"><option>All channels</option></select>
+    <select class="select sm" style="width:148px" aria-label="Branch"><option>All departments</option></select>
+    <label style="display:flex;align-items:center;gap:8px;margin-left:8px;color:var(--ink-2)"><button class="sw" role="switch" aria-checked="true" aria-label="Compare with previous period"></button>Compare with previous period</label>
+    <div class="sp"><i data-ic="clock" data-s="14"></i>Nov 28 – Dec 27, 2026 · updated 09:41</div>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Key indicators"></section>
+
+  <div class="grid" style="margin-bottom:16px">
+    <section class="pn sp8">
+      <div class="pn-h"><div><h2>Conversations per day</h2><small>All channels · weekends shaded</small></div>
+        <div class="r legend"><span><i></i>Nov 28 – Dec 27</span><span><i class="p"></i>Oct 29 – Nov 27</span></div></div>
+      <div class="pn-b" style="padding-top:4px"><svg id="vol" viewBox="0 0 880 262" width="100%" role="img" aria-label="Daily conversations, current vs previous 30 days"></svg></div>
+    </section>
+    <section class="pn sp4">
+      <div class="pn-h"><div><h2>Channel mix</h2><small>Share of conversations, 30 days</small></div></div>
+      <div class="pn-b">
+        <div class="stack" id="stack"></div>
+        <div id="chs"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid" style="margin-bottom:16px">
+    <section class="pn sp8">
+      <div class="pn-h"><div><h2>Agent performance</h2><small>Human-handled conversations, 30 days</small></div><div class="r"><button class="btn sm">Columns</button><button class="btn sm">View all</button></div></div>
+      <div style="padding:12px 0 0;flex:1">
+      <table class="tbl"><thead><tr><th style="padding-left:16px">Agent</th><th class="r">Handled</th><th class="r">First response</th><th class="r">Resolved</th><th class="r">CSAT</th><th style="width:120px">Load today</th><th class="r" style="padding-right:16px">14 days</th></tr></thead><tbody id="ag"></tbody></table></div>
+    </section>
+    <section class="pn sp4">
+      <div class="pn-h"><div><h2>Service levels</h2><small>Attainment against target</small></div></div>
+      <div class="pn-b" id="sla"></div>
+    </section>
+  </div>
+
+  <section class="pn">
+    <div class="pn-h"><div><h2>Activity by weekday and hour</h2><small>Inbound conversations started, 30 days · local time (WAT)</small></div>
+      <div class="r scale">Fewer<span class="g" id="scale"></span>More</div></div>
+    <div class="pn-b" style="padding-top:12px"><div class="hm" id="hm" role="img" aria-label="Heat grid of inbound conversations by weekday and hour; peak Monday 09:00 to 11:00"></div>
+      <p style="margin-top:12px;color:var(--ink-2)"><b style="font-weight:600">Peak load:</b> Monday 09:00–11:00 averages 34 new conversations per hour — 2.1× the weekday mean. Weekend traffic is 51% of a weekday.</p></div>
+  </section>
+</div>
+</main>
+<script src="shared.js"></script>
+<script>
+buildTop('Insights','Overview');
+const cur=mkSeries(11,30,196,102,5), prev=mkSeries(23,30,181,96,2);
+const sum=a=>a.reduce((x,y)=>x+y,0); const tot=sum(cur), ptot=sum(prev), dl=((tot/ptot-1)*100).toFixed(1);
+const A='<svg viewBox="0 0 12 12"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const V='<svg viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const K=[
+ ['Conversations',fmt(tot),'',(dl>0?'+':'')+dl+'%','up',cur.slice(-14)],
+ ['Median first response','1m 42s','','−12.4%','up',mkSeries(5,14,100,100,0).map(x=>200-x)],
+ ['Resolution rate','87.3','%','+1.9 pts','up',mkSeries(7,14,87,87,0)],
+ ['SLA attainment','94.1','%','−0.6 pts','dn',mkSeries(9,14,94,94,0).reverse()],
+ ['CSAT','4.62','/ 5','+0.08','up',mkSeries(13,14,46,46,0)],
+ ['Resolved by AI alone','61.4','%','+3.2 pts','up',mkSeries(17,14,60,60,0)]];
+document.getElementById('kpis').innerHTML=K.map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+(k[2]?'<small>'+k[2]+'</small>':'')+'</div><div class="d"><span class="dlt '+(k[4])+'">'+(k[3][0]==='−'?V:A)+k[3]+'</span>vs prev. 30 days</div><div class="sk" data-k></div></div>').join('');
+document.querySelectorAll('[data-k]').forEach((e,i)=>spark(e,K[i][5],{w:200,h:28,stroke:K[i][4]==='dn'?'#B8322A':'#1088B0',fill:K[i][4]==='dn'?'#FCECEA':'#EBF6FA'}));
+/* volume chart */
+(function(){
+ const W=880,H=262,L=34,R=104,T=12,B=26,pw=W-L-R,ph=H-T-B,max=300;
+ const X=i=>L+i/29*pw, Y=v=>T+ph-v/max*ph;
+ let s='';
+ // weekend bands (day idx where dow Sat/Sun, start Sat)
+ for(let i=0;i<30;i++){const d=(5+i)%7;if(d>=5)s+='<rect x="'+(X(i)-pw/58)+'" y="'+T+'" width="'+(pw/29)+'" height="'+ph+'" fill="#F1F3F6"/>'}
+ [0,100,200,300].forEach(v=>{s+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(v?'#E6E9EE':'#D5DAE1')+'"/><text class="ax" x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>'});
+ const dates=['Nov 28','Dec 3','Dec 8','Dec 13','Dec 18','Dec 23','Dec 27'];[0,5,10,15,20,25,29].forEach((i,k)=>{s+='<text class="ax" x="'+X(i)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===29?'end':'middle')+'">'+dates[k]+'</text>'});
+ const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ s+='<path d="'+path(cur)+' L'+X(29)+' '+Y(0)+' L'+X(0)+' '+Y(0)+'Z" fill="#EBF6FA" opacity=".9"/>';
+ s+='<path d="'+path(prev)+'" fill="none" stroke="#8A94A2" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>';
+ s+='<path d="'+path(cur)+'" fill="none" stroke="#1088B0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+ // peak
+ const pk=cur.indexOf(Math.max(...cur));
+ s+='<circle cx="'+X(pk)+'" cy="'+Y(cur[pk])+'" r="4" fill="#fff" stroke="#086088" stroke-width="2"/><text class="lbl" x="'+X(pk)+'" y="'+(Y(cur[pk])-10)+'" text-anchor="middle" fill="#086088">'+cur[pk]+' · peak</text>';
+ // end labels: name + period total, collision-safe
+ s+='<circle cx="'+X(29)+'" cy="'+Y(cur[29])+'" r="3.5" fill="#1088B0"/><circle cx="'+X(29)+'" cy="'+Y(prev[29])+'" r="3" fill="#8A94A2"/>';
+ let yc=Y(cur[29]),yp=Y(prev[29]);const up=yc<yp;let y1=up?yc:yp,y2=up?yp:yc;if(y2-y1<34)y2=y1+34;
+ const lab=(y,n,t,c)=>'<text class="lbl" x="'+(X(29)+12)+'" y="'+(y-2)+'" fill="'+c+'">'+n+'</text><text class="ax" x="'+(X(29)+12)+'" y="'+(y+12)+'">'+t+'</text>';
+ s+=up?lab(y1,'Current',fmt(tot),'#086088')+lab(y2,'Previous',fmt(ptot),'#5B6674'):lab(y1,'Previous',fmt(ptot),'#5B6674')+lab(y2,'Current',fmt(tot),'#086088');
+ document.getElementById('vol').innerHTML=s;
+})();
+/* channels */
+(function(){
+ const C=[['WhatsApp',52,'#086088'],['Web chat',21,'#1088B0'],['Phone',14,'#5BB0CC'],['SMS',8,'#9ACFE0'],['Email',5,'#CDE6F0']];
+ const dls=['+11.2%','+6.0%','−4.1%','+2.3%','−9.8%'];
+ document.getElementById('stack').innerHTML=C.map(c=>'<i style="width:'+c[1]+'%;background:'+c[2]+'"></i>').join('');
+ document.getElementById('chs').innerHTML=C.map((c,i)=>'<div class="ch-row"><span class="sw8" style="background:'+c[2]+'"></span><span>'+c[0]+'</span><span class="num" style="color:var(--muted)">'+fmt(Math.round(tot*c[1]/100))+'</span><span class="num" style="text-align:right;font-weight:600">'+c[1]+'%</span></div>').join('')+
+ '<p style="margin-top:12px;color:var(--muted);font-size:12px;line-height:16px">WhatsApp share grew 4.3 pts versus the previous period; phone volume fell after the new self-service appointment flow.</p>';
+})();
+/* agents */
+(function(){
+ const R=[['A','Test Agent A','Reception · FR/EN',412,'1m 12s','92%','4.8',78,'on',1],['B','Test Agent B','Reception · EN',388,'1m 31s','90%','4.7',64,'on',2],['C','Test Agent C','Appointments · FR',341,'1m 58s','88%','4.6',92,'on',3],['D','Test Agent D','Insurance desk · EN',297,'2m 24s','85%','4.5',41,'away',4],['E','Test Agent E','Optical · FR',264,'1m 49s','89%','4.7',55,'on',5],['F','Test Agent F','Reception · FR',203,'3m 06s','81%','4.2',12,'off',6]];
+ document.getElementById('ag').innerHTML=R.map(r=>'<tr><td style="padding-left:16px"><div class="who"><span class="avatar n">'+r[0]+'</span><div><b>'+r[1]+'</b><small><span class="status-dot '+r[8]+'" style="width:6px;height:6px;margin-right:5px"></span>'+r[2]+'</small></div></div></td><td class="r num">'+r[3]+'</td><td class="r num" '+(parseFloat(r[4])>2.9?'style="color:var(--danger);font-weight:500"':'')+'>'+r[4]+'</td><td class="r num">'+r[5]+'</td><td class="r num">'+r[6]+'</td><td><div class="bar"><i style="width:'+r[7]+'%;'+(r[7]>85?'background:#955406':'')+'"></i></div></td><td class="r" style="padding-right:16px"><span data-s="'+r[9]+'" style="display:inline-block;width:72px;vertical-align:middle"></span></td></tr>').join('');
+ document.querySelectorAll('[data-s]').forEach(e=>spark(e,mkSeries(+e.dataset.s*7,14,10,10,0),{w:72,h:24,fill:'transparent'}));
+})();
+/* SLA */
+document.getElementById('sla').innerHTML=[['First response ≤ 5 min',94.1,90,'1,204 of 1,279','ok','Met'],['Resolution ≤ 24 h',88.7,85,'3,951 of 4,455','ok','Met'],['Escalation handled ≤ 15 min',79.2,85,'137 of 173','danger','Below target']].map(s=>
+ '<div class="sla-r"><div class="top"><b>'+s[0]+'</b><span class="pc">'+s[1]+'%</span></div><div class="bar" style="margin-top:8px;overflow:visible"><i style="width:'+s[1]+'%;background:'+(s[4]==='ok'?'#1088B0':'#B8322A')+'"></i><span class="tk" style="left:'+s[2]+'%" title="Target"></span></div><div class="meta"><span>Target '+s[2]+'% · '+s[3]+'</span><span class="badge '+(s[4]==='ok'?'ok':'danger')+'">'+s[5]+'</span></div></div>').join('')+
+ '<p style="color:var(--muted);font-size:12px;line-height:16px;border-top:1px solid var(--line);padding-top:12px">36 escalations breached the 15-minute window; 24 of them between 12:00 and 14:00.</p>';
+/* heat */
+(function(){
+ const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],r=rng(5);let s='<span></span>';
+ for(let h=6;h<22;h++)s+='<span class="cl">'+String(h).padStart(2,'0')+'</span>';
+ const ramp=['#F4FAFC','#D3EBF4','#9ACFE0','#5BB0CC','#1088B0','#086088'];
+ days.forEach((d,di)=>{s+='<span class="rl">'+d+'</span>';for(let h=6;h<22;h++){let v=Math.exp(-Math.pow((h-10)/2.6,2))*1+Math.exp(-Math.pow((h-15)/2.8,2))*.65;v*=di>=5?.5:1;v*=di===0?1.15:1;v+=r()*.12;const k=Math.min(5,Math.floor(v*5));s+='<span class="c" style="background:'+ramp[k]+'" title="'+d+' '+h+':00"></span>'}});
+ document.getElementById('hm').innerHTML=s;
+ document.getElementById('scale').innerHTML=ramp.map(c=>'<i style="background:'+c+'"></i>').join('');
+})();
+</script></body></html>

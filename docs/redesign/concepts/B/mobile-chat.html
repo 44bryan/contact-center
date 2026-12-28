@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat - MICEI Connect mobile (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.ch-top{flex:none;display:flex;align-items:center;gap:4px;height:60px;padding:0 4px;background:#fff;border-bottom:1px solid var(--line)}
+.ch-top .t{flex:1;min-width:0;margin-left:2px}
+.ch-top .t b{display:block;font-size:16px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-top .t span{display:flex;gap:6px;align-items:center;font-size:12px;line-height:16px;color:var(--ink-3);white-space:nowrap}
+.strip2{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 16px;background:var(--brand-50);border-bottom:1px solid var(--brand-100);font-size:13px;color:var(--ink);width:100%;border-left:0;border-right:0;border-top:0;text-align:left}
+.strip2 span.tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 8px;display:flex;flex-direction:column;gap:4px;background:#FAFBFC}
+.thread .msgs{display:contents}
+.thread .msg{max-width:88%}
+.thread .note{width:88%;max-width:88%}
+.thread .bub{font-size:15px;line-height:22px}
+.thread .sep{margin:6px 0}
+.sheet{flex:none;background:#fff;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(20,33,43,.06);padding:0 12px max(12px,env(safe-area-inset-bottom));margin-top:-1px;position:relative}
+.grab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;border:0;background:none;position:relative;padding:6px 0 2px}
+.grab .bar{width:36px;height:4px;border-radius:2px;background:var(--line-2)}
+.grab .gl{display:flex;gap:4px;align-items:center;font-size:12px;line-height:16px;color:var(--ink-3);font-weight:500}
+.sheet.open .grab .gl i,.sheet.open .grab .gl .i{transform:rotate(180deg)}
+.actions{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 10px}
+.sheet.open .actions{display:grid}
+.act{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:64px;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;font-weight:500;color:var(--ink-2)}
+.act .i{color:var(--brand-700)}
+.qr{padding:2px 0 10px;margin:0 -12px}
+.qr .hscroll{padding:0 12px}
+.qr .chip{height:36px;border-radius:18px;font-size:14px}
+.comp{display:flex;align-items:flex-end;gap:8px}
+.comp .field-wrap{flex:1;min-width:0;border:1px solid var(--line-2);border-radius:22px;background:#fff;display:flex;align-items:flex-end;min-height:44px}
+.comp textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:none;font-size:16px;line-height:22px;padding:11px 4px 11px 16px;height:44px}
+.comp .field-wrap:focus-within{border-color:var(--brand-600);box-shadow:0 0 0 3px rgba(16,136,176,.18)}
+.sendb{width:44px;height:44px;border-radius:50%;background:var(--brand-600);color:#fff;border:0;display:grid;place-items:center;flex:none}
+.sendb:active{background:var(--brand-800)}
+.ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--ink-3);border-radius:50%;flex:none}
+.hint2{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);padding:0 4px 8px}
+</style>
+</head>
+<body>
+<div class="m">
+  <header class="ch-top">
+    <a class="btn ghost icon touch" href="mobile-conversations.html" aria-label="Back to inbox"><i data-i="cl" class="lg"></i></a>
+    <span class="avw"><span class="av lg">CN</span></span>
+    <div class="t"><b>Claire Nkodo</b><span><i data-ch="wa"></i>WhatsApp &middot; French &middot; <span class="sla ok" style="height:18px"><i data-i="clock" class="xs"></i>38m</span></span></div>
+    <button class="btn ghost icon touch" aria-label="Call patient"><i data-i="phone"></i></button>
+    <button class="btn ghost icon touch" aria-label="Patient details"><i data-i="user"></i></button>
+  </header>
+  <button class="strip2" aria-expanded="false"><i data-i="sparkles" class="sm" style="color:var(--brand-600)"></i><span class="tx"><b style="font-weight:600">AI summary</b> &middot; Wants an earlier slot; Tue 29, 09:00 accepted</span><i data-i="cd" class="sm" style="color:var(--ink-3)"></i></button>
+
+  <div class="thread" id="thread" role="log" aria-label="Messages">
+    <div class="sep">Today</div>
+    <div class="msg in"><div class="bub">Bonjour, puis-je avancer mon rendez-vous de jeudi&nbsp;?<div class="file" style="min-width:0"><span class="ficon">PDF</span><span><span class="fn" style="display:block">ordonnance.pdf</span><span class="fs">214 KB</span></span></div></div><div class="foot">10:31</div></div>
+    <div class="msg ai out"><span class="who"><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i>AI assistant</span><div class="bub">Je transfère votre demande à un conseiller pour vérifier les disponibilités.</div><div class="foot">10:32 <i data-i="check2" class="xs tick read"></i></div></div>
+        <div class="note"><div class="nh"><i data-i="lock" class="xs"></i>Internal note &middot; 10:41</div>Dr. Fouda's assistant confirms Tue 09:00 is free.</div>
+    <div class="msg out"><span class="who">Aline M.</span><div class="bub">Un créneau est libre mardi 29 à 09:00. Cela vous convient-il&nbsp;?</div><div class="foot">10:43 <i data-i="check2" class="xs tick"></i> Delivered</div></div>
+    <div class="msg out failed cont"><div class="bub">Je vous envoie le plan d'accès par message.</div><div class="foot fail"><i data-i="alert" class="xs"></i>Not delivered &middot; <a href="#" style="min-height:24px;display:inline-flex;align-items:center">Retry</a></div></div>
+    <div class="sep new">2 new messages</div>
+    <div class="msg in"><div class="bub">Mardi 09:00, c'est parfait, merci beaucoup !</div></div>
+    <div class="msg in cont"><div class="bub">Pouvez-vous m'envoyer l'adresse exacte&nbsp;?</div><div class="foot">10:52</div></div>
+  </div>
+
+  <section class="sheet" id="sheet" aria-label="Reply">
+    <button class="grab" id="grab" aria-expanded="false" aria-controls="actions"><span class="bar"></span><span class="gl">Actions: Resolve, Transfer, Note, Book<i data-i="cu" class="xs"></i></span></button>
+    <div class="actions" id="actions">
+      <button class="act"><i data-i="checkc"></i>Resolve</button>
+      <button class="act"><i data-i="transfer"></i>Transfer</button>
+      <button class="act"><i data-i="lock"></i>Note</button>
+      <button class="act"><i data-i="calendar"></i>Book</button>
+    </div>
+    <div class="qr"><div class="hscroll" aria-label="Suggested replies">
+      <button class="chip"><i data-i="sparkles" class="sm"></i>Confirmer mardi 09:00</button>
+      <button class="chip">Envoyer l'adresse</button>
+      <button class="chip">Rappeler l'ordonnance</button>
+      <button class="chip"><i data-i="zap" class="sm"></i>Réponses</button>
+    </div></div>
+    <div class="comp">
+      <button class="ib" aria-label="Attach file"><i data-i="paperclip"></i></button>
+      <div class="field-wrap"><label class="sr" for="m">Message</label><textarea id="m" rows="1" placeholder="Message"></textarea><button class="ib" aria-label="WhatsApp template" style="width:40px;height:44px"><i data-i="template"></i></button></div>
+      <button class="sendb" aria-label="Send"><i data-i="send"></i></button>
+    </div>
+  </section>
+</div>
+<script src="common.js"></script>
+<script>
+ const t=document.getElementById('thread');const down=()=>t.scrollTop=t.scrollHeight;down();document.fonts.ready.then(down);window.addEventListener('load',down);
+ const g=document.getElementById('grab'),sh=document.getElementById('sheet');
+ g.addEventListener('click',()=>{const o=sh.classList.toggle('open');g.setAttribute('aria-expanded',o);setTimeout(down,0)});
+</script>
+</body>
+</html>

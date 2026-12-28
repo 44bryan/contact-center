@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — MICEI Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>.stack{display:flex;flex-direction:column;gap:16px}.hr{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;align-items:end;padding:8px 16px}.hr .d{padding-bottom:6px;font-weight:500}</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" data-active="settings"></aside>
+<div class="main">
+  <header class="topbar">
+    <div class="crumbs"><span>Administration</span><span>/</span><b>Settings</b></div>
+    <div class="sp"></div>
+    <label class="search"><i data-i="search"></i><input placeholder="Search patients, conversations, tickets" aria-label="Global search"><kbd>/</kbd></label>
+    <div class="seg" aria-label="Language"><button aria-pressed="true">EN</button><button aria-pressed="false">FR</button></div>
+    <button class="btn ghost icon" aria-label="Notifications"><i data-i="bell"></i></button>
+  </header>
+  <main class="page">
+    <div class="ph"><div><h1>Settings</h1><p>Configuration for the Yaoundé contact centre</p></div></div>
+    <div class="set">
+      <nav class="sub-nav" aria-label="Settings sections">
+        <a href="#" aria-current="page">General</a><a href="#">Channels</a><a href="#">Working hours</a><a href="#">Service targets (SLA)</a><a href="#">AI behaviour</a><a href="#">Notifications</a><a href="#">Users and roles</a><a href="#">Privacy and retention</a><a href="#">Integrations</a>
+      </nav>
+      <div class="stack">
+        <section class="panel">
+          <div class="sec-h"><h2>Organisation</h2><p>Shown to patients in messages and on the web chat widget.</p></div>
+          <div class="frm">
+            <div class="field"><label for="o1">Display name</label><input id="o1" class="input lg" value="MICEI — Magrabi ICO Cameroon Eye Institute"></div>
+            <div class="field"><label for="o2">Public phone number</label><input id="o2" class="input lg" value="+237 6XX XX XX XX"><span class="hint">Used in automatic replies when a call is needed.</span></div>
+            <div class="field"><label for="o3">Default language</label><select id="o3" class="select lg"><option>Français</option><option>English</option></select></div>
+            <div class="field"><label for="o4">Time zone</label><select id="o4" class="select lg"><option>Africa/Douala (WAT, UTC+1)</option></select></div>
+            <div class="field full"><label for="o5">Greeting message</label><textarea id="o5" class="textarea">Bonjour, bienvenue au MICEI. Comment pouvons-nous vous aider ?</textarea><span class="hint">Sent once at the start of every new conversation. 62 of 320 characters.</span></div>
+          </div>
+          <div class="pf"><button class="btn lg">Cancel</button><button class="btn primary lg">Save changes</button></div>
+        </section>
+
+        <section class="panel">
+          <div class="sec-h"><h2>Service targets</h2><p>Timers shown in the inbox turn amber at 80% of the target and red when exceeded.</p></div>
+          <div class="frm" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="field"><label for="s1">First reply</label><select id="s1" class="select lg"><option>3 minutes</option><option>5 minutes</option></select></div>
+            <div class="field"><label for="s2">Follow-up reply</label><select id="s2" class="select lg"><option>10 minutes</option></select></div>
+            <div class="field"><label for="s3">Resolution</label><div style="position:relative"><input id="s3" class="input lg err" value="0" aria-describedby="s3e" aria-invalid="true"></div><span class="hint" id="s3e" style="color:var(--bad)">Enter a value of at least 1 hour.</span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="sec-h"><h2>Automation</h2><p>Control what the AI assistant may do without a person.</p></div>
+          <div class="srow"><div><b>AI assistant replies automatically</b><span class="d">Answers questions from the knowledge base in French and English.</span></div><label class="sw"><input type="checkbox" checked aria-label="AI assistant replies automatically"><i></i></label></div>
+          <div class="srow"><div><b>Allow booking of appointments</b><span class="d">AI may book general consultations. Specialist changes are always handed to staff.</span></div><label class="sw"><input type="checkbox" checked aria-label="Allow booking of appointments"><i></i></label></div>
+          <div class="srow"><div><b>Hand over after repeated misunderstanding</b><span class="d">Escalate after 2 unanswered questions in a row.</span></div><label class="sw"><input type="checkbox" checked aria-label="Hand over after repeated misunderstanding"><i></i></label></div>
+          <div class="srow"><div><b>Reply outside working hours</b><span class="d">Currently off: patients receive the out-of-hours message only.</span></div><label class="sw"><input type="checkbox" aria-label="Reply outside working hours"><i></i></label></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div></div>
+<script src="app.js"></script>
+</body></html>

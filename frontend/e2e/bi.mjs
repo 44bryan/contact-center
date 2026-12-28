@@ -6,18 +6,12 @@ const b = await launch(), ok = (c, m) => { if (!c) throw Error(m); console.log('
 try {
   const p = await open(b, { w: 1400, h: 1000, path: '/' });
   await p.getByText('Conversations', { exact: true }).first().waitFor();
-  const before = await p.locator('main').innerText();
-  await p.getByLabel('From').fill('2020-01-01'); await p.getByLabel('To').fill('2020-01-31');
-  await p.getByText('No conversations in this period').first().waitFor({ timeout: 10000 });
-  ok(true, 'a date range in the past shows an honest empty state, not invented numbers');
-  await p.getByRole('button', { name: 'Clear the dates' }).click();
-  await p.getByText('Conversations', { exact: true }).first().waitFor();
-  await p.getByLabel('Department').selectOption({ index: 1 });
-  await p.waitForTimeout(1200);
-  ok(!/NaN|undefined/.test(await p.locator('main').innerText()), 'a department filter shows no broken values');
+  for (const label of ['24 h', '7 days', '12 months', '30 days']) { await p.getByRole('button', { name: label, exact: true }).click(); await p.waitForTimeout(900); ok(!/NaN|undefined/.test(await p.locator('main').innerText()), 'period ' + label + ' shows no broken values'); }
+  // The free date range, channel and department filters were removed from the dashboard on purpose; one period selector remains.
+  ok(await p.getByLabel('From').count() === 0 && await p.getByRole('button', { name: 'Export CSV' }).count() === 0, 'dashboard has no date inputs and no export button');
   await p.evaluate(axeSrc);
   const v = await p.evaluate(async () => (await axe.run(document.body, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map(x => `${x.id}: ${x.nodes[0].html.slice(0, 90)}`));
-  ok(!v.length, 'no accessibility violations on the dashboard with filters ' + v.join(' | '));
+  ok(!v.length, 'no accessibility violations on the dashboard ' + v.join(' | '));
   ok(p.errs.length === 0, 'no page errors ' + p.errs.join(' | '));
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1; }
 await b.close();

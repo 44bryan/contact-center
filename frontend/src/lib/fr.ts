@@ -3028,6 +3028,88 @@ The call is connected. Type what the caller says, or press a key.|L’appel est 
 The caller was passed to staff. This transfer is simulated.|L’appelant a été transféré au personnel. Ce transfert est simulé.
 Filters|Filtres
 {n} active|{n} actifs
+24 h|24 h
+7 days|7 jours
+30 days|30 jours
+90 days|90 jours
+12 months|12 mois
+vs period before|vs période préc.
+Weekends|Week-ends
+Total|Total
+Difference|Écart
+{n} peak|{n} (pic)
+Share of conversations|Part des conversations
+Other conversations|Autres conversations
+Conversations fall on {n} of the {m} days shown, so each day is a column.|Les conversations tombent sur {n} des {m} jours affichés ; chaque jour est donc une colonne.
+Browse {n} templates|Parcourir {n} modèles
+Layout|Mise en page
+Colours|Couleurs
+All layouts|Toutes les mises en page
+All colours|Toutes les couleurs
+{n} templates|{n} modèles
+Logo address|Adresse du logo
+A picture on the web, starting with https://. Shown at the top of the email.|Une image sur le web, commençant par https://. Affichée en haut de l'email.
+Designs|Modèles
+Kind of message|Type de message
+All kinds|Tous les types
+{n} designs|{n} modèles
+Copied. Create it in WhatsApp Manager; Meta must approve it before it can be sent.|Copié. Créez-le dans WhatsApp Manager ; Meta doit l'approuver avant l'envoi.
+Could not copy. Select the text and copy it.|Copie impossible. Sélectionnez le texte et copiez-le.
+These are starting points to copy. WhatsApp only delivers templates that Meta has approved, so create the copy in WhatsApp Manager, wait for approval, then update the templates here.|Ce sont des points de départ à copier. WhatsApp ne distribue que les modèles approuvés par Meta : créez la copie dans WhatsApp Manager, attendez l'approbation, puis mettez à jour les modèles ici.
+Folders|Dossiers
+Reading pane|Volet de lecture
+Connect WhatsApp|Connecter WhatsApp
+Step by step. Passwords and tokens are kept on the server, never in this screen.|Pas à pas. Les mots de passe et jetons restent sur le serveur, jamais dans cet écran.
+In Meta for Developers|Dans Meta for Developers
+Create an app with the WhatsApp product. Use the free TEST phone number first, and add only authorised test recipients.|Créez une application avec le produit WhatsApp. Utilisez d'abord le numéro de TEST gratuit et n'ajoutez que des destinataires de test autorisés.
+Tell Meta where to send messages|Indiquez à Meta où envoyer les messages
+In WhatsApp, Configuration, paste this callback address. It must be a public https address, so use your hosted address, not localhost.|Dans WhatsApp, Configuration, collez cette adresse de rappel. Elle doit être une adresse https publique : utilisez l'adresse hébergée, pas localhost.
+Callback address|Adresse de rappel
+Verify token|Jeton de vérification
+Make a random token, paste it in Meta, and give the same value to your IT administrator.|Générez un jeton aléatoire, collez-le dans Meta et donnez la même valeur à votre administrateur informatique.
+Make another|En générer un autre
+Make a token|Générer un jeton
+This token is shown once and is not saved by this system. Set it on the server as WHATSAPP_VERIFY_TOKEN.|Ce jeton n'est affiché qu'une fois et n'est pas enregistré par ce système. Définissez-le sur le serveur comme WHATSAPP_VERIFY_TOKEN.
+Give the server its settings|Donnez ses paramètres au serveur
+An IT administrator sets these in the server environment and restarts it. Copy the values from Meta; do not send them by email or chat.|Un administrateur informatique les définit dans l'environnement du serveur puis le redémarre. Copiez les valeurs depuis Meta ; ne les envoyez pas par email ou chat.
+Check the connection|Vérifier la connexion
+The test signs in to Meta and reads the phone number. It sends no message to any patient.|Le test se connecte à Meta et lit le numéro de téléphone. Il n'envoie aucun message à un patient.
+Going live|Passage en production
+Real messages to patients stay off until the hospital approves and IT switches on WHATSAPP_LIVE_ENABLED. Until then, sends are simulated and nothing reaches a phone.|Les messages réels aux patients restent désactivés tant que l'hôpital n'a pas approuvé et que l'informatique n'a pas activé WHATSAPP_LIVE_ENABLED. D'ici là, les envois sont simulés et rien n'atteint un téléphone.
+Address copied|Adresse copiée
+Token copied|Jeton copié
+Loading…|Chargement…
+Add a provider in AI Providers (a local Ollama or vLLM address needs no key).|Ajoutez un fournisseur dans Fournisseurs d'IA (une adresse Ollama ou vLLM locale n'a pas besoin de clé).
+Put its key in the server environment, never in this screen.|Placez sa clé dans l'environnement du serveur, jamais dans cet écran.
+Choose which AI job uses it under AI tasks.|Choisissez quelle tâche d'IA l'utilise dans Tâches d'IA.
+Press Test.|Appuyez sur Tester.
+Create a Meta app with the WhatsApp product and a TEST phone number.|Créez une application Meta avec le produit WhatsApp et un numéro de TEST.
+Set the five WHATSAPP_ values on the server.|Définissez les cinq valeurs WHATSAPP_ sur le serveur.
+Register https://<your address>/webhooks/whatsapp as the callback with the verify token.|Enregistrez https://<votre adresse>/webhooks/whatsapp comme rappel avec le jeton de vérification.
+Add only authorised test recipients. Keep WHATSAPP_LIVE_ENABLED off until the hospital approves.|N'ajoutez que des destinataires de test autorisés. Laissez WHATSAPP_LIVE_ENABLED désactivé jusqu'à l'accord de l'hôpital.
+Create a dedicated mailbox for the contact centre.|Créez une boîte mail dédiée au centre de contact.
+Set SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD and SMTP_FROM; add IMAP_* for incoming mail.|Définissez SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD et SMTP_FROM ; ajoutez IMAP_* pour le courrier entrant.
+Press Test: it connects and signs in but sends nothing.|Appuyez sur Tester : il se connecte et s'authentifie mais n'envoie rien.
+Send a test newsletter to an isolated mailbox first.|Envoyez d'abord une newsletter de test à une boîte isolée.
+Get the gateway's HTTP address and token from the provider.|Obtenez l'adresse HTTP et le jeton de la passerelle auprès du fournisseur.
+Set SMS_API_URL and SMS_API_TOKEN, and the field names the gateway expects.|Définissez SMS_API_URL et SMS_API_TOKEN, ainsi que les noms de champs attendus par la passerelle.
+Test with one authorised number in the provider's console.|Testez avec un seul numéro autorisé dans la console du fournisseur.
+Collect the PBX details listed in docs/TELEPHONY_INTEGRATION.md.|Rassemblez les informations du PBX listées dans docs/TELEPHONY_INTEGRATION.md.
+Create a restricted AMI or ARI user for this application.|Créez un utilisateur AMI ou ARI restreint pour cette application.
+Nothing connects until IT approves the network path.|Rien ne se connecte tant que l'informatique n'a pas approuvé le chemin réseau.
+Ask the EHR supplier for the API documents listed in docs/EHR_INTEGRATION_REQUIREMENTS.md.|Demandez au fournisseur du DME les documents d'API listés dans docs/EHR_INTEGRATION_REQUIREMENTS.md.
+A read-only service account and a test environment are needed first.|Un compte de service en lecture seule et un environnement de test sont nécessaires d'abord.
+Generate a key (see .env.example), keep a copy outside the server.|Générez une clé (voir .env.example) et gardez une copie hors du serveur.
+Test a restore on a copy.|Testez une restauration sur une copie.
+Add the website address to CORS_ORIGINS.|Ajoutez l'adresse du site web à CORS_ORIGINS.
+Paste the snippet from Website chat into the page.|Collez l'extrait de Chat web dans la page.
+Run python -m app.worker as its own service, with RUN_SCHEDULER=false on the API.|Exécutez python -m app.worker comme service distinct, avec RUN_SCHEDULER=false sur l'API.
+Check this row shows a recent cycle.|Vérifiez que cette ligne montre un cycle récent.
+SQLite is fine for a pilot. For production use PostgreSQL (docs/POSTGRESQL_MIGRATION.md).|SQLite convient pour un pilote. En production, utilisez PostgreSQL (docs/POSTGRESQL_MIGRATION.md).
+Set WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET.|Définissez WHATSAPP_VERIFY_TOKEN et WHATSAPP_APP_SECRET.
+The address must be public HTTPS.|L'adresse doit être en HTTPS public.
+Choose a speech-to-text provider under AI tasks (a local one works).|Choisissez un fournisseur de reconnaissance vocale dans Tâches d'IA (un fournisseur local convient).
+No transcript is made until a provider is set. Voice notes stay playable either way.|Aucune transcription n'est faite tant qu'un fournisseur n'est pas défini. Les messages vocaux restent écoutables dans tous les cas.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

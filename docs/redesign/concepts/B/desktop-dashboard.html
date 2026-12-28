@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My workspace - MICEI Connect (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.dash{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:20px 24px 24px;overflow:hidden}
+.left{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+.sec-t{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
+.sec-t h2{font-size:14px;font-weight:600}.sec-t span{font-size:12px;color:var(--ink-3)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.charts{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;flex:0 0 268px;min-height:0}
+.team{padding:4px 0}.team li{display:flex;align-items:center;gap:10px;padding:6px 16px;font-size:13px;height:40px}.team li b{font-weight:500}.team li .n{margin-left:auto;color:var(--ink-3);font-size:12px}
+.chart-wrap{padding:8px 16px 12px;flex:1;min-height:0;display:flex;flex-direction:column}
+.chart-wrap svg{width:100%;flex:1;min-height:0;display:block}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink-2);margin-left:auto}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.col{display:flex;flex-direction:column;min-height:0}
+.panel.fill{flex:1;min-height:0;display:flex;flex-direction:column}
+.mix{padding:12px 16px 16px;display:flex;flex-direction:column;gap:16px}
+.mixrow{display:grid;grid-template-columns:20px 1fr auto;gap:4px 10px;align-items:center;font-size:13px}
+.mixrow .bar{grid-column:2/4;height:8px;border-radius:4px;background:#EBF0F4;overflow:hidden}
+.mixrow .bar i{display:block;height:100%;border-radius:4px}
+.mixrow b{font-variant-numeric:tabular-nums;font-weight:600}
+.mixrow .pc{color:var(--ink-3);font-weight:400;margin-left:6px}
+.qpanel{display:flex;flex-direction:column;min-height:0}
+.qpanel .list{overflow:auto;flex:1;min-height:0}
+.qpanel .row{padding:12px 16px}
+.nowtile{display:flex;flex-direction:column;justify-content:space-between}
+.sla-bar{height:4px;border-radius:2px;background:#EBF0F4;overflow:hidden;margin-top:6px}
+.sla-bar i{display:block;height:100%}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="app">
+<nav class="rail" data-active="dash"></nav>
+<main class="main" id="content">
+  <header class="topbar">
+    <h1>My workspace</h1><span class="sub">Monday 28 December &middot; Appointments team (FR)</span>
+    <span class="grow"></span>
+    <div class="search" style="width:260px"><i data-i="search" class="sm"></i><input class="input" placeholder="Search patients" aria-label="Search"><span class="kbd">/</span></div>
+    <button class="status-sel" aria-label="Your status: Available"><span class="dotp"></span>Available<i data-i="cd" class="xs"></i></button>
+    <button class="lang" aria-label="Language">EN <i data-i="cd" class="xs"></i></button>
+    <button class="btn icon ghost" aria-label="Notifications"><i data-i="bell"></i></button>
+  </header>
+
+  <div class="dash">
+    <div class="left">
+      <section aria-labelledby="now-h">
+        <div class="sec-t"><h2 id="now-h">Right now</h2><span>Updated 10:54</span></div>
+        <div class="g4">
+          <div class="panel tile"><span class="k"><i data-i="inbox" class="sm"></i>My open conversations</span><span class="v">9</span><span class="d">3 with unread messages</span></div>
+          <div class="panel tile"><span class="k"><i data-i="clock" class="sm"></i>Waiting for first reply</span><span class="v">4</span><span class="d">Longest wait <b>11m</b></span></div>
+          <div class="panel tile risk"><span class="k" style="color:var(--bad)"><i data-i="flag" class="sm"></i>SLA about to breach</span><span class="v">2</span><span class="d">Next in <b style="color:var(--bad)">6 min</b></span></div>
+          <div class="panel tile"><span class="k"><i data-i="zap" class="sm"></i>Avg first response</span><span class="v">2m 14s</span><span class="d"><b class="up">&#9660; 18s</b> vs. yesterday</span></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="today-h">
+        <div class="sec-t"><h2 id="today-h">Today</h2><span>Since 08:00</span></div>
+        <div class="g4">
+          <div class="panel tile"><span class="k">Conversations handled</span><span class="v">27</span><span class="d"><b class="up">&#9650; 12%</b> vs. last Monday</span></div>
+          <div class="panel tile"><span class="k">Resolved</span><span class="v">19</span><span class="d">70% resolution rate</span></div>
+          <div class="panel tile"><span class="k">Patient satisfaction</span><span class="v">4.6<span style="font-size:16px;color:var(--ink-3);font-weight:500"> / 5</span></span><span class="d">11 ratings</span></div>
+          <div class="panel tile"><span class="k">Resolved by AI</span><span class="v">43%</span><span class="d"><b class="down">&#9660; 3 pts</b> vs. last Monday</span></div>
+        </div>
+      </section>
+
+      <div class="charts">
+        <section class="panel fill" aria-labelledby="ch-h">
+          <div class="panel-h"><h2 id="ch-h">Conversations per day</h2><span class="meta">Last 14 days</span>
+            <span class="legend"><span><i style="background:var(--brand-200)"></i>AI resolved</span><span><i style="background:var(--brand-600)"></i>Handled by staff</span></span></div>
+          <div class="chart-wrap"><svg id="chart" role="img" aria-label="Stacked bar chart of conversations per day over the last 14 days, between 84 and 149 per day. Weekends are lower."></svg></div>
+        </section>
+        <section class="panel fill" aria-labelledby="mix-h">
+          <div class="panel-h"><h2 id="mix-h">Channel mix</h2><span class="meta">Today</span></div>
+          <div class="mix">
+            <div class="mixrow"><i data-ch="wa" class="lgx"></i><span>WhatsApp</span><span><b>118</b><span class="pc">52%</span></span><span class="bar"><i style="width:52%;background:var(--ch-wa)"></i></span></div>
+            <div class="mixrow"><i data-ch="web" class="lgx"></i><span>Web chat</span><span><b>47</b><span class="pc">21%</span></span><span class="bar"><i style="width:21%;background:var(--ch-web)"></i></span></div>
+            <div class="mixrow"><i data-ch="voice" class="lgx"></i><span>Voice</span><span><b>31</b><span class="pc">14%</span></span><span class="bar"><i style="width:14%;background:var(--ch-voice)"></i></span></div>
+            <div class="mixrow"><i data-ch="sms" class="lgx"></i><span>SMS</span><span><b>18</b><span class="pc">8%</span></span><span class="bar"><i style="width:8%;background:var(--ch-sms)"></i></span></div>
+            <div class="mixrow"><i data-ch="mail" class="lgx"></i><span>Email</span><span><b>11</b><span class="pc">5%</span></span><span class="bar"><i style="width:5%;background:var(--ch-mail)"></i></span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel fill" aria-labelledby="fu-h">
+        <div class="panel-h"><h2 id="fu-h">Follow-ups due today</h2><span class="badge">4</span><span class="grow"></span><a href="#" style="font-size:13px;font-weight:500">View all</a></div>
+        <table class="tbl">
+          <thead><tr><th style="width:26%">Patient</th><th>Task</th><th style="width:18%">Due</th><th style="width:16%">Source</th></tr></thead>
+          <tbody>
+            <tr><td><b style="font-weight:600">Claire Nkodo</b></td><td>Send access map and confirm Tue 29, 09:00</td><td><span class="sla warn"><i data-i="clock" class="xs"></i>11:30</span></td><td><span class="chname"><i data-ch="wa"></i>WhatsApp</span></td></tr>
+            <tr><td><b style="font-weight:600">Jean-Paul Essomba</b></td><td>Call back: lab results question</td><td><span class="sla bad"><i data-i="clock" class="xs"></i>Overdue</span></td><td><span class="chname"><i data-ch="voice"></i>Voice</span></td></tr>
+            <tr><td><b style="font-weight:600">Francine Abena</b></td><td>Confirm corrected insurance number with billing</td><td><span class="sla"><i data-i="clock" class="xs"></i>14:00</span></td><td><span class="chname"><i data-ch="mail"></i>Email</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="col" style="gap:16px;min-height:0"><section class="panel qpanel" style="flex:1" aria-labelledby="q-h">
+      <div class="panel-h"><h2 id="q-h">My queue</h2><span class="badge brand">9</span><span class="grow"></span><a href="desktop-inbox.html" style="font-size:13px;font-weight:500">Open inbox</a></div>
+      <ul class="list">
+        <li><a class="row unread" href="desktop-inbox.html"><span class="avw"><span class="av lg c3">JE</span><i data-ch="voice"></i></span><span class="body"><span class="l1"><span class="name">Jean-Paul Essomba</span><span class="sla bad"><i data-i="clock" class="xs"></i>-4m</span></span><span class="prev">Voicemail - asks about lab results</span><span class="l3"><span class="badge bad">Priority</span><span class="hint">SLA breached</span></span></span></a></li>
+        <li><a class="row unread" href="desktop-inbox.html"><span class="avw"><span class="av lg c4">SB</span><i data-ch="web"></i></span><span class="body"><span class="l1"><span class="name">Samuel Biyick</span><span class="sla warn"><i data-i="clock" class="xs"></i>6m left</span></span><span class="prev">Is the ophthalmology clinic open on Saturday?</span><span class="l3"><span class="badge">Unassigned</span></span></span></a></li>
+        <li><a class="row unread" href="desktop-inbox.html"><span class="avw"><span class="av lg c6">DK</span><i data-ch="sms"></i></span><span class="body"><span class="l1"><span class="name">Dieudonné Kamga</span><span class="sla warn"><i data-i="clock" class="xs"></i>14m</span></span><span class="prev">STOP reminders - please remove my number</span><span class="l3"><span class="badge warn">Opt-out</span></span></span></a></li>
+        <li><a class="row unread" href="desktop-inbox.html"><span class="avw"><span class="av lg">CN</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Claire Nkodo</span><span class="sla ok"><i data-i="clock" class="xs"></i>38m</span></span><span class="prev">Pouvez-vous m'envoyer l'adresse exacte&nbsp;?</span><span class="l3"><span class="badge brand">Reschedule</span></span></span></a></li>
+        <li><a class="row" href="desktop-inbox.html"><span class="avw"><span class="av lg c2">MT</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Marthe Tchamba</span><span class="sla ok"><i data-i="clock" class="xs"></i>1h 20m</span></span><span class="prev">Votre rendez-vous est confirmé pour lundi</span><span class="l3"><span class="badge ok">Awaiting patient</span></span></span></a></li>
+        <li><a class="row" href="desktop-inbox.html"><span class="avw"><span class="av lg c5">FA</span><i data-ch="mail"></i></span><span class="body"><span class="l1"><span class="name">Francine Abena</span><span class="sla ok"><i data-i="clock" class="xs"></i>3h</span></span><span class="prev">Re: Invoice 2026-0412 - corrected insurance no.</span><span class="l3"><span class="badge line">Billing</span></span></span></a></li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="t-h">
+      <div class="panel-h"><h2 id="t-h">Team now</h2><span class="meta">Appointments (FR)</span></div>
+      <ul class="list team">
+        <li><span class="av sm c2">AM</span><b>Aline M. (you)</b><span class="n" style="display:flex;align-items:center;gap:6px"><span class="dotp"></span>9 open</span></li>
+        <li><span class="av sm c3">PN</span><b>Patrick N.</b><span class="n" style="display:flex;align-items:center;gap:6px"><span class="dotp"></span>6 open</span></li>
+        <li><span class="av sm c4">GF</span><b>Gisèle F.</b><span class="n" style="display:flex;align-items:center;gap:6px"><span class="dotp warn"></span>On a call</span></li>
+        <li><span class="av sm c5">EB</span><b>Emmanuel B.</b><span class="n" style="display:flex;align-items:center;gap:6px"><span class="dotp off"></span>Break until 11:30</span></li>
+      </ul>
+    </section></div>
+  </div>
+</main>
+</div>
+<script src="common.js"></script>
+<script>
+function draw(){
+  // 14 days: [ai, staff]
+  const d=[[34,62],[38,70],[41,76],[36,68],[33,64],[22,38],[16,28],[40,74],[44,80],[47,84],[42,79],[39,72],[24,40],[27,57]];
+  const days=['15','16','17','18','19','20','21','22','23','24','25','26','27','28'];
+  const el=document.getElementById('chart');const r=el.getBoundingClientRect();const W=Math.round(r.width),H=Math.round(r.height);el.setAttribute('viewBox',`0 0 ${W} ${H}`);const L=36,R=8,T=10,B=26,max=160,pw=W-L-R,ph=H-T-B,step=pw/d.length,bw=step*0.58;
+  let s='';
+  [0,40,80,120,160].forEach(v=>{const y=T+ph-ph*v/max;s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${v?'#E4E9EE':'#CFD8DF'}" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#5C6975">${v}</text>`});
+  d.forEach((v,i)=>{const x=L+step*i+(step-bw)/2,hs=ph*v[1]/max,ha=ph*v[0]/max;
+    const last=i===d.length-1;
+    s+=`<rect x="${x}" y="${T+ph-hs}" width="${bw}" height="${hs}" fill="#0C7396" ${last?'':''}><title>${days[i]} Dec: ${v[0]+v[1]} conversations</title></rect>`;
+    s+=`<rect x="${x}" y="${T+ph-hs-ha}" width="${bw}" height="${ha}" fill="#A9D6E6" rx="2"/>`;
+    if(i%1===0)s+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="#5C6975">${days[i]}</text>`;
+  });
+  el.innerHTML=s;
+}
+draw();document.fonts.ready.then(draw);window.addEventListener('resize',draw);
+</script>
+</body>
+</html>

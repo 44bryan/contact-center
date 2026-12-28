@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design tokens - MICEI Connect (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+body{background:var(--bg);height:auto}
+.page{max-width:1280px;margin:0 auto;padding:32px 40px 48px;display:flex;flex-direction:column;gap:32px}
+.page>header{display:flex;align-items:center;gap:16px}
+.page>header img{height:44px}
+.page h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.02em}
+h2.sh{font-size:16px;font-weight:600;margin-bottom:12px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.sw div{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;font-size:12px;line-height:16px}
+.sw i{display:block;height:48px}
+.sw span{display:block;padding:6px 8px}.sw b{display:block;font-weight:600;color:var(--ink)}.sw span{color:var(--ink-3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.p{padding:16px}
+.ts{display:grid;grid-template-columns:140px 1fr 160px;gap:4px 16px;align-items:baseline;font-size:13px}
+.ts>span:nth-child(3n){color:var(--ink-3);font-size:12px}
+.sp{display:flex;gap:16px;align-items:flex-end}.sp div{text-align:center;font-size:12px;color:var(--ink-3)}.sp i{display:block;background:var(--brand-500);border-radius:2px;margin:0 auto 6px}
+.rd{display:flex;gap:16px}.rd div{width:88px;height:64px;border:1.5px solid var(--brand-500);background:var(--brand-50);display:grid;place-items:center;font-size:12px;color:var(--brand-800);font-weight:500}
+.st{display:grid;grid-template-columns:110px repeat(5,auto);gap:12px 12px;align-items:center;justify-content:start;font-size:12px;color:var(--ink-3)}
+.btn.is-hover.primary{background:var(--brand-700)}.btn.is-hover:not(.primary){background:var(--bg);border-color:#B8C4CD}
+.btn.is-active.primary{background:var(--brand-800)}.btn.is-active:not(.primary){background:#EBF0F4}
+.is-focus{outline:2px solid var(--brand-700);outline-offset:2px}
+.input.is-hover{border-color:#A9B6C0}.input.is-focus{outline:0;border-color:var(--brand-600);box-shadow:0 0 0 3px rgba(16,136,176,.22)}
+.fl{display:flex;flex-direction:column;gap:6px;width:200px}
+</style>
+</head>
+<body>
+<div class="page">
+<header><img src="micei-logo.png" alt="Magrabi ICO Cameroon Eye Institute"><span style="width:1px;height:32px;background:var(--line-2)"></span><div><h1>Connect design tokens</h1><div class="hint" style="font-size:13px">Concept B - Modern Communication Workspace &middot; Inter 400/500/600 &middot; light theme</div></div></header>
+
+<section><h2 class="sh">Brand and neutrals</h2>
+<div class="sw">
+<div><i style="background:#1088B0"></i><span><b>brand-500</b>#1088B0 &middot; accents, icons, focus ring</span></div>
+<div><i style="background:#0C7396"></i><span><b>brand-600</b>#0C7396 &middot; primary button (5.4:1 on white text)</span></div>
+<div><i style="background:#086088"></i><span><b>brand-700</b>#086088 &middot; links, hover (6.9:1)</span></div>
+<div><i style="background:#064B6A"></i><span><b>brand-800</b>#064B6A &middot; pressed, text on tint</span></div>
+<div><i style="background:#A9D6E6"></i><span><b>brand-200</b>#A9D6E6 &middot; borders, AI</span></div>
+<div><i style="background:#D6ECF4"></i><span><b>brand-100</b>#D6ECF4</span></div>
+<div><i style="background:#EDF7FB"></i><span><b>brand-50</b>#EDF7FB &middot; selected, AI surface</span></div>
+<div><i style="background:#2495B6"></i><span><b>web-brand</b>#2495B6 &middot; reference (micei.org)</span></div>
+<div><i style="background:#14212B"></i><span><b>ink</b>#14212B &middot; 16:1</span></div>
+<div><i style="background:#46535F"></i><span><b>ink-2</b>#46535F &middot; 8:1</span></div>
+<div><i style="background:#5C6975"></i><span><b>ink-3</b>#5C6975 &middot; 5.6:1</span></div>
+<div><i style="background:#CFD8DF"></i><span><b>line-2</b>#CFD8DF &middot; control border</span></div>
+<div><i style="background:#E4E9EE"></i><span><b>line</b>#E4E9EE &middot; dividers</span></div>
+<div><i style="background:#F5F7F9;border-bottom:1px solid #E4E9EE"></i><span><b>bg</b>#F5F7F9 &middot; canvas</span></div>
+<div><i style="background:#fff;border-bottom:1px solid #E4E9EE"></i><span><b>surface</b>#FFFFFF</span></div>
+</div></section>
+
+<section><h2 class="sh">Semantic and channel colours</h2>
+<div class="sw">
+<div><i style="background:#17794A"></i><span><b>ok</b>#17794A on #E7F5EC</span></div>
+<div><i style="background:#9A5B06"></i><span><b>warn</b>#9A5B06 on #FFF3DC</span></div>
+<div><i style="background:#B93128"></i><span><b>bad</b>#B93128 on #FDEBE9</span></div>
+<div><i style="background:#168A4F"></i><span><b>WhatsApp</b>#168A4F</span></div>
+<div><i style="background:#0C7396"></i><span><b>Web chat</b>#0C7396</span></div>
+<div><i style="background:#A25E08"></i><span><b>Voice</b>#A25E08</span></div>
+<div><i style="background:#4F5F73"></i><span><b>SMS</b>#4F5F73</span></div>
+<div><i style="background:#0E7C7B"></i><span><b>Email</b>#0E7C7B</span></div>
+</div></section>
+
+<div class="row2">
+<section class="panel p"><h2 class="sh">Type scale (Inter, tabular figures on)</h2>
+<div class="ts">
+<span>Display KPI</span><span style="font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.02em">2m 14s</span><span>28 / 32 &middot; 600</span>
+<span>Page title</span><span style="font-size:20px;line-height:28px;font-weight:600">My workspace</span><span>20 / 28 &middot; 600</span>
+<span>Section title</span><span style="font-size:16px;line-height:24px;font-weight:600">Channels</span><span>16 / 24 &middot; 600</span>
+<span>Conversation</span><span style="font-size:15px;line-height:22px">Bonjour, puis-je avancer mon rendez-vous ?</span><span>15 / 22 &middot; 400</span>
+<span>Body</span><span style="font-size:14px;line-height:20px">Interface text and form values</span><span>14 / 20 &middot; 400 / 500</span>
+<span>Secondary</span><span style="font-size:13px;line-height:18px;color:var(--ink-2)">Previews, hints, table cells</span><span>13 / 18</span>
+<span>Caption</span><span style="font-size:12px;line-height:16px;color:var(--ink-3)">Timestamps, badges, labels</span><span>12 / 16 &middot; 500</span>
+</div></section>
+<section class="panel p"><h2 class="sh">Spacing (4 / 8 grid), radii, elevation</h2>
+<div class="sp"><div><i style="width:4px;height:4px"></i>4</div><div><i style="width:8px;height:8px"></i>8</div><div><i style="width:12px;height:12px"></i>12</div><div><i style="width:16px;height:16px"></i>16</div><div><i style="width:20px;height:20px"></i>20</div><div><i style="width:24px;height:24px"></i>24</div><div><i style="width:32px;height:32px"></i>32</div></div>
+<div class="rd" style="margin-top:20px"><div style="border-radius:6px">6 &middot; chips</div><div style="border-radius:8px">8 &middot; controls</div><div style="border-radius:10px">10 &middot; panels</div><div style="border-radius:12px">12 &middot; bubbles</div></div>
+<div style="display:flex;gap:16px;margin-top:20px;font-size:12px;color:var(--ink-3)"><div style="width:120px;height:56px;background:#fff;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center">Flat panel</div><div style="width:120px;height:56px;background:#fff;border-radius:10px;box-shadow:var(--shadow-pop);display:grid;place-items:center">Popover</div></div>
+<p class="hint" style="margin-top:16px">Heights: controls 32 (36 large) desktop, 44 touch. Rail 64. Queue 344. Context 320.</p>
+</section></div>
+
+<section class="panel p"><h2 class="sh">Controls and states</h2>
+<div class="st">
+<span></span><b>Default</b><b>Hover</b><b>Pressed</b><b>Focus</b><b>Disabled</b>
+<span>Primary</span><button class="btn primary">Resolve</button><button class="btn primary is-hover">Resolve</button><button class="btn primary is-active">Resolve</button><button class="btn primary is-focus">Resolve</button><button class="btn primary" disabled>Resolve</button>
+<span>Secondary</span><button class="btn">Transfer</button><button class="btn is-hover">Transfer</button><button class="btn is-active">Transfer</button><button class="btn is-focus">Transfer</button><button class="btn" disabled>Transfer</button>
+<span>Ghost</span><button class="btn ghost">Cancel</button><button class="btn ghost is-hover" style="background:var(--bg)">Cancel</button><button class="btn ghost" style="background:#EBF0F4">Cancel</button><button class="btn ghost is-focus">Cancel</button><button class="btn ghost" disabled>Cancel</button>
+<span>Input</span><div class="fl"><input class="input" placeholder="Search"></div><div class="fl"><input class="input is-hover" placeholder="Search"></div><div class="fl"><input class="input" value="Error value" style="border-color:var(--bad)" aria-invalid="true"><span class="hint" style="color:var(--bad)">Required field</span></div><div class="fl"><input class="input is-focus" value="Focused"></div><div class="fl"><input class="input" disabled value="Disabled" style="background:var(--bg);color:var(--ink-4)"></div>
+<span>Switch / check</span><label class="switch"><input type="checkbox"><span></span></label><label class="switch"><input type="checkbox" checked><span></span></label><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" checked>Checked</label><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink)"><input type="radio" checked>Radio</label><span></span>
+</div>
+<div style="display:flex;gap:32px;margin-top:24px;align-items:flex-start;flex-wrap:wrap">
+<div style="width:380px"><div class="tabs" style="padding:0" role="tablist"><button class="tab" role="tab" aria-selected="true">Mine <span class="n">9</span></button><button class="tab" role="tab" aria-selected="false">Unassigned <span class="n">4</span></button><button class="tab" role="tab" aria-selected="false">All</button></div></div>
+<div class="seg"><button aria-pressed="true">Reply</button><button class="note" aria-pressed="false"><i data-i="lock" class="sm"></i>Internal note</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="badge">Neutral</span><span class="badge brand">Reschedule</span><span class="badge ok">Awaiting patient</span><span class="badge warn">Opt-out</span><span class="badge bad">Priority</span><span class="sla ok"><i data-i="clock" class="xs"></i>38m</span><span class="sla warn"><i data-i="clock" class="xs"></i>6m</span><span class="sla bad"><i data-i="clock" class="xs"></i>-4m</span><span class="count">3</span></div>
+<div style="display:flex;gap:10px;align-items:center"><i data-ch="wa" class="lgx"></i><i data-ch="web" class="lgx"></i><i data-ch="voice" class="lgx"></i><i data-ch="sms" class="lgx"></i><i data-ch="mail" class="lgx"></i></div>
+</div>
+<div class="msgs" style="display:flex;flex-direction:column;gap:6px;margin-top:24px;background:#FAFBFC;border:1px solid var(--line);border-radius:10px;padding:16px;max-width:760px">
+<div class="msg in"><div class="bub">Patient message</div></div>
+<div class="msg out"><span class="who">Staff</span><div class="bub">Staff reply (brand-600, white text 5.4:1)</div></div>
+<div class="msg ai out"><span class="who"><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i>AI assistant</span><div class="bub">AI reply (tinted brand-50 with brand-200 border)</div></div>
+<div class="note"><div class="nh"><i data-i="lock" class="xs"></i>Internal note</div>Dashed amber: never sent to the patient.</div>
+<div class="msg out failed"><div class="bub">Failed message</div><div class="foot fail"><i data-i="alert" class="xs"></i>Not delivered &middot; Retry</div></div>
+</div>
+</section>
+</div>
+<script src="common.js"></script>
+</body>
+</html>

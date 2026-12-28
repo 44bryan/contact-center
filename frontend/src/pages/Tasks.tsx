@@ -123,7 +123,7 @@ export function Tasks() {
   return (
     <>
       <PageHead left={<p className="sec">{t("Calls to return, patients to chase, orders to collect.")}</p>}>{can("tasks.manage") && <Button kind="primary" icon={Plus} onClick={() => setAdd(true)}>Add a follow-up</Button>}</PageHead>
-      {s && <Kpis items={s.open !== undefined ? [{ label: "Open", value: s.open }, { label: "Overdue", value: s.overdue }, { label: "Unassigned", value: s.unassigned }, { label: "Passed to a supervisor", value: s.escalated }]
+      {s && <Kpis hide={!s.open && !s.overdue && !s.unassigned && !s.escalated} items={s.open !== undefined ? [{ label: "Open", value: s.open }, { label: "Overdue", value: s.overdue }, { label: "Unassigned", value: s.unassigned }, { label: "Passed to a supervisor", value: s.escalated }]
         : [{ label: "Mine", value: s.mine_open }, { label: "Due today", value: s.mine_today }, { label: "Overdue", value: s.mine_overdue }]} />}
       {s?.by_person?.length > 0 && <Panel title="Workload" sub="Open follow-ups by person."><ul className="divide">{s.by_person.map((p: any) => <li key={p.user} className="row" style={{ padding: "8px 16px" }}><span className="grow">{p.user}</span><span className="num">{p.open}</span>{p.overdue > 0 && <Badge tone="bad">{p.overdue} {t("overdue")}</Badge>}</li>)}</ul></Panel>}
       <Panel flush title={mode === "list" ? "Follow-ups" : "Next four weeks"} acts={<Tabs label="Show as" value={mode} onChange={setMode} items={[["list", "List"], ["calendar", "Calendar"]]} />}>{mode === "list" ? <TaskList /> : <Calendar />}</Panel>
