@@ -174,7 +174,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
           <span className="only-t"><Button onClick={details}>Details</Button></span><span className="only-wide"><IconButton icon={wide.hidden ? PanelRightOpen : PanelRightClose} label={wide.hidden ? "Show patient details" : "Hide patient details"} onClick={wide.toggle} /></span>
         </div>
       </header>
-      {!closed && c.escalations.filter((e: any) => e.status === "open").map((e: any) => <div key={e.id} style={{ padding: "8px 16px 0" }}><Note tone={/urgent|high/.test(e.priority) ? "bad" : "warn"}><b className="b">{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })}</b>, {when(utc(e.created_at))}</Note></div>)}
+      {!closed && c.escalations.filter((e: any) => e.status === "open").map((e: any) => <div key={e.id} className="ebanner" style={{ padding: "8px 16px 0" }}><Note tone={/urgent|high/.test(e.priority) ? "bad" : "warn"}><b className="b">{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })}</b>, {when(utc(e.created_at))}</Note></div>)}
       <div className="log scroll" ref={log} role="log" aria-label={t("Messages")} tabIndex={0}>
         {c.has_older && <Note>Only the latest 500 messages are shown.</Note>}
         {c.messages.map((m: any, i: number, all: any[]) => {
@@ -198,10 +198,10 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
           <div className="row"><Button kind="primary" icon={Send} disabled={!mine} onClick={() => setTpl(true)}>{t("Send an approved template")}</Button></div>
         </div>
       ) : (
-        <form className="composer stack g8" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} disabled={sending} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
+        <form className={`composer stack g8${note ? " isnote" : ""}`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {!canSend && <p className="small sec">{t(why)}</p>}
           <div className="sendrow">
+          <button type="button" className="iconbtn notebtn" aria-pressed={note} disabled={sending} aria-label={t("Internal note")} title={t(note ? "Writing an internal note: only staff see it. Press to reply to the patient again." : "Write an internal note instead of a reply")} onClick={() => mode(!note)}><Lock size={20} strokeWidth={1.75} aria-hidden="true" /></button>
           <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
             onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
             <Button type="submit" kind="primary" className="sendbtn" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}><span className="slabel">{t(note ? "Add note" : SEND[c.channel] ?? "Send reply")}</span></Button>

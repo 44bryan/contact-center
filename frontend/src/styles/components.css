@@ -267,11 +267,11 @@ input[type=date]{width:150px}
 .msg footer[style]{padding:var(--s1) var(--s2);border-radius:var(--r-c);background:var(--urgent-soft)}
 /* composer as one card: tabs, field, then tools and Send */
 @media (min-width:721px){
-  form.composer{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tabs tabs" "why why" "field field" "pop pop" "err err" "tools send";gap:var(--s2) var(--s3);align-items:center;padding:var(--s3) var(--s4) var(--s4)}
+  form.composer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"tabs tabs tabs" "why why why" "field field field" "pop pop pop" "err err err" "tools note send";gap:var(--s2) var(--s3);align-items:center;padding:var(--s3) var(--s4) var(--s4)}
   form.composer>.tabs{grid-area:tabs}form.composer>p.small{grid-area:why}form.composer>.popbox{grid-area:pop}form.composer>.note,form.composer>[role=alert]{grid-area:err}
   form.composer .sendrow{display:contents}
-  form.composer .sendrow>:first-child{grid-area:field;min-height:64px;max-height:180px;border-radius:var(--r-m);padding:10px 14px;width:100%}
-  form.composer .sendrow>.sendbtn{grid-area:send}
+  form.composer .sendrow>.in{grid-area:field;min-height:64px;max-height:180px;border-radius:var(--r-m);padding:10px 14px;width:100%}
+  form.composer .sendrow>.sendbtn{grid-area:send}form.composer .sendrow>.notebtn{grid-area:note;align-self:center}
   form.composer>.row:last-child{grid-area:tools;flex-wrap:wrap;gap:var(--s1);margin:0}
   form.composer>.row:last-child .btn{min-height:var(--h-ctl-sm);font-size:var(--t-small);padding:0 var(--s2)}
 }
@@ -309,7 +309,7 @@ input[type=date]{width:150px}
   form.composer>p.small,form.composer>.sendhint{display:none}
   form.composer>.tabs{order:0;flex:none}
   form.composer .sendrow{display:flex;flex:1 1 220px;order:1;align-items:center;gap:var(--s2)}
-  form.composer .sendrow>:first-child{min-height:44px;max-height:88px;padding:8px 12px}
+  form.composer .sendrow>.in{min-height:44px;max-height:88px;padding:8px 12px}
   form.composer>.row:last-child{order:2;flex:none;-webkit-mask-image:none;mask-image:none;padding-right:0;margin:0}
   .log{padding:var(--s2) var(--s3)}
 }
@@ -498,3 +498,24 @@ dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))
   .cards td .badge{margin:0}
 }
 @media (max-width:720px){.cards td{height:auto!important}.cards td.main .nb{height:auto}}
+
+/* ---- Composer: one row (note toggle, text box, send), like a chat app ---- */
+.sendrow .notebtn{flex:none;align-self:flex-end}
+.sendrow .notebtn[aria-pressed=true]{background:var(--warn-bg,#FDF1D8);color:var(--warn-ink,#7A4B00);border-radius:var(--r-c)}
+.composer.isnote{background:var(--warn-bg,#FDF1D8)}
+.dark .composer.isnote{background:rgba(214,142,5,.16)}
+@media (max-width:720px){
+  .composer .sendhint{display:none}
+  .composer{gap:var(--s1)}
+  /* keyboard open: leave the room to the messages */
+  .kbd .ebanner,.kbd .composer>.small,.kbd .composer>.row:last-child{display:none!important}
+  .kbd .composer .sendbtn .slabel{display:none}
+  .kbd body{overflow:hidden}
+  .kbd .app{position:fixed;top:var(--vvt,0);left:0;right:0}
+}
+
+/* Phones that resize the whole page for the keyboard (short screen): same trimming without the class */
+@media (max-width:720px) and (max-height:520px){
+  .ebanner,.composer>.small,form.composer>.row:last-child{display:none!important}
+  .composer .sendbtn .slabel{display:none}
+}
