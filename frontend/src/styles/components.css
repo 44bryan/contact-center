@@ -178,3 +178,21 @@ dialog.navd .railtip{display:none!important}
   .queue .fbtn{width:100%;align-self:stretch}
 }
 .thead .chips .badge{white-space:normal;max-width:100%;text-align:left}
+
+/* ================= Dashboards and analytics (Concept C): quiet panels, strong figures, thin lines ================= */
+.panel,.strip{box-shadow:none}
+input[type=date],input[type=time],input[type=datetime-local]{min-height:var(--h-ctl);border:1px solid var(--control);border-radius:var(--r-c);padding:0 var(--s2);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--t-small)}
+input[type=date]:focus-visible{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent)}
+.pagehead label.small{display:inline-flex;align-items:center;gap:var(--s2);color:var(--ink-2)}
+/* waiting list: type size still grows with the wait, but never shouts */
+.acuity li{grid-template-columns:96px minmax(0,1fr);padding:var(--s2) 0;border-top:1px solid var(--line)}.acuity li:first-child{border-top:0}
+.a1 b{font-size:28px;line-height:34px}.a2 b{font-size:24px;line-height:30px}.a3 b{font-size:20px;line-height:26px}.a4 b{font-size:18px;line-height:24px}.a5 b{font-size:16px;line-height:22px}
+.note.bad{border-radius:var(--r-c)}
+/* KPI strip: label, figure, comparison with the period before */
+.kpi .v b{letter-spacing:-.025em}
+.chg.good{color:var(--staff-ink)}.chg.bad{color:var(--urgent-ink)}
+/* chart text: one size, secondary ink; grid is a hairline */
+svg text{font-family:var(--font);font-variant-numeric:tabular-nums}
+@media (max-width:720px){.a1 b{font-size:24px}.a2 b{font-size:22px}.acuity li{grid-template-columns:84px minmax(0,1fr)}}
+.pagehead>.grow{flex:1 1 300px;min-width:min(300px,100%)}
+@media (min-width:1101px){.pagehead>.end{flex:0 1 auto}}
