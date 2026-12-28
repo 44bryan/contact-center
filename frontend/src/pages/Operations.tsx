@@ -159,13 +159,13 @@ export function PatientFeedback() {
   return (
     <>
       <Kpis hide={!!d && !n} q={q} items={[{ label: "Average rating", value: dec(d?.average), change: n ? <Stars n={d.average} /> : null, sub: t("Out of 5") }, { label: "Responses", value: num(n), sub: t("All time") }, { label: "Rated 4 or 5", value: n ? share(hi, n) : "–", sub: t("{n} patients", { n: num(hi) }) }, { label: "Rated 1 or 2", value: n ? share(lo, n) : "–", sub: t("{n} patients", { n: num(lo) }) }]} />
-      <div className="grid side-main">
+      {!!d && !n ? <Panel title="Ratings" sub="The survey asks for a number from 1 to 5. It does not collect comments." empty={{ icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}><span /></Panel> : <div className="grid side-main">
         <Panel title="Ratings" sub="After a conversation is resolved" q={q} empty={!!d && !n && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}><Bars rows={[5, 4, 3, 2, 1].map((k) => ({ label: t(k === 1 ? "1 star" : "{n} stars", { n: k }), v: v(k) }))} label="Ratings" width={70} /></Panel>
         <Panel title="Latest ratings" sub="The survey asks for a number from 1 to 5. It does not collect comments." flush q={q} empty={!!d && !d.items.length && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}>
           <ul className="divide">{d?.items.map((f: any) => <li key={f.id} className="row wrap" style={{ padding: "13px 20px" }}><Stars n={f.rating} /><span className="small mut">{when(utc(f.created_at))}</span>{f.is_synthetic && <Badge>Demo</Badge>}{f.conversation_id && can("conversations.view") && <span className="end"><LinkButton onClick={() => open(f.conversation_id)}>{t("Open conversation")}</LinkButton></span>}</li>)}</ul>
           {n > 25 && <Pager page={page} pages={Math.ceil(n / 25)} busy={q.isFetching} onPage={setPage} />}
         </Panel>
-      </div>
+      </div>}
     </>
   );
 }
@@ -265,7 +265,7 @@ export function Tickets() {
   return (
     <>
       <PageHead left={<Tabs label="Status" value={status} onChange={setStatus} items={[["", "All", q.data ? all.length : null], ["open", "Open", n("open")], ["in_progress", "In progress", n("in_progress")], ["resolved", "Resolved", n("resolved")], ["closed", "Closed", n("closed")]]} />}>{man && <Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>New ticket</Button>}</PageHead>
-      <div className="grid main-side split" data-open={!!sel}>
+      <div className="grid main-side split frame2 wide" data-open={!!sel}>
         <Panel title="Tickets" sub="Next due first." flush q={q} empty={!!q.data && !list.length && { icon: Ticket, title: status ? "No tickets with this status" : "No tickets", text: "Complaints and enquiries appear here." }}>
           <Table caption="Tickets" rows={list} rowKey={(x) => x.id} onRow={pick} isOn={(x) => x.id === id} cols={[
             { h: "Ticket", c: "main", s: (x) => x.ref, v: (x) => <div className="nb"><LinkButton onClick={() => pick(x)}>{x.ref}</LinkButton><div className="cap mut" style={{ fontWeight: 400 }}>{t(words(x.kind))}</div></div> }, { h: "Description", s: (x) => x.description, v: (x) => <div className="trunc" style={{ maxWidth: 290 }}>{x.description}</div> },
