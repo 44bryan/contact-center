@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Inbox — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shared.css">
+<style>
+body{height:100vh;overflow:hidden;background:#fff}
+.app{display:grid;grid-template-columns:344px minmax(0,1fr) 320px;height:calc(100vh - var(--bar))}
+.app.nopanel{grid-template-columns:344px minmax(0,1fr) 0}
+.app.nopanel .cp{display:none}
+.q{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#fff}
+.q-h{padding:14px 16px 0}
+.q-h .row{display:flex;align-items:center;gap:8px}
+.q-h h1{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.q-h .row .btn{margin-left:auto}
+.qt{display:flex;gap:16px;margin-top:8px;border-bottom:1px solid var(--line);padding:0 16px;margin-left:-16px;margin-right:-16px;padding-left:16px}
+.qt button{height:36px;border:0;background:none;color:var(--muted);font-weight:500;position:relative;padding:0;display:flex;gap:5px;align-items:center}
+.qt button .c{font-size:12px;color:var(--muted)}
+.qt button[aria-selected=true]{color:var(--ink)}
+.qt button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brand)}
+.q-f{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.list{overflow:auto;flex:1;min-height:0}
+.it{display:grid;grid-template-columns:36px 1fr auto;gap:0 12px;padding:12px 16px;border-bottom:1px solid var(--line);position:relative;cursor:pointer;color:inherit}
+.it:hover{background:var(--bg);text-decoration:none;color:inherit}
+.it.act{background:var(--brand-50)}
+.it.act::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand)}
+.it .av{position:relative;grid-row:1/span 3;align-self:start}
+.it .chn{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid var(--line-2);display:grid;place-items:center;font:700 8px var(--font);color:var(--ink-2)}
+.it .nm{font-weight:500;display:flex;gap:6px;align-items:center;min-width:0}
+.it.unr .nm{font-weight:600}
+.it .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .tm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.it.unr .tm{color:var(--brand-700);font-weight:600}
+.it .pv{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2/4;margin-top:1px}
+.it.unr .pv{color:var(--ink-2)}
+.it .ft{grid-column:2/4;display:flex;gap:8px;align-items:center;margin-top:6px}
+.ub{min-width:18px;height:18px;border-radius:9px;background:var(--brand-600);color:#fff;font:600 11px/18px var(--font);text-align:center;padding:0 5px;margin-left:auto}
+.th{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.th-h{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;flex:none}
+.th-h .nm{white-space:nowrap;font-weight:600;font-size:15px;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
+.th-h .sub{white-space:nowrap;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:1px}
+.th-h .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.th-h .vr{width:1px;height:20px;background:var(--line-2)}
+.stream{flex:1;overflow:auto;padding:4px 32px 16px;min-height:0}
+.stream .msgs{max-width:760px;margin:0 auto}
+.draft{margin:0 24px;border:1px solid var(--brand-100);background:var(--brand-25);border-radius:var(--r) var(--r) 0 0;border-bottom:0;padding:8px 12px;display:flex;gap:10px;align-items:flex-start}
+.draft{align-items:center;padding:6px 12px}.draft .tx{flex:1;color:var(--ink-2);display:flex;gap:10px;align-items:baseline;min-width:0}.draft .dtx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.draft .tx b{font-weight:600;color:var(--brand-800);display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap;flex:none}
+.comp{background:#fff;border-top:1px solid var(--line);padding:10px 24px 12px;flex:none}
+.comp .box{max-width:760px;margin:0 auto}
+.compbox{border:1px solid var(--line-2);border-radius:var(--r);background:#fff}
+.compbox:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(16,136,176,.18)}
+.compbox.note{background:var(--warn-bg);border:1px dashed var(--warn-line);padding:0;margin:0;color:inherit}
+.compbox textarea{display:block;width:100%;border:0;outline:none;resize:none;padding:10px 12px 0;height:40px;background:transparent;border-radius:var(--r)}
+.ctl{display:flex;align-items:center;gap:4px;padding:4px 6px 6px 6px}
+.ctl .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ctl .hint{font-size:12px;color:var(--muted)}
+.modes{display:flex;gap:0;margin-bottom:8px}
+.modes .seg button{height:28px;font-size:13px}
+.cp{border-left:1px solid var(--line);background:#fff;overflow:auto;min-height:0}
+.cp section{padding:16px;border-bottom:1px solid var(--line)}
+.cp h3{font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center}
+.cp h3 a{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 8px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+.ap{display:flex;gap:10px;padding:6px 0}
+.ap .dt{width:40px;text-align:center;border:1px solid var(--line-2);border-radius:var(--r-sm);flex:none;overflow:hidden}
+.ap .dt b{display:block;font-size:10px;background:var(--sunken);line-height:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ap .dt span{display:block;font:600 16px/22px var(--font)}
+.hist{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+</style></head><body>
+<div class="app" id="app">
+<!-- QUEUE -->
+<aside class="q" aria-label="Conversation queue">
+  <div class="q-h">
+    <div class="row"><h1>Inbox</h1><span class="badge info">Online</span><button class="btn sm"><i data-ic="plus" data-s="14"></i>New</button></div>
+    <div class="qt" role="tablist"><button role="tab" aria-selected="true">Mine<span class="c">12</span></button><button role="tab" aria-selected="false">Unassigned<span class="c">8</span></button><button role="tab" aria-selected="false">All<span class="c">46</span></button><button role="tab" aria-selected="false">Resolved</button></div>
+  </div>
+  <div class="q-f"><div class="field" style="flex:1"><i data-ic="search"></i><input class="input sm" placeholder="Search name, phone, message" aria-label="Search conversations"></div><button class="btn ico" aria-label="Filters" title="Filters"><i data-ic="filter"></i></button></div>
+  <div class="list" id="list"></div>
+</aside>
+
+<!-- THREAD -->
+<section class="th" aria-label="Conversation">
+  <div class="th-h">
+    <span class="avatar lg" style="width:36px;height:36px;font-size:13px">TP</span>
+    <div style="min-width:0"><div class="nm">Test Patient 0142 <span class="badge warn"><span class="d"></span>Needs staff</span></div>
+      <div class="sub"><span>WhatsApp · +237 6XX XX XX 42</span><span>·</span><span class="sla warn"><i data-ic="clock" data-s="13"></i>Reply due in 03:12</span></div></div>
+    <div class="acts">
+      <button class="btn sm" aria-label="Assign"><i data-ic="user" data-s="14"></i>You</button>
+      <button class="btn sm">Transfer</button>
+      <button class="btn sm pri"><i data-ic="check" data-s="14"></i>Resolve</button>
+      <span class="vr"></span>
+      <button class="btn ico ghost" id="tp" aria-label="Toggle contact panel" aria-pressed="true" title="Contact panel"><i data-ic="panel"></i></button>
+    </div>
+  </div>
+  <div class="stream" id="stream"><div class="msgs">
+    <div class="sepline">Yesterday</div>
+    <div class="msg pt first"><div class="who">Test Patient 0142</div><div class="bub">Bonjour, je voudrais déplacer mon rendez-vous du jeudi 31 décembre (cataracte). Voici ma lettre de référence.</div>
+      <div class="file"><span class="fi">PDF</span><div><b>lettre-reference.pdf</b><small>214 KB · scanned</small></div></div><div class="meta">17:51</div></div>
+    <div class="msg ai first"><div class="who"><i data-ic="spark" data-s="13"></i>MICEI Assistant</div><div class="bub">Merci. Je transmets votre demande à un conseiller qui vérifiera l'agenda du médecin et vous répondra ici.</div><div class="meta">17:52</div></div>
+    <div class="sysline"><i data-ic="bolt" data-s="13"></i>Escalated to staff · rescheduling needs a human · 17:52</div>
+    <div class="sepline">Today</div>
+    <div class="note"><div class="who"><i data-ic="lock" data-s="13"></i>Internal note <span>· Test Agent A · 09:16</span></div>Slot free Fri 2 Jan 09:30 and Mon 5 Jan 10:00. Pre-op biometry must stay before the visit — confirm it is booked before moving.</div>
+    <div class="msg st first"><div class="who">Test Agent A</div><div class="bub">Je peux vous proposer vendredi 2 janvier à 09h30 ou lundi 5 janvier à 10h00. Quelle option vous convient ?</div><div class="meta">09:20 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>Delivered</div></div>
+    <div class="sepline new">2 new messages</div>
+    <div class="msg pt first"><div class="who">Test Patient 0142</div><div class="bub">Vendredi 9h30 me convient très bien.</div></div>
+    <div class="msg pt"><div class="bub">Est-ce que je dois toujours venir à jeun ?</div><div class="meta">09:31</div></div>
+  </div></div>
+  <div class="draft"><span style="color:var(--brand-600)"><i data-ic="spark"></i></span><div class="tx"><b>AI draft ready</b><span class="dtx">Parfait, je confirme votre rendez-vous le vendredi 2 janvier à 09h30. Concernant le jeûne : il n'est pas nécessaire pour la consultation…</span></div><div style="display:flex;gap:6px"><button class="btn sm">Edit</button><button class="btn sm pri">Use draft</button></div></div>
+  <div class="comp"><div class="box">
+    <div class="compbox"><textarea placeholder="Reply to Test Patient 0142 in French…   Type / for saved replies" aria-label="Message"></textarea>
+      <div class="ctl"><div class="seg" role="group" aria-label="Composer mode"><button aria-pressed="true" style="height:28px;font-size:13px">Reply</button><button aria-pressed="false" style="height:28px;font-size:13px"><i data-ic="lock" data-s="12" style="margin-right:4px;vertical-align:-1px"></i>Note</button></div><span style="width:4px"></span><button class="btn ico ghost sm" aria-label="Attach file" title="Attach"><i data-ic="clip"></i></button><button class="chip" style="height:28px"><i data-ic="msg" data-s="14"></i>Saved replies<kbd>/</kbd></button><button class="chip" style="height:28px"><i data-ic="tmpl" data-s="14"></i>Templates</button><button class="chip ai" style="height:28px"><i data-ic="spark" data-s="14"></i>AI draft</button>
+        <div class="sp"><span class="hint" title="Free-form replies allowed for 23 h 31 m">Window 23h 31m</span><button class="btn pri"><i data-ic="send" data-s="14"></i>Send</button></div></div></div>
+  </div></div>
+</section>
+
+<!-- CONTACT PANEL -->
+<aside class="cp" aria-label="Contact details">
+  <section style="display:flex;gap:12px;align-items:center"><span class="avatar xl">TP</span><div><div style="font-weight:600;font-size:15px">Test Patient 0142</div><div style="color:var(--muted)">Patient · Yaoundé</div><div style="margin-top:6px;display:flex;gap:6px"><span class="tag">Cataract</span><span class="tag">Francophone</span></div></div></section>
+  <section><h3>Details</h3><dl class="kv" style="margin:0"><dt>Phone</dt><dd>+237 6XX XX XX 42</dd><dt>Language</dt><dd>Français</dd><dt>Channel</dt><dd>WhatsApp (preferred)</dd><dt>Patient ID</dt><dd style="font-family:var(--mono);font-size:12px">TST-000142</dd><dt>Consent</dt><dd><span class="badge ok">Messaging allowed</span></dd></dl></section>
+  <section><h3>Appointments<a href="#">Open agenda</a></h3>
+    <div class="ap"><div class="dt"><b>Dec</b><span>31</span></div><div><div style="font-weight:500">Cataract consultation</div><div style="color:var(--muted);font-size:12px">10:00 · Dr Test · Room 3</div><span class="badge warn" style="margin-top:4px">To reschedule</span></div></div>
+    <div class="ap"><div class="dt"><b>Dec</b><span>29</span></div><div><div style="font-weight:500">Pre-op biometry</div><div style="color:var(--muted);font-size:12px">08:30 · Imaging</div><span class="badge ok" style="margin-top:4px">Confirmed</span></div></div></section>
+  <section><h3>Recent conversations<a href="#">All 6</a></h3>
+    <div class="hist"><span>Invoice question</span><span style="color:var(--muted)">Nov 19 · Resolved</span></div>
+    <div class="hist"><span>Directions to clinic</span><span style="color:var(--muted)">Oct 30 · AI</span></div>
+    <div class="hist"><span>Booking request</span><span style="color:var(--muted)">Oct 12 · Resolved</span></div></section>
+  <section style="border-bottom:0"><h3>Staff notes<a href="#">Add</a></h3><p style="color:var(--ink-2)">Prefers WhatsApp voice notes for reminders. Travels from outside Yaoundé — avoid early-morning slots.</p></section>
+</aside>
+</div>
+<script src="shared.js"></script>
+<script>
+buildTop('Workspace','Inbox');
+const Q=[
+['TP','Test Patient 0142','Vendredi 9h30 me convient très bien.','09:31','W',2,['<span class="badge warn"><span class="d"></span>Needs staff</span>','<span class="sla warn"><i data-ic="clock" data-s="13"></i>03:12</span>'],1,1],
+['TP','Test Patient 0187','Merci beaucoup, à bientôt !','09:24','W',0,['<span class="badge info">AI</span>'],0,0],
+['TP','Test Patient 0203','Do you accept insurance from Company X?','09:18','C',1,['<span class="badge info">AI</span>','<span class="sla"><i data-ic="clock" data-s="13"></i>11:40</span>'],1,0],
+['TP','Test Patient 0096','I need my results from last week','09:05','S',0,['<span class="badge warn"><span class="d"></span>Needs staff</span>','<span class="sla danger"><i data-ic="clock" data-s="13"></i>Overdue 02:10</span>'],0,0],
+['TP','Test Patient 0311','Quels sont vos horaires du samedi ?','08:52','C',0,['<span class="badge ok"><span class="d"></span>Resolved</span>'],0,0],
+['TP','Test Patient 0058','Missed call · +237 6XX XX XX 58','08:40','P',1,['<span class="badge">Voicemail</span>'],1,0],
+['TP','Test Patient 0274','Je souhaite annuler mon rendez-vous','08:31','W',0,['<span class="badge info">AI</span>'],0,0],
+['TP','Test Patient 0129','Photo of prescription attached','08:12','W',0,['<span class="badge">Waiting on patient</span>'],0,0],
+['TP','Test Patient 0340','What are the visiting hours?','Yesterday','C',0,['<span class="badge ok"><span class="d"></span>Resolved</span>'],0,0]];
+document.getElementById('list').innerHTML=Q.map((q,i)=>'<a class="it'+(i===0?' act':'')+(q[5]?' unr':'')+'" href="#"><span class="av"><span class="avatar lg" style="width:36px;height:36px;font-size:12px">'+q[0]+'</span><span class="chn" title="">'+q[4]+'</span></span><div class="nm"><span>'+q[1]+'</span></div><div class="tm">'+q[3]+'</div><div class="pv">'+q[2]+'</div><div class="ft">'+q[6].join('')+(q[5]?'<span class="ub">'+q[5]+'</span>':'')+'</div></a>').join('');
+document.getElementById('tp').addEventListener('click',e=>{const a=document.getElementById('app');a.classList.toggle('nopanel');e.currentTarget.setAttribute('aria-pressed',!a.classList.contains('nopanel'))});
+const st=document.getElementById('stream');st.scrollTop=st.scrollHeight;
+</script></body></html>

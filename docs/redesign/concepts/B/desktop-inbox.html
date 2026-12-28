@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox - MICEI Connect (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.inbox{display:grid;grid-template-columns:344px minmax(0,1fr) 320px;height:100%;min-height:0}
+.q{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.q-h{padding:12px 16px 0;display:flex;flex-direction:column;gap:12px}
+.q-title{display:flex;align-items:center;gap:8px}
+.q-title h1{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.q-filters{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);align-items:center}
+.q-filters .btn{height:28px;font-size:12px;padding:0 8px;gap:4px}
+.q-list{flex:1;min-height:0;overflow:auto}
+.grp{padding:8px 16px 4px;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--surface-2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.conv{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+.c-h{height:64px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)}
+.c-h .t{min-width:0;flex:1}
+.c-h .t b{font-size:15px;line-height:20px;font-weight:600;display:flex;gap:8px;align-items:center}
+.c-h .t span.s{font-size:12px;line-height:16px;color:var(--ink-3);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.msgs{flex:1;min-height:0;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;gap:6px;background:#FAFBFC}
+.msgs .gap{height:6px}
+.dock{flex:none;padding:8px 20px 16px;background:#fff;border-top:1px solid var(--line)}
+.sugg{display:flex;gap:8px;align-items:center;margin-bottom:8px;overflow:hidden}
+.sugg .lab{font-size:12px;font-weight:600;color:var(--brand-700);display:flex;gap:4px;align-items:center;flex:none}
+.sugg .chip{height:28px;font-size:12px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:26px;padding:0 10px;flex:0 1 auto;min-width:0}
+.cmeta{display:flex;align-items:center;gap:8px;padding:8px 8px 0 8px}
+.cmeta .win{margin-left:auto;font-size:12px;color:var(--ink-3);display:flex;gap:6px;align-items:center}
+.ctx{background:#fff;border-left:1px solid var(--line);overflow:auto;min-height:0}
+.ai-sum{background:var(--brand-50);border:1px solid var(--brand-100);border-radius:8px;padding:12px}
+.ai-sum ul{margin:6px 0 0;padding-left:16px;font-size:13px;line-height:18px;color:var(--ink)}
+.ai-sum li{margin:3px 0}
+.ai-sum .f{font-size:11px;line-height:16px;color:var(--ink-3);margin-top:8px}
+.appt{display:flex;gap:12px;align-items:center}
+.appt .d{width:40px;height:44px;border:1px solid var(--line-2);border-radius:8px;text-align:center;flex:none;overflow:hidden}
+.appt .d i{display:block;font-style:normal;font-size:10px;line-height:14px;font-weight:600;background:var(--brand-600);color:#fff;text-transform:uppercase;letter-spacing:.04em}
+.appt .d b{display:block;font-size:18px;line-height:28px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px}
+</style>
+</head>
+<body>
+<a class="skip" href="#thread">Skip to conversation</a>
+<div class="app">
+<nav class="rail" data-active="inbox"></nav>
+<main class="main" style="min-height:0">
+<div class="inbox">
+
+<!-- QUEUE -->
+<section class="q" aria-label="Conversation queue">
+  <div class="q-h">
+    <div class="q-title">
+      <h1>Inbox</h1><span class="badge brand">31 open</span>
+      <span class="grow"></span>
+      <button class="btn icon ghost" aria-label="Filters"><i data-i="filter"></i></button>
+      <button class="btn icon primary" aria-label="New conversation"><i data-i="plus"></i></button>
+    </div>
+    <div class="search"><i data-i="search" class="sm"></i><input class="input" placeholder="Search name, phone or message" aria-label="Search conversations"><span class="kbd">/</span></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Status">
+    <button class="tab" role="tab" aria-selected="true">Mine <span class="n">9</span></button>
+    <button class="tab" role="tab" aria-selected="false">Unassigned <span class="n">4</span></button>
+    <button class="tab" role="tab" aria-selected="false">All <span class="n">31</span></button>
+    <button class="tab" role="tab" aria-selected="false">Resolved</button>
+  </div>
+  <div class="q-filters">
+    <button class="btn sm">Channel <i data-i="cd" class="xs"></i></button>
+    <button class="btn sm">Oldest first <i data-i="cd" class="xs"></i></button>
+    <span class="grow"></span>
+    <button class="chip flt t-sla" aria-pressed="false" style="height:28px;font-size:12px;padding:0 10px"><i data-i="clock" class="xs"></i>At risk <span class="n">2</span></button>
+  </div>
+  <div class="q-list" id="qlist">
+    <div class="grp"><span>Needs attention</span><span>2</span></div>
+    <a class="row unread" href="#"><span class="avw"><span class="av lg c3">JE</span><i data-ch="voice"></i></span><span class="body"><span class="l1"><span class="name">Jean-Paul Essomba</span><span class="time">09:58</span></span><span class="prev">Missed call - voicemail 0:42, asks about lab results</span><span class="l3"><span class="sla bad"><i data-i="clock" class="xs"></i>-4m</span><span class="badge bad">Priority</span></span></span></a>
+    <a class="row unread" href="#"><span class="avw"><span class="av lg c4">SB</span><i data-ch="web"></i></span><span class="body"><span class="l1"><span class="name">Samuel Biyick</span><span class="time">10:21</span></span><span class="prev">Is the ophthalmology clinic open on Saturday?</span><span class="l3"><span class="sla warn"><i data-i="clock" class="xs"></i>6m left</span><span class="badge">Unassigned</span></span></span></a>
+    <div class="grp"><span>My conversations</span><span>7</span></div>
+    <a class="row sel unread" href="#" aria-current="true"><span class="avw"><span class="av lg">CN</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Claire Nkodo</span><span class="time">10:52</span></span><span class="prev">Pouvez-vous m'envoyer l'adresse exacte&nbsp;?</span><span class="l3"><span class="sla ok"><i data-i="clock" class="xs"></i>38m</span><span class="badge brand">Reschedule</span><span class="grow"></span><span class="count">2</span></span></span></a>
+    <a class="row" href="#"><span class="avw"><span class="av lg c2">MT</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Marthe Tchamba</span><span class="time">10:40</span></span><span class="prev"><i data-i="check2" class="xs tick read"></i> Votre rendez-vous est confirmé pour lundi 09:00</span><span class="l3"><span class="badge ok">Awaiting patient</span></span></span></a>
+    <a class="row unread" href="#"><span class="avw"><span class="av lg c6">DK</span><i data-ch="sms"></i></span><span class="body"><span class="l1"><span class="name">Dieudonné Kamga</span><span class="time">10:33</span></span><span class="prev">STOP reminders - please remove my number</span><span class="l3"><span class="sla warn"><i data-i="clock" class="xs"></i>14m</span><span class="badge warn">Opt-out</span><span class="grow"></span><span class="count">1</span></span></span></a>
+    <a class="row" href="#"><span class="avw"><span class="av lg c5">FA</span><i data-ch="mail"></i></span><span class="body"><span class="l1"><span class="name">Francine Abena</span><span class="time">09:12</span></span><span class="prev">Re: Invoice 2026-0412 - corrected insurance number</span><span class="l3"><span class="badge line">Billing</span><span class="badge">Ticket #1482</span></span></span></a>
+    <a class="row" href="#"><span class="avw"><span class="av lg c4">RM</span><i data-ch="web"></i></span><span class="body"><span class="l1"><span class="name">Roland Mvondo</span><span class="time">Yesterday</span></span><span class="prev"><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i> AI: Les horaires de consultation sont de 8h à 17h</span><span class="l3"><span class="badge ok">AI handled</span></span></span></a>
+    <a class="row" href="#"><span class="avw"><span class="av lg c3">NA</span><i data-ch="wa"></i></span><span class="body"><span class="l1"><span class="name">Nadine Atangana</span><span class="time">Yesterday</span></span><span class="prev"><i data-i="alert" class="xs" style="color:var(--bad)"></i> Message not delivered - number not on WhatsApp</span><span class="l3"><span class="badge bad">Delivery failed</span></span></span></a>
+  </div>
+</section>
+
+<!-- CONVERSATION -->
+<section class="conv" aria-label="Conversation with Claire Nkodo">
+  <header class="c-h">
+    <span class="avw"><span class="av lg">CN</span></span>
+    <div class="t">
+      <b>Claire Nkodo <span class="badge brand">Reschedule</span></b>
+      <span class="s"><span class="chname"><i data-ch="wa"></i>WhatsApp</span><span aria-hidden="true">&middot;</span><span>+237 6XX XX XX XX</span><span aria-hidden="true">&middot;</span><span>French</span></span>
+    </div>
+    <button class="btn icon" aria-label="Assigned to Aline M. - change" data-tip2><span class="av sm">AM</span></button>
+    <button class="btn icon" aria-label="Transfer conversation"><i data-i="transfer" class="sm"></i></button>
+    <button class="btn primary"><i data-i="checkc" class="sm"></i>Resolve</button>
+    <button class="btn icon ghost" aria-label="More actions"><i data-i="more"></i></button>
+  </header>
+
+  <div class="msgs" id="thread" tabindex="0" role="log" aria-label="Messages">
+    <div class="sep">Today</div>
+
+    <div class="msg in"><div class="bub">Bonjour, puis-je avancer mon rendez-vous de jeudi&nbsp;? Voici mon ordonnance.
+      <div class="file"><span class="ficon">PDF</span><span><span class="fn" style="display:block">ordonnance_post-op.pdf</span><span class="fs">214 KB &middot; 2 pages</span></span><button class="btn icon ghost sm" aria-label="Preview" style="margin-left:auto"><i data-i="search" class="sm"></i></button></div></div>
+      <div class="foot">10:31</div></div>
+
+    <div class="msg ai out">
+      <span class="who"><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i>AI assistant</span>
+      <div class="bub">Bonjour Madame Nkodo. Je transfère votre demande à un conseiller pour vérifier les disponibilités.</div>
+      <div class="foot">10:32 <i data-i="check2" class="xs tick read"></i></div>
+    </div>
+
+    <div class="sysev"><i data-i="transfer" class="xs"></i>Handed to a human agent (reschedule needs staff) &middot; Aline M. took over &middot; 10:39</div>
+
+    <div class="note"><div class="nh"><i data-i="lock" class="xs"></i>Internal note &middot; Aline M. &middot; 10:41</div>Dr. Fouda's assistant confirms Tue 09:00 is free.</div>
+
+    <div class="msg out">
+      <div class="bub">Un créneau est libre mardi 29 à 09:00. Cela vous convient-il&nbsp;?</div>
+      <div class="foot">10:43 <i data-i="check2" class="xs tick"></i> Delivered</div>
+    </div>
+
+    <div class="msg out failed cont">
+      <div class="bub">Je vous envoie le plan d'accès par message.</div>
+      <div class="foot fail"><i data-i="alert" class="xs"></i>Not delivered &middot; 10:44 &middot; <a href="#">Retry</a></div>
+    </div>
+
+    <div class="sep new">2 new messages</div>
+
+    <div class="msg in"><div class="bub">Mardi 09:00, c'est parfait, merci beaucoup !</div></div>
+    <div class="msg in cont"><div class="bub">Pouvez-vous m'envoyer l'adresse exacte&nbsp;?</div><div class="foot">10:52</div></div>
+  </div>
+
+  <div class="dock">
+    <div class="sugg" aria-label="AI suggested replies">
+      <span class="lab"><i data-i="sparkles" class="xs"></i>Suggested</span>
+      <button class="chip">Confirmer mardi 29 à 09:00 et envoyer l'adresse</button>
+      <button class="chip">Rappeler d'apporter l'ordonnance</button>
+    </div>
+    <div class="composer" id="composer">
+      <div class="cmeta">
+        <div class="seg" role="group" aria-label="Message type"><button aria-pressed="true" data-mode="reply"><i data-i="reply" class="sm"></i>Reply</button><button class="note" aria-pressed="false" data-mode="note"><i data-i="lock" class="sm"></i>Internal note</button></div>
+        <span class="win"><i data-i="clock" class="xs"></i>WhatsApp window open for 3h 12m</span>
+      </div>
+      <label class="sr" for="msg">Message</label>
+      <textarea id="msg" rows="2" placeholder="Reply to Claire in French... Type / for saved replies"></textarea>
+      <div class="cbar">
+        <button class="btn icon ghost" aria-label="Attach file"><i data-i="paperclip"></i></button>
+        <button class="btn icon ghost" aria-label="Insert image"><i data-i="image"></i></button>
+        <button class="btn ghost sm" style="color:var(--ink-2)"><i data-i="zap" class="sm"></i>Saved replies</button>
+        <button class="btn ghost sm" style="color:var(--ink-2)"><i data-i="template" class="sm"></i>WhatsApp template</button>
+        <button class="btn sm" style="color:var(--brand-700);border-color:var(--brand-200);background:var(--brand-50)"><i data-i="sparkles" class="sm"></i>AI draft</button>
+        <span class="grow"></span>
+        <button class="btn primary"><i data-i="send" class="sm"></i>Send <span class="kbd">Ctrl &#8629;</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTEXT -->
+<aside class="ctx" aria-label="Conversation context">
+  <div class="cx-sec">
+    <div class="sec-h"><h3><i data-i="sparkles" class="xs" style="color:var(--brand-600)"></i>AI summary</h3><span class="badge line">FR</span></div>
+    <div class="ai-sum">
+      <ul>
+        <li>Post-cataract check-up booked Thu 31, 09:30.</li>
+        <li>Wants an earlier slot: travelling next Monday.</li>
+        <li>Tue 29 at 09:00 offered and accepted; address requested.</li>
+      </ul>
+      <div class="f">Generated 10:53. Verify before acting.</div>
+    </div>
+  </div>
+  <div class="cx-sec">
+    <div class="sec-h"><h3><i data-i="user" class="xs"></i>Patient</h3><a href="#" style="font-size:12px">Open profile</a></div>
+    <dl class="kv">
+      <dt>MRN</dt><dd>MICEI-00-4821</dd>
+      <dt>Phone</dt><dd>+237 6XX XX XX XX</dd>
+      <dt>Language</dt><dd>French</dd>
+      <dt>Visits</dt><dd>6 &middot; last 12 Dec</dd>
+      <dt>Consent</dt><dd><span class="badge ok"><i data-i="check" class="xs"></i>WhatsApp opt-in</span></dd>
+    </dl>
+  </div>
+  <div class="cx-sec">
+    <div class="sec-h"><h3><i data-i="calendar" class="xs"></i>Next appointment</h3><a href="#" style="font-size:12px">Reschedule</a></div>
+    <div class="appt"><span class="d"><i>Dec</i><b>31</b></span><span><b style="font-weight:600;display:block">Post-op check-up</b><span style="font-size:13px;color:var(--ink-3)">Thu 09:30 &middot; Dr. Fouda &middot; Cataract</span></span></div>
+  </div>
+  <div class="cx-sec">
+    <div class="sec-h"><h3><i data-i="ticket" class="xs"></i>Open ticket</h3><a href="#" style="font-size:12px">New</a></div>
+    <div style="font-size:13px;font-weight:500;line-height:18px">#1491 Prescription copy request</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="badge warn">In progress</span><span class="hint">Updated 09:10</span></div>
+  </div>
+  <div class="cx-sec">
+    <div class="sec-h"><h3><i data-i="tag" class="xs"></i>Tags</h3></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">cataract</span><span class="tag">post-op</span><span class="tag">reschedule</span><button class="tag" style="color:var(--brand-700);border-style:dashed;cursor:pointer"><i data-i="plus" class="xs"></i>Add</button></div>
+  </div>
+  <div class="cx-sec" style="border-bottom:0">
+    <div class="sec-h"><h3><i data-i="users" class="xs"></i>Assignment</h3></div>
+    <div class="field" style="gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><span style="color:var(--ink-3)">First-reply target</span><span class="sla ok"><i data-i="clock" class="xs"></i>38m left</span></div><label class="sr" for="team">Team</label><select id="team" class="select"><option>Appointments team (FR)</option></select></div>
+  </div>
+</aside>
+
+</div>
+</main>
+</div>
+<script src="common.js"></script>
+<script>
+ const t=document.getElementById('thread');const down=()=>t.scrollTop=t.scrollHeight;down();document.fonts.ready.then(down);window.addEventListener('load',down);
+ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+   document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+   document.getElementById('composer').classList.toggle('is-note',b.dataset.mode==='note');
+ }));
+ document.querySelectorAll('.t-sla').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')));
+</script>
+</body>
+</html>

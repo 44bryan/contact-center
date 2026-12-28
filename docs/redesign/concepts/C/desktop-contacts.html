@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Contacts — MICEI Connect</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shared.css">
+<style>
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.tools .field{width:320px}
+.tools .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tblwrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tblwrap .scroll{max-height:640px;overflow:auto}
+.pg{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.pg .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
+.tbl tr{cursor:pointer}
+.so-scrim{position:fixed;left:0;right:0;top:var(--bar);bottom:0;background:rgba(18,23,31,.14);z-index:20}
+.so{position:fixed;top:var(--bar);right:0;bottom:0;width:456px;background:#fff;border-left:1px solid var(--line-2);box-shadow:-8px 0 24px rgba(18,23,31,.08);z-index:25;display:flex;flex-direction:column}
+.so.off,.so-scrim.off{display:none}
+.so-h{padding:16px 20px 0;border-bottom:1px solid var(--line)}
+.so-h .top{display:flex;gap:14px;align-items:flex-start}
+.so-h h2{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.so-h .acts{display:flex;gap:8px;margin:14px 0 4px}
+.so-b{flex:1;overflow:auto;padding:4px 20px 24px}
+.so-b h3{font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid var(--line-2)}
+.tl li{position:relative;padding:0 0 14px 14px}
+.tl li::before{content:"";position:absolute;left:-19px;top:6px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--brand)}
+.tl li.g::before{border-color:var(--line-3)}
+.tl b{font-weight:500}.tl small{display:block;color:var(--muted);font-size:12px}
+.so-f{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--bg)}
+</style></head><body>
+<main>
+<div class="ph"><div class="ph-row"><div><div class="crumb">Engagement</div><h1>Contacts</h1><p>Patients and partners across every channel, with consent and language preferences.</p></div>
+ <div class="acts"><button class="btn"><i data-ic="dl"></i>Import</button><button class="btn pri"><i data-ic="plus"></i>Add contact</button></div></div>
+ <div class="tabs" role="tablist"><button role="tab" aria-selected="true">All contacts <span class="ct">2,318</span></button><button role="tab" aria-selected="false">My patients <span class="ct">74</span></button><button role="tab" aria-selected="false">Do not contact <span class="ct">31</span></button><button role="tab" aria-selected="false">Possible duplicates <span class="ct">14</span></button></div></div>
+<div class="wrap">
+ <div class="tools"><div class="field"><i data-ic="search"></i><input class="input" placeholder="Search name, phone or patient ID" aria-label="Search contacts"></div>
+  <select class="select" style="width:136px" aria-label="Language"><option>Language: any</option></select><select class="select" style="width:136px" aria-label="Channel"><option>Channel: any</option></select><select class="select" style="width:152px" aria-label="Last contact"><option>Last contact: any</option></select>
+  <button class="btn lg"><i data-ic="filter"></i>More filters</button>
+  <div class="sp"><span style="color:var(--muted);font-size:13px">Showing 14 of 2,318</span><button class="btn lg"><i data-ic="dl"></i>Export</button></div></div>
+ <div class="tblwrap"><div class="scroll"><table class="tbl"><thead><tr><th style="width:40px;padding-left:16px"><input class="chk" type="checkbox" aria-label="Select all"></th><th>Contact</th><th>Phone</th><th>Language</th><th>Preferred channel</th><th>Last contact</th><th class="r">Open items</th><th>Tags</th><th style="width:112px"></th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="pg"><span>Rows per page</span><select class="select sm" style="width:72px"><option>25</option></select><div class="sp"><span>1–14 of 2,318</span><button class="btn sm ico" aria-label="Previous" disabled><i data-ic="left" data-s="14"></i></button><button class="btn sm ico" aria-label="Next"><i data-ic="right" data-s="14"></i></button></div></div></div>
+</div></main>
+
+<div class="so-scrim" id="scrim"></div>
+<aside class="so" id="so" aria-label="Contact detail">
+ <div class="so-h"><div class="top"><span class="avatar xl">TP</span><div style="flex:1;min-width:0"><h2>Test Patient 0142</h2><div style="color:var(--muted)">+237 6XX XX XX 42 · Yaoundé</div><div style="margin-top:6px;display:flex;gap:6px"><span class="badge ok"><span class="d"></span>Messaging allowed</span><span class="tag">Cataract</span></div></div><button class="btn ico ghost" id="cl" aria-label="Close panel"><i data-ic="x"></i></button></div>
+  <div class="acts"><button class="btn pri"><i data-ic="msg" data-s="14"></i>Message</button><button class="btn"><i data-ic="phone" data-s="14"></i>Call</button><button class="btn">Create ticket</button><button class="btn ico" aria-label="More"><i data-ic="more"></i></button></div>
+  <div class="tabs" style="margin-top:8px;gap:20px" role="tablist"><button role="tab" aria-selected="true">Overview</button><button role="tab" aria-selected="false">Timeline</button><button role="tab" aria-selected="false">Appointments <span class="ct">2</span></button></div></div>
+ <div class="so-b">
+  <h3>Profile</h3><dl class="kv"><dt>Patient ID</dt><dd style="font-family:var(--mono);font-size:13px">TST-000142</dd><dt>Language</dt><dd>Français</dd><dt>Preferred channel</dt><dd>WhatsApp</dd><dt>Assigned to</dt><dd>Test Agent A</dd><dt>First contact</dt><dd>Oct 12, 2026</dd><dt>Conversations</dt><dd>6 · 1 open</dd></dl>
+  <h3>Upcoming</h3><dl class="kv"><dt>Dec 31 · 10:00</dt><dd>Cataract consultation <span class="badge warn" style="margin-left:6px">To reschedule</span></dd><dt>Dec 29 · 08:30</dt><dd>Pre-op biometry <span class="badge ok" style="margin-left:6px">Confirmed</span></dd></dl>
+  <h3>Recent activity</h3><ul class="tl"><li><b>Message received on WhatsApp</b><small>Today 09:31 · Rescheduling question</small></li><li><b>Escalated from AI to staff</b><small>Yesterday 17:52</small></li><li class="g"><b>Invoice question resolved</b><small>Nov 19 · Test Agent B</small></li><li class="g"><b>Appointment booked by AI assistant</b><small>Oct 30</small></li></ul>
+ </div>
+ <div class="so-f"><button class="btn">Edit contact</button><button class="btn ghost" style="margin-left:auto">Open full profile<i data-ic="up" data-s="14"></i></button></div>
+</aside>
+<script src="shared.js"></script>
+<script>
+buildTop('Engagement','Contacts');
+const R=[['0142','+237 6XX XX XX 42','Français','WhatsApp','Today 09:31',1,['Cataract']],['0187','+237 6XX XX XX 87','Français','WhatsApp','Today 09:24',0,[]],['0203','+237 6XX XX XX 03','English','Web chat','Today 09:18',1,['Insurance']],['0096','+237 6XX XX XX 96','English','SMS','Today 09:05',1,['Results']],['0311','+237 6XX XX XX 11','Français','Web chat','Today 08:52',0,[]],['0058','+237 6XX XX XX 58','Français','Phone','Today 08:40',1,['Follow-up']],['0274','+237 6XX XX XX 74','Français','WhatsApp','Today 08:31',0,[]],['0129','+237 6XX XX XX 29','English','WhatsApp','Today 08:12',0,['Optical']],['0340','+237 6XX XX XX 40','English','Web chat','Yesterday',0,[]],['0415','+237 6XX XX XX 15','Français','WhatsApp','Yesterday',0,['Glaucoma']],['0381','+237 6XX XX XX 81','Français','SMS','Dec 26',2,['Referral']],['0462','+237 6XX XX XX 62','English','Email','Dec 26',0,[]],['0077','+237 6XX XX XX 77','Français','WhatsApp','Dec 24',0,['Paediatric']],['0509','+237 6XX XX XX 09','Français','Phone','Dec 23',0,[]]];
+document.getElementById('rows').innerHTML=R.map((r,i)=>'<tr'+(i===0?' class="sel"':'')+'><td style="padding-left:16px"><input class="chk" type="checkbox" aria-label="Select"></td><td><div class="who"><span class="avatar n">TP</span><div><b>Test Patient '+r[0]+'</b><small style="font-family:var(--mono)">TST-000'+r[0].slice(1)+'</small></div></div></td><td class="num">'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td class="num" style="color:var(--ink-2)">'+r[4]+'</td><td class="r num">'+(r[5]?'<span class="badge '+(r[5]>1?'warn':'info')+'">'+r[5]+'</span>':'<span style="color:var(--faint)">—</span>')+'</td><td>'+r[6].map(t=>'<span class="tag">'+t+'</span>').join(' ')+'</td><td><div class="rowact"><button class="btn sm ico ghost" aria-label="Message"><i data-ic="msg" data-s="14"></i></button><button class="btn sm ico ghost" aria-label="Call"><i data-ic="phone" data-s="14"></i></button><button class="btn sm ico ghost" aria-label="More"><i data-ic="more" data-s="14"></i></button></div></td></tr>').join('');
+const so=document.getElementById('so'),sc=document.getElementById('scrim');
+const close=()=>{so.classList.add('off');sc.classList.add('off')};
+document.getElementById('cl').onclick=close;sc.onclick=close;document.addEventListener('keydown',e=>e.key==='Escape'&&close());
+document.getElementById('rows').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;document.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');so.classList.remove('off');sc.classList.remove('off')};
+</script></body></html>

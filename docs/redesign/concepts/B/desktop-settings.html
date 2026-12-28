@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings - MICEI Connect (Concept B)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.wrap{display:grid;grid-template-columns:248px minmax(0,1fr);height:100%;min-height:0}
+.sn{background:#fff;border-right:1px solid var(--line);padding:16px 12px;overflow:auto}
+.sn h1{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em;padding:0 8px 12px}
+.sn .g{font-size:12px;font-weight:600;color:var(--ink-3);padding:12px 8px 6px}
+.sn a{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:var(--r-md);color:var(--ink-2);font-weight:500;font-size:14px;text-decoration:none}
+.sn a:hover{background:var(--bg);color:var(--ink)}
+.sn a[aria-current=page]{background:var(--brand-50);color:var(--brand-800)}
+.sn a .i{color:var(--ink-3)}.sn a[aria-current=page] .i{color:var(--brand-700)}
+.sc{display:flex;flex-direction:column;min-height:0;min-width:0}
+.sc-body{flex:1;overflow:auto;padding:24px;min-height:0}
+.col1{max-width:1100px;display:flex;flex-direction:column;gap:20px}
+.ph{margin-bottom:-4px}.ph h2{font-size:16px;font-weight:600;line-height:24px}.ph p{font-size:13px;color:var(--ink-3)}
+.chrow{display:grid;grid-template-columns:36px 1fr 120px 104px 36px;gap:16px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.chrow:last-child{border-bottom:0}
+.chrow .btn{width:100%}.chrow .badge{justify-self:start}.chrow .switch{justify-self:end}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.chrow .n{font-weight:600}.chrow .d{font-size:13px;color:var(--ink-3);line-height:18px}
+.chrow .gl{width:36px;height:36px;border-radius:8px;display:grid;place-items:center}
+.chrow .gl .i{width:20px;height:20px}
+.chrow .gl.wa{background:var(--ch-wa-bg);color:var(--ch-wa)}.chrow .gl.web{background:var(--ch-web-bg);color:var(--ch-web)}.chrow .gl.voice{background:var(--ch-voice-bg);color:var(--ch-voice)}.chrow .gl.sms{background:var(--ch-sms-bg);color:var(--ch-sms)}.chrow .gl.mail{background:var(--ch-mail-bg);color:var(--ch-mail)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:16px}
+.form .full{grid-column:1/-1}
+.radio{display:flex;flex-direction:column;gap:10px}
+.radio label{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px}
+.radio label small{display:block;color:var(--ink-3);font-size:13px;line-height:18px}
+.srow{display:flex;gap:16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.srow .tx{flex:1}.srow .tx b{font-weight:600;display:block}.srow .tx span{font-size:13px;color:var(--ink-3);line-height:18px}
+.range{display:flex;align-items:center;gap:12px}.range input{flex:1;accent-color:var(--brand-600);height:20px}
+.savebar{flex:none;display:flex;align-items:center;gap:12px;padding:12px 24px;background:#fff;border-top:1px solid var(--line)}
+.savebar .msg2{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to settings</a>
+<div class="app">
+<nav class="rail" data-active="settings"></nav>
+<main class="main" style="min-height:0">
+<div class="wrap">
+  <nav class="sn" aria-label="Settings sections">
+    <h1>Settings</h1>
+    <div class="g">Workspace</div>
+    <a href="#"><i data-i="home" class="sm"></i>General</a>
+    <a href="#"><i data-i="users" class="sm"></i>Teams &amp; roles</a>
+    <a href="#"><i data-i="clock" class="sm"></i>Business hours</a>
+    <div class="g">Conversations</div>
+    <a href="#" aria-current="page"><i data-i="globe" class="sm"></i>Channels, routing &amp; AI</a>
+    <a href="#"><i data-i="flag" class="sm"></i>SLA policies</a>
+    <a href="#"><i data-i="zap" class="sm"></i>Saved replies &amp; templates</a>
+    <a href="#"><i data-i="tag" class="sm"></i>Tags &amp; fields</a>
+    <div class="g">Organisation</div>
+    <a href="#"><i data-i="bell" class="sm"></i>Notifications</a>
+    <a href="#"><i data-i="route" class="sm"></i>Integrations</a>
+    <a href="#"><i data-i="shield" class="sm"></i>Privacy &amp; consent</a>
+    <a href="#"><i data-i="activity" class="sm"></i>Audit log</a>
+  </nav>
+
+  <div class="sc">
+    <header class="topbar" style="padding:0 24px">
+      <div><h1 style="font-size:18px">Channels, routing &amp; AI</h1></div>
+      <span class="grow"></span>
+      <button class="lang" aria-label="Language">EN <i data-i="cd" class="xs"></i></button>
+      <button class="btn ghost"><i data-i="help" class="sm"></i>Help</button>
+    </header>
+    <div class="sc-body" id="content">
+      <div class="col1">
+
+        <section aria-labelledby="s-ch">
+          <div class="ph" style="margin-bottom:8px"><h2 id="s-ch">Channels</h2><p>Choose where patients can reach MICEI. Disabled channels stop receiving new conversations.</p></div>
+          <div class="panel">
+            <div class="chrow"><span class="gl wa"><i data-i="wa"></i></span><div><div class="n">WhatsApp Business</div><div class="d">+237 6XX XX XX XX &middot; Verified &middot; 12 approved templates</div></div><span class="badge ok"><span class="dotp"></span>Connected</span><button class="btn sm">Templates</button><label class="switch"><input type="checkbox" checked aria-label="WhatsApp enabled"><span></span></label></div>
+            <div class="chrow"><span class="gl web"><i data-i="globe"></i></span><div><div class="n">Web chat widget</div><div class="d">micei.org and booking portal &middot; French and English</div></div><span class="badge ok"><span class="dotp"></span>Live</span><button class="btn sm">Appearance</button><label class="switch"><input type="checkbox" checked aria-label="Web chat enabled"><span></span></label></div>
+            <div class="chrow"><span class="gl voice"><i data-i="phone"></i></span><div><div class="n">Voice</div><div class="d">PBX connection required to receive and log calls</div></div><span class="badge warn"><span class="dotp warn"></span>Needs setup</span><button class="btn sm primary">Connect</button><label class="switch"><input type="checkbox" aria-label="Voice enabled"><span></span></label></div>
+            <div class="chrow"><span class="gl sms"><i data-i="sms"></i></span><div><div class="n">SMS</div><div class="d">Sender ID MICEI &middot; Reminders and opt-out keywords (STOP, ARRET)</div></div><span class="badge ok"><span class="dotp"></span>Connected</span><button class="btn sm">Configure</button><label class="switch"><input type="checkbox" checked aria-label="SMS enabled"><span></span></label></div>
+            <div class="chrow"><span class="gl mail"><i data-i="mail"></i></span><div><div class="n">Email</div><div class="d">contact@example.test &middot; Forwarding verified</div></div><span class="badge ok"><span class="dotp"></span>Connected</span><button class="btn sm">Configure</button><label class="switch"><input type="checkbox" checked aria-label="Email enabled"><span></span></label></div>
+          </div>
+        </section>
+
+        <div class="two">
+        <section aria-labelledby="s-rt">
+          <div class="ph" style="margin-bottom:8px"><h2 id="s-rt">Routing</h2><p>How new conversations are assigned to staff.</p></div>
+          <div class="panel">
+            <div class="form">
+              <div class="field full"><label for="strat">Assignment strategy</label><select id="strat" class="select"><option>Least busy agent in team</option><option>Round robin</option><option>Skill-based (language, topic)</option></select></div>
+              <div class="field full"><label for="team">Default team</label><select id="team" class="select"><option>Appointments team (FR)</option></select></div>
+              <div class="field"><label for="max">Max per agent</label><input id="max" class="input" type="number" value="8" inputmode="numeric"></div>
+              <div class="field"><label for="sla">First reply target</label><div style="position:relative"><input id="sla" class="input" value="15" inputmode="numeric" style="padding-right:64px"><span style="position:absolute;right:10px;top:6px;font-size:13px;color:var(--ink-3)">minutes</span></div></div>
+              <div class="field full"><span class="lbl" id="oh">Outside business hours</span>
+                <div class="radio" role="radiogroup" aria-labelledby="oh">
+                  <label><input type="radio" name="oh" checked><span>AI assistant answers and logs a callback<small>Clinical questions are never answered automatically.</small></span></label>
+                  <label><input type="radio" name="oh"><span>Send an automatic message only<small>Conversation waits in the queue until the next opening.</small></span></label>
+                </div></div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="s-ai">
+          <div class="ph" style="margin-bottom:8px"><h2 id="s-ai">AI assistant</h2><p>Drafts replies, summarises conversations and answers routine questions.</p></div>
+          <div class="panel">
+            <div class="srow"><div class="tx"><b>Enable AI assistant</b><span>Applies to WhatsApp, web chat and SMS. Voice is not affected.</span></div><label class="switch"><input type="checkbox" checked aria-label="Enable AI assistant"><span></span></label></div>
+            <div class="srow"><div class="tx"><b>Always hand off clinical questions</b><span>Symptoms, medication and results are routed to a human.</span></div><span class="badge line"><i data-i="lock" class="xs"></i>Required</span><label class="switch"><input type="checkbox" checked disabled aria-label="Always hand off clinical questions"><span style="opacity:.55"></span></label></div>
+            <div class="form" style="border-top:1px solid var(--line)">
+              <div class="field"><label for="mode">Mode</label><select id="mode" class="select"><option>Auto-reply to routine topics</option><option>Draft replies for agents only</option></select></div>
+              <div class="field"><span class="lbl" id="lg">Languages</span><div style="display:flex;gap:20px;height:32px;align-items:center" role="group" aria-labelledby="lg"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked>Français</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked>English</label></div></div>
+              <div class="field full"><label for="th">Minimum confidence to auto-reply</label><div class="range"><input id="th" type="range" min="50" max="99" value="80"><b style="width:40px;text-align:right">80%</b></div><span class="hint">Below this level the assistant drafts a reply and an agent reviews it.</span></div>
+              <div class="field full"><label for="kw">Hand-off keywords</label><textarea id="kw" class="textarea" rows="2">urgent, douleur, perte de vision, pain, emergency, plainte</textarea><span class="hint">Comma separated. Matching messages are escalated with Priority.</span></div>
+            </div>
+          </div>
+        </section>
+        </div>
+      </div>
+    </div>
+    <div class="savebar">
+      <span class="msg2"><span class="dotp warn"></span>2 unsaved changes</span>
+      <span class="grow"></span>
+      <button class="btn">Discard</button>
+      <button class="btn primary">Save changes</button>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="common.js"></script>
+<script>document.getElementById('th').addEventListener('input',e=>e.target.nextElementSibling.textContent=e.target.value+'%')</script>
+</body>
+</html>

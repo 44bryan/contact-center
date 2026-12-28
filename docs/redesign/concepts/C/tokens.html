@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tokens — MICEI Connect concept C</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shared.css">
+<style>
+.pg{max-width:1360px;margin:0 auto;padding:28px 32px 64px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px 32px}
+.pg>section{grid-column:span 6;min-width:0}.pg>section.w{grid-column:span 12}
+h2.s{font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--line-2);margin-bottom:12px}
+.sw-g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cs .c{height:44px;border-radius:var(--r);border:1px solid rgba(0,0,0,.06)}
+.cs b{display:block;font-weight:500;margin-top:6px;font-size:13px}.cs code{font:400 12px var(--mono);color:var(--muted)}
+.ty div{display:flex;align-items:baseline;gap:16px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ty small{width:210px;white-space:nowrap;color:var(--muted);font:400 12px var(--mono);flex:none}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row>.lb{width:76px;font-size:12px;color:var(--muted)}
+.sp-s{display:flex;align-items:flex-end;gap:12px}.sp-s i{display:block;background:var(--brand);opacity:.8}
+.rd{display:flex;gap:16px}.rd i{display:block;width:64px;height:48px;border:1.5px solid var(--brand);background:var(--brand-25)}
+</style></head><body>
+<div class="ph"><div class="ph-row"><div><div class="crumb">MICEI Connect · Concept C</div><h1>Design tokens</h1><p>Premium Enterprise SaaS: Geist, hairline structure, one cerulean accent, 6px radii, 4/8px grid.</p></div></div><div style="height:16px"></div></div>
+<div class="pg">
+<section class="w"><h2 class="s">Brand and neutral palette</h2><div class="cs sw-g" style="grid-template-columns:repeat(8,1fr)">
+<div><div class="c" style="background:#1088B0"></div><b>Cerulean</b><code>#1088B0</code></div><div><div class="c" style="background:#0B7197"></div><b>Action 600</b><code>#0B7197 · 5.5:1</code></div><div><div class="c" style="background:#086088"></div><b>Brand 700</b><code>#086088 · 7.3:1</code></div><div><div class="c" style="background:#064C6C"></div><b>Active 800</b><code>#064C6C</code></div>
+<div><div class="c" style="background:#D3EBF4"></div><b>Tint 100</b><code>#D3EBF4</code></div><div><div class="c" style="background:#EBF6FA"></div><b>Tint 50</b><code>#EBF6FA</code></div><div><div class="c" style="background:#F4FAFC"></div><b>Tint 25</b><code>#F4FAFC</code></div><div><div class="c" style="background:#fff"></div><b>Surface</b><code>#FFFFFF</code></div>
+<div><div class="c" style="background:#F6F7F9"></div><b>Canvas</b><code>#F6F7F9</code></div><div><div class="c" style="background:#E6E9EE"></div><b>Hairline</b><code>#E6E9EE</code></div><div><div class="c" style="background:#D5DAE1"></div><b>Border</b><code>#D5DAE1</code></div><div><div class="c" style="background:#5B6674"></div><b>Muted text</b><code>#5B6674 · 5.9:1</code></div>
+<div><div class="c" style="background:#12171F"></div><b>Ink</b><code>#12171F · 17:1</code></div><div><div class="c" style="background:#137A4B"></div><b>Success</b><code>#137A4B · 5.5:1</code></div><div><div class="c" style="background:#955406"></div><b>Warning</b><code>#955406 · 5.6:1</code></div><div><div class="c" style="background:#B8322A"></div><b>Danger</b><code>#B8322A · 5.7:1</code></div></div>
+<p style="color:var(--muted);margin-top:12px;font-size:13px">Pure #1088B0 on white is 4.1:1: reserved for graphics, large text and fills. Text and buttons use #0B7197 or darker.</p></section>
+
+<section><h2 class="s">Type scale · Geist / Geist Mono · tabular numerals for data</h2><div class="ty">
+<div><small>KPI · 30/36 · 600</small><span style="font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.025em" class="num">5,025</span></div>
+<div><small>Page title · 22/28 · 600</small><span style="font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.015em">Conversations</span></div>
+<div><small>Panel title · 14/20 · 600</small><span style="font-weight:600">Channel mix</span></div>
+<div><small>Body · 14/20 · 400</small><span>Reply due in 03:12 for Test Patient 0142.</span></div>
+<div><small>Label · 13/18 · 500</small><span style="font-size:13px;font-weight:500">First response target</span></div>
+<div><small>Caption · 12/16 · 400</small><span style="font-size:12px;color:var(--muted)">Updated 09:41 · WAT</span></div>
+<div><small>Eyebrow · 11/16 · 600 caps</small><span class="eyebrow">Recent activity</span></div>
+<div><small>Mono · 12/16 · Geist Mono</small><span style="font:400 12px var(--mono)">TST-000142</span></div>
+<div><small>Mobile body · 15/21</small><span style="font-size:15px;line-height:21px">Mobile chat text is 15px</span></div></div></section>
+
+<section><h2 class="s">Spacing · radii · heights</h2>
+<div class="sp-s" style="margin-bottom:20px"><div><i style="width:4px;height:4px"></i><small class="eyebrow">4</small></div><div><i style="width:8px;height:8px"></i><small class="eyebrow">8</small></div><div><i style="width:12px;height:12px"></i><small class="eyebrow">12</small></div><div><i style="width:16px;height:16px"></i><small class="eyebrow">16</small></div><div><i style="width:24px;height:24px"></i><small class="eyebrow">24</small></div><div><i style="width:32px;height:32px"></i><small class="eyebrow">32</small></div><div><i style="width:48px;height:48px"></i><small class="eyebrow">48</small></div></div>
+<div class="rd" style="margin-bottom:8px"><div><i style="border-radius:4px"></i><div class="eyebrow" style="margin-top:6px">4 · tags</div></div><div><i style="border-radius:6px"></i><div class="eyebrow" style="margin-top:6px">6 · controls, panels</div></div><div><i style="border-radius:8px"></i><div class="eyebrow" style="margin-top:6px">8 · overlays</div></div><div><i style="border-radius:12px"></i><div class="eyebrow" style="margin-top:6px">12 · chat bubbles</div></div></div>
+<p style="color:var(--muted);font-size:13px">Heights: button/chip 32 (28 compact) · input 36 · table row 44 · top bar 48 · touch 44 · bottom nav 56. Shadows only on floating layers.</p></section>
+
+<section><h2 class="s">Buttons</h2>
+<div class="row"><span class="lb">Primary</span><button class="btn pri">Default</button><button class="btn pri" style="background:var(--brand-700);border-color:var(--brand-700)">Hover</button><button class="btn pri" style="box-shadow:var(--focus)">Focus</button><button class="btn pri" disabled>Disabled</button></div>
+<div class="row"><span class="lb">Secondary</span><button class="btn">Default</button><button class="btn" style="background:var(--bg);border-color:var(--line-3)">Hover</button><button class="btn" style="box-shadow:var(--focus)">Focus</button><button class="btn" disabled>Disabled</button></div>
+<div class="row"><span class="lb">Quiet · danger</span><button class="btn ghost">Ghost</button><button class="btn danger">Delete</button><button class="btn sm">Small 28</button><button class="btn ico" aria-label="Add"><i data-ic="plus"></i></button></div></section>
+
+<section><h2 class="s">Inputs and controls</h2>
+<div class="row"><span class="lb">Input</span><input class="input" placeholder="Default" style="width:150px"><input class="input" value="Focused" style="width:150px;border-color:var(--brand);box-shadow:0 0 0 3px rgba(16,136,176,.18)"><input class="input" value="Error" style="width:150px;border-color:var(--danger)"></div>
+<div class="row"><span class="lb">Select</span><select class="select" style="width:150px"><option>Français</option></select><button class="sw" role="switch" aria-checked="true" aria-label="on"></button><button class="sw" role="switch" aria-checked="false" aria-label="off"></button><input class="chk" type="checkbox" checked aria-label="checked"><input class="chk" type="checkbox" aria-label="unchecked"></div>
+<div class="row"><span class="lb">Segmented</span><div class="seg"><button aria-pressed="false">7d</button><button aria-pressed="true">30d</button><button aria-pressed="false">90d</button></div></div></section>
+
+<section><h2 class="s">Tabs · badges</h2>
+<div class="tabs" style="margin:0 0 16px;border-bottom:1px solid var(--line)"><a href="#" class="on">Active</a><a href="#">Default</a><a href="#" style="color:var(--ink)">Hover</a><a href="#" style="color:var(--faint)">Disabled</a></div>
+<div class="row"><span class="badge">Neutral</span><span class="badge info">Info · AI</span><span class="badge ok"><span class="d"></span>Resolved</span><span class="badge warn"><span class="d"></span>Needs staff</span><span class="badge danger"><span class="d"></span>Overdue</span><span class="tag">Tag</span><span class="dlt up">+3.5%</span><span class="dlt dn">−0.6 pts</span></div></section>
+
+<section><h2 class="s">Chart rules</h2><p style="color:var(--ink-2);line-height:22px;margin:0">One accent (cerulean, 2px line) against neutral comparison (grey, dashed 1.5px). Categories use a single-hue ramp #086088 to #CDE6F0, never a rainbow. Gridlines #E6E9EE, no chart borders, direct labels instead of legends where possible, tabular numerals on every axis. Red only for breach.</p></section>
+</div>
+<script src="shared.js"></script></body></html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview — MICEI Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.g1{grid-template-columns:minmax(0,1fr) 340px}
+.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mix{display:flex;flex-direction:column;gap:14px;padding:16px}
+.mix .r{display:grid;grid-template-columns:104px 1fr 40px 36px;align-items:center;gap:12px;font-size:13px}
+.mix .r .n{display:flex;gap:8px;align-items:center;font-weight:500}
+.wl .it{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:0 16px;height:52px;border-top:1px solid var(--line-2)}
+.wl .it:first-of-type{border-top:0}
+.wl .it .nm{font-weight:500;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wl .it .pv{font-size:12px;color:var(--muted);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head>
+<body>
+<div class="app">
+<aside class="side" data-active="dashboard"></aside>
+<div class="main">
+  <header class="topbar">
+    <div class="crumbs"><span>Workspace</span><span>/</span><b>Overview</b></div>
+    <div class="sp"></div>
+    <label class="search"><i data-i="search"></i><input placeholder="Search patients, conversations, tickets" aria-label="Global search"><kbd>/</kbd></label>
+    <div class="seg" aria-label="Language"><button aria-pressed="true">EN</button><button aria-pressed="false">FR</button></div>
+    <button class="btn ghost icon" aria-label="Notifications (3 unread)"><i data-i="bell"></i></button>
+  </header>
+  <main class="page">
+    <div class="ph">
+      <div><h1>Overview</h1><p>Yaoundé main site · Updated 10:42 · Times shown in WAT</p></div>
+      <div class="acts">
+        <div class="seg" role="group" aria-label="Period"><button aria-pressed="false">Today</button><button aria-pressed="false">7 days</button><button aria-pressed="true">14 days</button><button aria-pressed="false">30 days</button></div>
+        <select class="select" style="width:150px" aria-label="Channel"><option>All channels</option><option>WhatsApp</option><option>Web chat</option><option>SMS</option><option>Voice</option></select>
+        <button class="btn"><i data-i="dl"></i>Export</button>
+      </div>
+    </div>
+
+    <section class="kpis" aria-label="Key figures" style="margin-bottom:16px">
+      <div class="kpi"><span class="l">Conversations</span><span class="v">1,284</span><span class="d"><span class="up">+8.2%</span> vs previous 14 days</span></div>
+      <div class="kpi"><span class="l">Waiting for staff</span><span class="v">7</span><span class="d"><span class="dn">2 past SLA</span> oldest 18 min</span></div>
+      <div class="kpi"><span class="l">First reply time</span><span class="v">1m 42s<small></small></span><span class="d"><span class="up">-12%</span> median, target 3m</span></div>
+      <div class="kpi"><span class="l">Handled by AI alone</span><span class="v">62<small>%</small></span><span class="d"><span class="up">+3 pts</span> 796 conversations</span></div>
+      <div class="kpi"><span class="l">Appointments booked</span><span class="v">214</span><span class="d"><span class="dn">-2.1%</span> 38 from AI</span></div>
+    </section>
+
+    <div class="row2 g1" style="margin-bottom:16px">
+      <section class="panel" aria-labelledby="h-c">
+        <header><h2 id="h-c">Conversations per day</h2><span class="sub">15 to 28 December</span><div class="legend"><span><i style="background:#1088B0"></i>All conversations</span><span><i style="background:#566772"></i>Handled by AI alone</span></div></header>
+        <div class="body" style="padding:12px 16px 8px"><div id="chart" data-label="Conversations per day, 15 to 28 December"></div></div>
+      </section>
+      <section class="panel" aria-labelledby="h-m">
+        <header><h2 id="h-m">Channel mix</h2><span class="sub">Share of conversations</span></header>
+        <div class="mix">
+          <div class="r"><span class="n"><span class="ch wa">WA</span>WhatsApp</span><div class="bar"><i style="width:58%"></i></div><span class="right semi">58%</span><span class="right muted">745</span></div>
+          <div class="r"><span class="n"><span class="ch">Web</span>Web chat</span><div class="bar"><i style="width:24%"></i></div><span class="right semi">24%</span><span class="right muted">308</span></div>
+          <div class="r"><span class="n"><span class="ch sms">SMS</span>SMS</span><div class="bar"><i style="width:11%"></i></div><span class="right semi">11%</span><span class="right muted">141</span></div>
+          <div class="r"><span class="n"><span class="ch vo">Tel</span>Voice</span><div class="bar"><i style="width:7%"></i></div><span class="right semi">7%</span><span class="right muted">90</span></div>
+          <div style="border-top:1px solid var(--line-2);padding-top:12px;display:flex;flex-direction:column;gap:8px"><div class="t13 semi">Who resolved them</div><div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px"><i style="width:62%;background:#1088B0"></i><i style="width:24%;background:#7DBBD2"></i><i style="width:14%;background:#C4CDD3"></i></div><div class="t12 muted" style="display:flex;justify-content:space-between"><span>AI alone 62%</span><span>AI + staff 24%</span><span>Staff 14%</span></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="row2 g2">
+      <section class="panel wl" aria-labelledby="h-w">
+        <header><h2 id="h-w">Waiting for staff</h2><a href="desktop-inbox.html" class="t13">Open inbox</a></header>
+        <div class="it"><span class="avatar sm g">MT</span><div style="min-width:0"><div class="nm">Marie Tchinda</div><div class="pv">I need to move my cataract consultation to next week</div></div><span class="ch wa">WA</span><span class="sla bad"><i data-i="clock"></i>18:04</span></div>
+        <div class="it"><span class="avatar sm g">PE</span><div style="min-width:0"><div class="nm">Paul Essomba</div><div class="pv">Where can I collect my glasses prescription?</div></div><span class="ch">Web</span><span class="sla bad"><i data-i="clock"></i>11:37</span></div>
+        <div class="it"><span class="avatar sm g">JM</span><div style="min-width:0"><div class="nm">Josiane Mballa</div><div class="pv">Is the OCT scan covered by CNPS?</div></div><span class="ch wa">WA</span><span class="sla warn"><i data-i="clock"></i>04:52</span></div>
+        <div class="it"><span class="avatar sm g">TP</span><div style="min-width:0"><div class="nm">Test Patient</div><div class="pv">Bonjour, je voudrais un rendez-vous pédiatrie</div></div><span class="ch sms">SMS</span><span class="sla ok"><i data-i="clock"></i>01:20</span></div>
+      </section>
+      <section class="panel" aria-labelledby="h-t">
+        <header><h2 id="h-t">Top request topics</h2><span class="sub">Last 14 days</span></header>
+        <table class="t dense">
+          <thead><tr><th>Topic</th><th class="r">Conversations</th><th class="r">AI alone</th><th class="r">Escalated</th></tr></thead>
+          <tbody>
+            <tr><td>Appointment booking</td><td class="r">412</td><td class="r">71%</td><td class="r">9%</td></tr>
+            <tr><td>Opening hours and directions</td><td class="r">238</td><td class="r">94%</td><td class="r">1%</td></tr>
+            <tr><td>Prices and insurance</td><td class="r">187</td><td class="r">48%</td><td class="r">22%</td></tr>
+            <tr><td>Results and prescriptions</td><td class="r">133</td><td class="r">36%</td><td class="r">31%</td></tr>
+            <tr><td>Complaints</td><td class="r">41</td><td class="r">12%</td><td class="r">68%</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div></div>
+<script src="app.js"></script>
+<script>
+const D=['15','16','17','18','19','20','21','22','23','24','25','26','27','28'];
+function draw(){areaChart(document.getElementById('chart'),{labels:D,ymax:120,yticks:4,h:228,series:[
+ {color:'#1088B0',fill:true,data:[78,92,101,96,88,41,30,84,97,108,99,94,52,86]},
+ {color:'#566772',dash:'5 4',data:[49,58,66,61,56,27,21,53,60,68,62,59,33,54]}]});}
+document.fonts.ready.then(draw);addEventListener('resize',draw);
+</script>
+</body></html>
+
