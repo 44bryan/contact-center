@@ -40,6 +40,7 @@ def design_of(raw: dict | None) -> dict:
     d["font"] = DEFAULT_DESIGN["font"] if not re.fullmatch(r"[\w ,'\-]{3,120}", str(d["font"])) else d["font"]
     for k in ("hospital", "address", "reason"):
         d[k] = str(d[k])[:300]
+    d["logo"] = str(raw.get("logo", ""))[:1000] if raw and safe_url(str(raw.get("logo", "")), allow=("https",)) else ""
     return d
 
 
@@ -119,7 +120,8 @@ def render(blocks: list, design: dict | None, ctx: dict, *, subject: str = "", p
     for b in blocks[:MAX_BLOCKS]:
         t = b.get("type")
         if t == "header":
-            rows.append(f'<tr><td style="background:{d["brand"]};padding:24px 32px;color:#FFFFFF"><h1 style="margin:0;font-size:24px;line-height:1.3;color:#FFFFFF">{_inline(b.get("text", ""), ctx, "#FFFFFF")}</h1>'
+            logo = f'<img src="{escape(d["logo"], quote=True)}" alt="{escape(d["hospital"])}" height="40" style="display:block;height:40px;width:auto;border:0;margin:0 0 14px">' if d.get("logo") else ""
+            rows.append(f'<tr><td style="background:{d["brand"]};padding:24px 32px;color:#FFFFFF">{logo}<h1 style="margin:0;font-size:24px;line-height:1.3;color:#FFFFFF">{_inline(b.get("text", ""), ctx, "#FFFFFF")}</h1>'
                         + (f'<p style="margin:6px 0 0;font-size:14px;color:#FFFFFF">{escape(_fill(b.get("sub", ""), ctx))}</p>' if b.get("sub") else "") + "</td></tr>")
             plain.append(_fill(b.get("text", ""), ctx).upper())
         elif t == "text":
@@ -188,3 +190,24 @@ SYSTEM_TEMPLATES = [
     {"key": "blank", "name": "Blank", "description": "Start from a header, one text block and a footer.",
      "blocks": [{"type": "header", "text": "{{hospital}}", "sub": ""}, {"type": "text", "text": ""}, {"type": "footer", "text": ""}]},
 ]
+
+
+# Thirty ready-made designs: six layouts in five colour schemes. The text is a starting point for staff to change; nothing is sent from here.
+PALETTES = [
+    ("ocean", "Ocean blue", {"brand": "#0B5F80", "accent": "#DCEFF7", "ink": "#11202B", "background": "#EEF4F8"}),
+    ("sunset", "Sunset orange", {"brand": "#B4440E", "accent": "#FCE8DA", "ink": "#2A1A12", "background": "#FAF3EE"}),
+    ("forest", "Forest green", {"brand": "#1B6B4A", "accent": "#DDF1E7", "ink": "#10241B", "background": "#EFF6F2"}),
+    ("violet", "Violet", {"brand": "#5B3FC4", "accent": "#E8E2FA", "ink": "#1D1638", "background": "#F3F0FB"}),
+    ("berry", "Berry rose", {"brand": "#A3224F", "accent": "#F9E0E8", "ink": "#2B1019", "background": "#FBF1F4"}),
+]
+LAYOUTS = [
+    ("news", "News and advice", "A short article with one call to action.", _t("{{hospital}}", "News and advice", "Hello {{first_name}},\n\nWrite your main message here. One idea, in plain words.\n\n- A point worth remembering\n- Another useful point", ("Learn more", "https://example.org"))),
+    ("tips", "Eye-health tips", "Two practical tips side by side.", [{"type": "header", "text": "Looking after your eyes", "sub": "{{hospital}}"}, {"type": "text", "text": "Hello {{first_name}},\n\nHabits that protect your sight."}, {"type": "columns", "columns": ["**Rest your eyes.** Look away from screens every 20 minutes.", "**Protect them.** Wear sunglasses with UV protection outdoors."]}, {"type": "button", "label": "Book a check-up", "url": "https://example.org/book"}, {"type": "divider"}, {"type": "footer", "text": ""}]),
+    ("event", "Screening day invitation", "Invite patients to a free screening day.", _t("Free eye screening day", "Open to everyone", "Hello {{first_name}},\n\nJoin us.\n\n- **When:** date and time\n- **Where:** place\n- **Bring:** your identity card", ("Reserve my place", "https://example.org/screening"))),
+    ("announce", "Clinic announcement", "A change to opening hours, services or a new clinic.", _t("An update from the clinic", "Please read", "Hello {{first_name}},\n\nTell patients what is changing, from when, and what they need to do.", None)),
+    ("reminder", "Check-up reminder", "Remind patients it is time for a visit.", _t("Time for your eye check-up", "A friendly reminder", "Hello {{first_name}},\n\nIt has been a while since your last visit. A regular examination finds problems early.", ("Book an appointment", "https://example.org/book"))),
+    ("thanks", "Thank you and feedback", "Thank patients and ask how the visit went.", _t("Thank you for visiting us", "We would like to hear from you", "Hello {{first_name}},\n\nThank you for trusting us with your eyes. Tell us how your visit went so we can improve.", ("Share your feedback", "https://example.org/feedback"))),
+]
+for _lk, _ln, _ld, _lb in LAYOUTS:
+    for _pk, _pn, _pd in PALETTES:
+        SYSTEM_TEMPLATES.append({"key": f"{_lk}-{_pk}", "name": f"{_ln}, {_pn}", "description": _ld, "blocks": [dict(b) for b in _lb], "design": dict(_pd), "layout": _lk, "palette": _pk})

@@ -12,7 +12,7 @@ try {
   await d().getByRole('button', { name: 'Create' }).click(); await p.waitForTimeout(800);
   await p.getByRole('button', { name: 'Design in the studio' }).click();
   await p.getByRole('heading', { name: /Newsletter studio/ }).waitFor();
-  await d().getByLabel('Start from a template').selectOption({ label: 'Eye-health tips' });
+  await d().getByRole('button', { name: /Browse \d+ templates/ }).click(); const gal = p.locator('dialog[open]').last(); ok(await gal.locator('.tplcard').count() >= 30, 'gallery offers at least 30 templates'); await gal.getByRole('button', { name: /^Eye-health tips\./ }).first().click();
   await p.waitForTimeout(900);
   ok((await d().locator('.studio-block').count()) >= 5, 'a template fills the canvas with blocks');
   const frame = p.frameLocator('iframe[title="Newsletter preview"]');

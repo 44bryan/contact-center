@@ -1,15 +1,16 @@
 /** Shared and personal email: folders, conversations, templates, mailboxes and figures. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, PenLine, Plus } from "lucide-react";
+import { AlertTriangle, Archive, Clock, FileText, Inbox, Mail, PenLine, Plus, Send, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { blank, Composer, Draft, ThreadView } from "../components/mail";
 import { deptName, useDepartments } from "../components/records";
-import { ask, Badge, Button, CheckBox, failed, Field, Form, FormDrawer, Input, Kpis, LinkButton, Note, PageHead, Pager, Panel, SearchBox, Select, State, Table, Tabs, Textarea, toast, useDebounced, Values } from "../components/ui";
+import { ask, Badge, Button, cx, LoadError, Skeleton, CheckBox, failed, Field, Form, FormDrawer, Input, Kpis, LinkButton, Note, PageHead, Pager, Panel, SearchBox, Select, State, Table, Tabs, Textarea, toast, useDebounced, Values } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { num, span, utc, when } from "../lib/format";
 type Tab = "mail" | "templates" | "signature" | "mailboxes" | "figures";
+const FOLDER_ICON: Record<string, typeof Inbox> = { inbox: Inbox, mine: UserCheck, drafts: FileText, scheduled: Clock, sent: Send, problems: AlertTriangle, closed: Archive };
 const FOLDERS: [string, string][] = [["inbox", "Inbox"], ["mine", "Assigned to me"], ["drafts", "Drafts"], ["scheduled", "Scheduled"], ["sent", "Sent"], ["problems", "Not delivered"], ["closed", "Closed"]];
 
 export function EmailPage() {
@@ -35,24 +36,28 @@ function Mailroom() {
   const compose = (d: Draft) => { setN(n + 1); setDraft(d); };
   return (
     <>
-      <div className="row wrap">
-        <Select fit label="Folder" opts={FOLDERS} value={folder} onChange={(e) => { setFolder(e.target.value); setPage(0); }} />
-        {!!boxes.data?.items.length && <Select fit raw label="Mailbox" value={box} opts={[["", t("All mailboxes")], ...boxes.data.items.map((b: any): [string, string] => [b.id, b.name])]} onChange={(e) => { setBox(e.target.value); setPage(0); }} />}
-        <SearchBox label="Search email" value={find} onChange={(v) => { setFind(v); setPage(0); }} />
-        <span className="grow" />
-        {!!boxes.data?.items.length && <Button onClick={() => setSim(true)}>Simulate an incoming email</Button>}
-        <Button kind="primary" icon={PenLine} onClick={() => compose(blank())}>Write</Button>
-      </div>
-      <div className="grid c2">
-        <Panel title={FOLDERS.find((f) => f[0] === folder)![1]} flush q={list} empty={!!list.data && !rows.length && { icon: Mail, title: "Nothing here", text: "Emails in this folder appear here." }}>
-          <ul className="divide">{rows.map((x) => <li key={x.id} style={{ padding: "10px 20px", background: x.id === sel && !draft ? "var(--surface-2)" : undefined }}>
-            <div className="row"><span className="grow"><LinkButton onClick={() => open(x.id)}>{x.subject}</LinkButton></span>{x.unread && <Badge tone="warn">New</Badge>}<span className="cap mut">{when(utc(x.last_at))}</span></div>
-            <div className="small mut">{[x.contact_name, x.mailbox, x.assigned_to].filter(Boolean).join(" · ")}</div>
-            {!!x.tags.length && <div className="row wrap g4">{x.tags.map((g: string) => <span key={g} className="chip">{g}</span>)}</div>}
-          </li>)}</ul>
-          {(page > 0 || rows.length === 50) && <Pager page={page} more={rows.length === 50} busy={list.isFetching} onPage={setPage} />}
-        </Panel>
-        <div>{draft ? <Composer key={n} start={draft} onDone={open} /> : sel ? <ThreadView key={sel} id={sel} onCompose={compose} /> : <section className="panel"><State icon={Mail} title="No email selected" text="Choose a conversation, or write a new email." /></section>}</div>
+      <div className="mailapp">
+        <aside className="mfolders" aria-label={t("Folders")}>
+          <Button kind="primary" icon={PenLine} onClick={() => compose(blank())}>Write</Button>
+          <nav aria-label={t("Folders")}>
+            {FOLDERS.map(([k, l]) => { const I = FOLDER_ICON[k] ?? Inbox; return <button key={k} type="button" aria-current={folder === k ? "true" : undefined} onClick={() => { setFolder(k); setPage(0); }}><I size={16} aria-hidden="true" />{t(l)}</button>; })}
+          </nav>
+          {!!boxes.data?.items.length && <Select fit raw label="Mailbox" value={box} opts={[["", t("All mailboxes")], ...boxes.data.items.map((b: any): [string, string] => [b.id, b.name])]} onChange={(e) => { setBox(e.target.value); setPage(0); }} />}
+          {!!boxes.data?.items.length && <Button kind="quiet" onClick={() => setSim(true)}>Simulate an incoming email</Button>}
+        </aside>
+        <section className="mlist" aria-label={t(FOLDERS.find((f) => f[0] === folder)![1])}>
+          <div className="mhead"><SearchBox label="Search email" value={find} onChange={(v) => { setFind(v); setPage(0); }} /></div>
+          <div className="mscroll">
+            {list.isLoading ? <Skeleton n={6} /> : list.error ? <LoadError q={list} /> : !rows.length ? <State icon={Mail} title="Nothing here" text="Emails in this folder appear here." /> :
+              <ul>{rows.map((x) => { const who = x.contact_name || x.mailbox || "?"; return <li key={x.id}><button type="button" className={cx("mrow", x.unread && "unread")} aria-current={x.id === sel && !draft ? "true" : undefined} onClick={() => open(x.id)}>
+                <span className="mav" aria-hidden="true">{who.split(" ").filter(Boolean).slice(0, 2).map((w: string) => w[0]).join("").toUpperCase()}</span>
+                <span className="mbody"><span className="mtop"><b className="trunc">{who}</b><span className="cap mut">{when(utc(x.last_at))}</span></span><span className="msub trunc">{x.subject}</span>
+                  <span className="mmeta small mut trunc">{[x.mailbox, x.assigned_to].filter(Boolean).join(" · ")}{!!x.tags.length && ` · ${x.tags.join(", ")}`}</span></span>
+                {x.unread && <i className="udot" aria-label={t("New")} />}</button></li>; })}</ul>}
+            {(page > 0 || rows.length === 50) && <Pager page={page} more={rows.length === 50} busy={list.isFetching} onPage={setPage} />}
+          </div>
+        </section>
+        <section className="mread" aria-label={t("Reading pane")}>{draft ? <Composer key={n} start={draft} onDone={open} /> : sel ? <ThreadView key={sel} id={sel} onCompose={compose} /> : <State icon={Mail} title="No email selected" text="Choose a conversation, or write a new email." />}</section>
       </div>
       {sim && <Simulate boxes={boxes.data?.items ?? []} onClose={() => setSim(false)} />}
     </>

@@ -3041,6 +3041,23 @@ Difference|Écart
 Share of conversations|Part des conversations
 Other conversations|Autres conversations
 Conversations fall on {n} of the {m} days shown, so each day is a column.|Les conversations tombent sur {n} des {m} jours affichés ; chaque jour est donc une colonne.
+Browse {n} templates|Parcourir {n} modèles
+Layout|Mise en page
+Colours|Couleurs
+All layouts|Toutes les mises en page
+All colours|Toutes les couleurs
+{n} templates|{n} modèles
+Logo address|Adresse du logo
+A picture on the web, starting with https://. Shown at the top of the email.|Une image sur le web, commençant par https://. Affichée en haut de l'email.
+Designs|Modèles
+Kind of message|Type de message
+All kinds|Tous les types
+{n} designs|{n} modèles
+Copied. Create it in WhatsApp Manager; Meta must approve it before it can be sent.|Copié. Créez-le dans WhatsApp Manager ; Meta doit l'approuver avant l'envoi.
+Could not copy. Select the text and copy it.|Copie impossible. Sélectionnez le texte et copiez-le.
+These are starting points to copy. WhatsApp only delivers templates that Meta has approved, so create the copy in WhatsApp Manager, wait for approval, then update the templates here.|Ce sont des points de départ à copier. WhatsApp ne distribue que les modèles approuvés par Meta : créez la copie dans WhatsApp Manager, attendez l'approbation, puis mettez à jour les modèles ici.
+Folders|Dossiers
+Reading pane|Volet de lecture
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

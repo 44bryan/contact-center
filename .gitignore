@@ -34,3 +34,4 @@ frontend/e2e/pack/
 frontend/e2e/audit/
 frontend/e2e/audit-before/
 frontend/e2e/matrix-*.json
+frontend/e2e/pages/
