@@ -742,7 +742,13 @@ def test_simulators_are_closed_in_production_mode(client, admin, monkeypatch):  
     assert client.post(f"{API}/simulator/inbound", headers=admin, json={"phone": "+237600999001", "text": "hi"}).status_code == 403
     assert client.post(f"{API}/simulator/inbound-file", headers=admin, data={"phone": "+237600999001"}, files={"file": ("a.png", io.BytesIO(PNG))}).status_code == 403
     assert client.post(f"{API}/calls/simulate/start", headers=admin, json={"phone": "+237600999001"}).status_code == 403
-    assert client.post(f"{API}/email/simulate-incoming", headers=admin, json={"mailbox_id": "x", "sender": "a@b.cc", "subject": "s", "body": "b"}).status_code in (404, 422)
+    endpoint = f"{API}/email/simulate-incoming"
+    payload = {"mailbox_id": "x", "sender": "a@b.cc", "subject": "s", "body": "b"}
+    assert client.post(endpoint, headers=admin, json=payload).status_code == 403
+    # Even an explicitly authorized operator cannot use the production simulator.
+    monkeypatch.setenv("PILOT_BREAK_GLASS_USER", client.get(f"{API}/auth/me", headers=admin).json()["id"])
+    response = client.post(endpoint, headers=admin, json=payload)
+    assert response.status_code == 404 and response.json()["detail"] == "Not available"
 
 
 def test_the_live_feed_needs_a_valid_staff_token(client, admin, team):  # noqa: F811
