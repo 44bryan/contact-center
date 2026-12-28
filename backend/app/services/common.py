@@ -143,6 +143,7 @@ def notify(db: Session, user_id: str, kind: str, title: str, body: str = "",
     return n
 
 
-# Must match frontend/src/theme.ts
-THEME_IDS = ("clinical", "blue", "ocean", "emerald", "indigo", "platinum", "midnight", "graphite", "champagne",
-             "amethyst", "contrast")
+# The three current themes must match frontend/src/theme.ts. The earlier eleven are still ACCEPTED (and kept if already saved)
+# so that nothing stored becomes invalid; the web app maps them to the nearest current theme when it reads them.
+THEME_IDS = ("micei", "graphite", "contrast",
+             "clinical", "blue", "ocean", "emerald", "indigo", "platinum", "midnight", "champagne", "amethyst")

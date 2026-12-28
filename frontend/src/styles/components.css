@@ -1,0 +1,88 @@
+/* MICEI components: typography, panels, KPI strip, buttons, fields, tabs, badges, tables, dialogs, toasts.
+   Loaded after index.css and themes.css, so these rules define the look. Uses tokens only (styles/tokens.css, themes.css). */
+
+/* ---- Typography ---- */
+body{font:var(--w-regular) var(--t-body)/var(--t-body-lh) var(--font);font-feature-settings:"cv11","ss03";letter-spacing:-.003em;-webkit-text-size-adjust:100%}
+h1{font-size:var(--t-page);line-height:var(--t-page-lh);font-weight:var(--w-semibold);letter-spacing:-.016em}
+h2{font-size:var(--t-section);line-height:var(--t-section-lh);font-weight:var(--w-semibold);letter-spacing:-.011em}
+h3{font-size:var(--t-card);line-height:var(--t-card-lh);font-weight:var(--w-semibold);letter-spacing:-.006em}
+.small{font-size:var(--t-small);line-height:var(--t-small-lh)}.cap{font-size:var(--t-cap);line-height:var(--t-cap-lh)}
+.b{font-weight:var(--w-semibold)}.num,table,.kpi,.chg{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
+
+/* ---- Panels: a hairline, no shadow. Headings are modest; the content carries the weight. ---- */
+.panel{border-radius:var(--r-p);border-color:var(--line)}
+.phead{padding:var(--s4) var(--s5) 0}.phead p{font-size:var(--t-small);line-height:var(--t-small-lh)}
+.pbody{padding:var(--s3) var(--s5) var(--s5)}
+.pagehead{min-height:var(--h-ctl)}
+.page{padding:var(--s6) var(--s6) 48px;gap:var(--s5)}
+
+/* ---- KPI strip: one hairline panel with aligned, equal cells (no separate cards) ---- */
+.strip{border-radius:var(--r-p)}
+.kpi{padding:var(--s4) var(--s5)}
+.kpi>span:first-child,.kpi>small:first-child{font-size:var(--t-small);line-height:var(--t-small-lh);color:var(--ink-3);font-weight:var(--w-medium)}
+.kpi .v b{font-size:var(--t-kpi);line-height:var(--t-kpi-lh);font-weight:var(--w-semibold);letter-spacing:-.022em}
+.kpi.sm .v b{font-size:24px;line-height:30px}
+.chg{font-size:var(--t-small)}
+
+/* ---- Buttons: 36px (30 small), 6px radius, no pills, no shadows ---- */
+.btn{min-height:var(--h-ctl);padding:0 var(--s4);border-radius:var(--r-c);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:var(--w-medium);font-size:var(--t-body);letter-spacing:-.006em;transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.btn:hover{background:var(--sunken);border-color:var(--control)}
+.btn:active{background:color-mix(in srgb,var(--ink) 8%,var(--surface))}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}.btn.primary:active{background:var(--primary-active);border-color:var(--primary-active)}
+.btn.danger{background:var(--urgent);border-color:var(--urgent);color:var(--on-accent)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--ink-2)}.btn.quiet:hover{background:var(--sunken);color:var(--ink)}
+.btn.sm{min-height:var(--h-ctl-sm);padding:0 var(--s3);font-size:var(--t-small)}
+.btn[disabled],.btn[aria-disabled=true]{background:var(--sunken);border-color:var(--line);color:var(--ink-3);opacity:.9}
+.iconbtn{border-radius:var(--r-c)}
+
+/* ---- Fields ---- */
+.field>span:first-child,.lab{font-size:var(--t-small);line-height:var(--t-small-lh);font-weight:var(--w-medium);color:var(--ink)}
+.in{min-height:var(--h-ctl);border-radius:var(--r-c);border-color:var(--control);transition:border-color var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
+.in:hover{border-color:var(--ink-3)}
+.in:focus-visible{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent)}
+.withicon svg{top:calc((var(--h-ctl) - 16px)/2)}
+.switch input:checked{background:var(--primary)}
+
+/* ---- Tabs: underlined for sections of a page; a compact segmented control for modes ---- */
+.tabs{gap:var(--s1);border-bottom:1px solid var(--line);padding:0;overflow-x:auto;scrollbar-width:none}
+.tab{position:relative;min-height:var(--h-ctl);padding:0 var(--s3);border-radius:0;color:var(--ink-2);font-weight:var(--w-medium);flex:none;transition:color var(--dur-1) var(--ease)}
+.tab:hover{background:none;color:var(--ink)}
+.tab::after{content:"";position:absolute;left:var(--s3);right:var(--s3);bottom:-1px;height:2px;background:transparent;border-radius:2px 2px 0 0;transition:background var(--dur-2) var(--ease)}
+.tab[aria-selected=true]{background:none;color:var(--primary-ink);font-weight:var(--w-semibold)}.tab[aria-selected=true]::after{background:var(--primary)}
+.tab b{margin-left:6px;font-size:var(--t-cap);font-weight:var(--w-semibold);color:var(--ink-3);background:var(--sunken);border-radius:var(--r-s);padding:0 6px;line-height:18px;display:inline-block}
+.tab[aria-selected=true] b{background:var(--primary-soft);color:var(--primary-ink)}
+.tabs[role=group]{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-c);padding:2px;gap:2px;background:var(--sunken);overflow:visible}
+.tabs[role=group] .tab{min-height:calc(var(--h-ctl) - 8px);border-radius:var(--r-s);padding:0 var(--s3)}.tabs[role=group] .tab::after{display:none}
+.tabs[role=group] .tab[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:var(--w-semibold);box-shadow:0 0 0 1px var(--line-strong)}
+
+/* ---- Badges and chips: rectangular, small radius. Colour comes with a label, never alone. ---- */
+.badge{border-radius:var(--r-s);padding:1px 6px;font-weight:var(--w-semibold);box-shadow:none;background:var(--sunken);color:var(--ink-2)}
+.chip{border-radius:var(--r-s)}
+.note{border-radius:var(--r-c)}
+
+/* ---- Tables: compact, quiet header, hairline rows ---- */
+table{font-size:var(--t-small);line-height:var(--t-small-lh)}
+th{background:var(--sunken);font-size:var(--t-cap);line-height:var(--t-cap-lh);font-weight:var(--w-semibold);color:var(--ink-2);letter-spacing:0;padding:var(--s2) var(--s3)}
+td{padding:var(--s3);height:var(--h-row)}
+tbody tr{transition:background var(--dur-1) var(--ease)}
+tbody tr:hover td{background:color-mix(in srgb,var(--primary) 4%,var(--surface))}
+
+/* ---- Dialogs, drawers, toasts ---- */
+dialog{border-radius:var(--r-d);border:1px solid var(--line)}
+dialog .dh{padding:var(--s4) var(--s5)}dialog .dh h2{font-size:var(--t-section)}
+.toast{background:var(--ink);color:var(--surface);border-radius:var(--r-c);font-weight:var(--w-medium)}
+@media (max-width:720px){
+  dialog:not(.drawer):not(.cmd):not(.studio):not(.navd){width:100vw;max-width:100vw;margin:auto 0 0;max-height:92dvh;border-radius:var(--r-d) var(--r-d) 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+  .page{padding:var(--s4) var(--s4) 32px;gap:var(--s4)}
+  .in,.btn{font-size:16px}.btn.sm{font-size:14px}
+}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:dlg var(--dur-3) var(--ease)}@keyframes dlg{from{opacity:0;transform:translateY(6px)}}}
+
+/* ---- Design-system reference page ---- */
+.dsw{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--s3)}.dsw>div{display:flex;flex-direction:column;gap:2px;min-width:0}.dsw i{height:36px;border-radius:var(--r-c);border:1px solid var(--line-strong)}.dsw b{font-weight:var(--w-medium);overflow:hidden;text-overflow:ellipsis}
+.dslab{width:132px;flex:none;padding-top:4px}
+/* The brand blue #1088B0 is for graphics and accents only; as TEXT (the "AI" in the wordmark) it fails 4.5:1, so text uses the deeper brand ink. */
+.wordmark i{color:var(--primary-ink)}

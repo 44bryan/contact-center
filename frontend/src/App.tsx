@@ -14,6 +14,7 @@ import { api } from "./lib/api";
 import { useApp } from "./lib/app";
 
 /* ── Lazy page chunks ── */
+const DesignSystemPage   = lazy(() => import("./pages/DesignSystem").then(m => ({ default: m.DesignSystem })));
 const Appearance         = lazy(() => import("./pages/Appearance").then(m => ({ default: m.Appearance })));
 const Wallboard         = lazy(() => import("./pages/Wallboard").then(m => ({ default: m.Wallboard })));
 const CommandCentre      = lazy(() => import("./pages/Command").then(m => ({ default: m.CommandCentre })));
@@ -110,6 +111,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/health",         label: "System Health",       icon: Activity,        perms: ["health.view"],                 element: <Health /> },
     { path: "/backups",        label: "Backups",             icon: DatabaseBackup,  perms: ["settings.manage"],             element: <Backups /> },
     { path: "/settings",       label: "Settings",            icon: SettingsIcon,    perms: ["settings.manage"],             element: <SettingsPage /> },
+    { path: "/design-system", label: "Design system",     icon: Palette,         perms: ["settings.manage"],             element: <DesignSystemPage /> },
     { path: "/appearance",     label: "Appearance",          icon: Palette,         perms: [],                              element: <Appearance /> },
     { path: "/account",        label: "My Account",          icon: UserCircle,      perms: [],                              element: <Account /> }] },
 ];

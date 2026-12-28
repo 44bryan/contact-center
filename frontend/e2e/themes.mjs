@@ -3,8 +3,8 @@
 import { launch, open, go, settle, slug } from './app.mjs';
 import fs from 'fs';
 const axeSrc = fs.readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
-const PAGES = ['/', '/command', '/inbox', '/tickets', '/appointments', '/sentiment', '/costs', '/users', '/health', '/appearance', '/ai/playground', '/campaigns'];
-const themes = ['clinical', 'blue', 'ocean', 'emerald', 'indigo', 'platinum', 'midnight', 'graphite', 'champagne', 'amethyst', 'contrast'], dir = 'e2e/shots/themes';
+const PAGES = ['/', '/command', '/inbox', '/tickets', '/appointments', '/sentiment', '/costs', '/users', '/health', '/appearance', '/ai/playground', '/campaigns', '/design-system'];
+const themes = ['micei', 'graphite', 'contrast'], dir = 'e2e/shots/themes';
 fs.mkdirSync(dir, { recursive: true });
 const b = await launch(); let views = 0; const bad = [];
 for (const dark of [false, true]) {
@@ -34,3 +34,4 @@ for (const dark of [false, true]) {
 }
 await b.close();
 console.log('views', views, 'problems', bad.length); for (const x of bad.slice(0, 50)) console.log(x);
+if (bad.length) console.log(`FAIL themes: ${bad.length} accessibility problems`);
