@@ -37,7 +37,7 @@ const flows = {
     await p.getByPlaceholder(/which channels/i).fill('<img src=x onerror=window.__xss=1>'); await btn(p, 'Ask').click(); await p.waitForTimeout(400); ok(!(await p.evaluate(() => window.__xss)), 'typed HTML was run'); return 'answers match the API; typed HTML is shown as text';
   },
   async referrals(p) {
-    await go(p, '/referrals'); const n0 = Number(await p.locator('.kpi b').first().innerText()); await btn(p, 'New referral').click();
+    await go(p, '/referrals'); const n0 = (await p.locator('.kpi b').count()) ? Number(await p.locator('.kpi b').first().innerText()) : 0; await btn(p, 'New referral').click();
     await btn(dlg(p), 'Add referral').click(); ok(await dlg(p).isVisible(), 'empty form was accepted');
     ok(!/contact id/i.test(await dlg(p).innerText()), 'still asks for an ID');
     await pick(p, dlg(p).getByRole('combobox').first(), 'Demo Patient B'.slice(0, 4)); await lab(dlg(p), 'Referred by').fill(`Dr Test ${uid}`); await lab(dlg(p), 'Reason for referral').fill('Test reason'); await btn(dlg(p), 'Add referral').click(); await T(p, 'Referral added');

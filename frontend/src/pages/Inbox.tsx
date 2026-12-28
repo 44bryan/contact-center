@@ -385,7 +385,7 @@ export function Contacts() {
   const q = useQuery<any>({ queryKey: ["contacts", find, page, segment], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}${segment ? `&segment=${segment}` : ""}`, { signal }), placeholderData: keepPreviousData });
   const items: any[] = q.data?.items ?? [];
   return (
-    <div className="grid side-main split" data-open={!!id}>
+    <div className="grid side-main split frame2" data-open={!!id}>
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
           <FilterSheet active={segment ? 1 : 0} clear={() => { setSegment(""); setPage(0); }}><Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} /></FilterSheet>

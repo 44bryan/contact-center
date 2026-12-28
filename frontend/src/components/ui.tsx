@@ -162,8 +162,8 @@ export function Change({ now, before, goodUp = true, points, vs }: { now?: numbe
   return <span className={cx("chg", p !== 0 && ((p > 0) === goodUp ? "good" : "bad"))}><I size={14} aria-hidden="true" />{Math.abs(p)}{points ? " pts" : "%"}<span className="sr"> {t(p >= 0 ? "up on the previous period" : "down on the previous period")}</span>{vs && <span className="vs" aria-hidden="true">{t("vs period before")}</span>}</span>;
 }
 export type Kpi = { label: string; value: ReactNode; sub?: ReactNode; change?: ReactNode; spark?: number[] | null };
-export function Kpis({ items, small, q }: { items: Kpi[]; small?: boolean; q?: Q }) {
-  const { t } = useApp(); const failed = !!q?.error && q.data === undefined;
+export function Kpis({ items, small, q, hide }: { items: Kpi[]; small?: boolean; q?: Q; hide?: boolean }) {
+  const { t } = useApp(); if (hide) return null; const failed = !!q?.error && q.data === undefined;
   return (
     <section className="strip" aria-label={t("Key figures")}>
       {items.map((k) => {

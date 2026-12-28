@@ -158,7 +158,7 @@ export function PatientFeedback() {
   const d = q.data as any, n = d?.responses ?? 0, v = (k: number) => d?.distribution?.[k] ?? 0, hi = v(5) + v(4), lo = v(1) + v(2);
   return (
     <>
-      <Kpis q={q} items={[{ label: "Average rating", value: dec(d?.average), change: n ? <Stars n={d.average} /> : null, sub: t("Out of 5") }, { label: "Responses", value: num(n), sub: t("All time") }, { label: "Rated 4 or 5", value: n ? share(hi, n) : "–", sub: t("{n} patients", { n: num(hi) }) }, { label: "Rated 1 or 2", value: n ? share(lo, n) : "–", sub: t("{n} patients", { n: num(lo) }) }]} />
+      <Kpis hide={!!d && !n} q={q} items={[{ label: "Average rating", value: dec(d?.average), change: n ? <Stars n={d.average} /> : null, sub: t("Out of 5") }, { label: "Responses", value: num(n), sub: t("All time") }, { label: "Rated 4 or 5", value: n ? share(hi, n) : "–", sub: t("{n} patients", { n: num(hi) }) }, { label: "Rated 1 or 2", value: n ? share(lo, n) : "–", sub: t("{n} patients", { n: num(lo) }) }]} />
       <div className="grid side-main">
         <Panel title="Ratings" sub="After a conversation is resolved" q={q} empty={!!d && !n && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}><Bars rows={[5, 4, 3, 2, 1].map((k) => ({ label: t(k === 1 ? "1 star" : "{n} stars", { n: k }), v: v(k) }))} label="Ratings" width={70} /></Panel>
         <Panel title="Latest ratings" sub="The survey asks for a number from 1 to 5. It does not collect comments." flush q={q} empty={!!d && !d.items.length && { icon: Star, title: "No ratings yet", text: "Ratings appear after the first survey." }}>
