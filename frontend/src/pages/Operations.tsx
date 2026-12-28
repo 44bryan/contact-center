@@ -45,7 +45,7 @@ export function Appointments() {
           <div className="week" tabIndex={0} role="region" aria-label={t("Available times")} style={{ borderTop: "1px solid var(--line)" }}>{days.map((d) => {
             const own = list.filter((s) => s.start_at.startsWith(d)), noon = local(d + "T12:00");
             return <div key={d} className={`day ${d === today ? "today" : ""}`}><header>{date(noon, { weekday: "short" })}<b className="num">{Number(d.slice(8))}</b></header>
-              {own.map((s) => { const past = s.start_at <= now, left = s.capacity - s.booked_count; return <button key={s.id} type="button" className="slot" disabled={past || left < 1 || !man} onClick={() => setForm({ kind: "book", slot: s })}><span className="num">{time(local(s.start_at))}</span><small>{depName(s)}</small><small>{past ? t("Passed") : left < 1 ? t("Full") : t("{n} of {m} free", { n: left, m: s.capacity })}</small></button>; })}
+              {own.map((s) => { const past = s.start_at <= now, left = s.capacity - s.booked_count; return <button key={s.id} type="button" className="slot" title={`${depName(s)}: ${left} of ${s.capacity}`} disabled={past || left < 1 || !man} onClick={() => setForm({ kind: "book", slot: s })}><span className="num">{time(local(s.start_at))}</span><small>{depName(s)}</small>{(past || left < s.capacity) && <small>{past ? t("Passed") : left < 1 ? t("Full") : t("{n} of {m} free", { n: left, m: s.capacity })}</small>}</button>; })}
               {!own.length && <p className="cap mut" style={{ padding: "4px 2px" }}>{t("No times")}</p>}</div>;
           })}</div>
           {list.length >= 500 && <p className="small sec" style={{ padding: "10px 20px" }}>{t("Only the first 500 times are shown. Choose a department to see the rest.")}</p>}

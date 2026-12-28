@@ -456,3 +456,9 @@ li.nt:hover{background:var(--sunken)!important}
   .frame2>:first-child{border-right:1px solid var(--line)!important}
 }
 .frame2 .pbody>.row.wrap>:first-child{flex:1 1 100%}
+
+/* ---- Compact appointment times: time and department only; free places show when not all are free ---- */
+.day .slot{min-height:0;padding:6px 9px;margin-bottom:5px;display:grid;gap:0;border-radius:var(--r-c);border-left:3px solid var(--primary)}
+.day .slot .num{font-size:13px;line-height:16px}
+.day .slot small{font-size:11px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px){.day .slot{min-height:44px}}

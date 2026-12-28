@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { ContactPicker, deptName, patientName, useDepartments } from "../components/records";
 import { ask, Badge, Button, Dialog, failed, Field, FormDrawer, Input, Kpis, LinkButton, Note, PageHead, Pager, Panel, QueryState, Select, Status, Table, Tabs, Textarea, toast, Values } from "../components/ui";
 import { api } from "../lib/api";
+import { WhatsAppSetup } from "../components/waSetup";
 import { useApp } from "../lib/app";
 import { date, num, pct, utc, when, words } from "../lib/format";
 
@@ -90,10 +91,14 @@ export function Integrations() {
         {!!x.optional.length && <li className="mut">{t("Optional")}: <span className="mono">{x.optional.join(", ")}</span></li>}</ul></details>}</div>
       <Badge tone={tone} icon={x.status === "live" ? Check : tone ? undefined : Minus}>{label}</Badge></li>;
   };
+  const wa = all.find((x) => x.key === "whatsapp");
   return (
+    <div className="stack g16">
+    {can("settings.manage") && <WhatsAppSetup item={wa} testing={testing === "whatsapp"} canTest={!!wa?.can_test} onTest={() => run.mutate("whatsapp")} />}
     <div className="grid c2">
       <Panel title="Not in use" sub="An IT administrator sets these on the server, then restarts it." flush q={q} n={8} empty={!!q.data && !off.length && { icon: Check, title: "Everything is connected", text: "There is nothing left to set up." }}><ul className="divide" style={{ borderTop: "1px solid var(--line)" }}>{off.map(row)}</ul></Panel>
       <Panel title="In use" flush q={q} n={5} acts={can("health.view") && <Button sm kind="quiet" onClick={() => go("/health")}>System health</Button>} empty={!!q.data && !on.length && { icon: Minus, title: "Nothing is connected", text: "Open System Health for details." }}><ul className="divide" style={{ borderTop: "1px solid var(--line)" }}>{on.map(row)}</ul></Panel>
+    </div>
     </div>
   );
 }
