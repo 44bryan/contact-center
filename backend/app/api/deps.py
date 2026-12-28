@@ -32,7 +32,7 @@ def patient_scope(user):
         return "assigned"
     if role == "Contact Centre Supervisor" and user.department_id:
         return "department"
-    if role == "Super Administrator" and os.getenv("PILOT_BREAK_GLASS_USER") == user.id:
+    if role == "Super Administrator":
         return "all"
     return "aggregate"
 
