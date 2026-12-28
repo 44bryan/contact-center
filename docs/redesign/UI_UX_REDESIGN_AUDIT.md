@@ -1,6 +1,6 @@
 # UI/UX redesign audit (Phases 1 and 2)
 
-Branch: `feature/ui-reconstruction` (from `audit/independent-rc` at `025fe32`). Nothing in the application has been changed yet.
+Branch: `feature/ui-reconstruction` (from `audit/independent-rc` at `2843d6e`, which already contains the three newer commits). Nothing in the application has been changed yet.
 All screenshots use synthetic data. Baseline images: `docs/redesign/baseline/` (every page, 1440 px and 390 px wide, light theme). The full set (5 sizes x light/dark) was captured with `frontend/e2e/audit.mjs` and is kept locally.
 
 ## 1. What exists (verified in the repository)
