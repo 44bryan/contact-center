@@ -86,3 +86,48 @@ dialog .dh{padding:var(--s4) var(--s5)}dialog .dh h2{font-size:var(--t-section)}
 .dslab{width:132px;flex:none;padding-top:4px}
 /* The brand blue #1088B0 is for graphics and accents only; as TEXT (the "AI" in the wordmark) it fails 4.5:1, so text uses the deeper brand ink. */
 .wordmark i{color:var(--primary-ink)}
+
+/* ---- App shell: light labelled sidebar, quiet top bar ---- */
+.rail{border-right:1px solid var(--line)}
+.brand{gap:var(--s3);padding:0 var(--s4);border-bottom:1px solid var(--line)}
+.mark{display:inline-grid;place-items:center;flex:none;background:#fff;border:1px solid var(--line);border-radius:var(--r-m);padding:3px}.mark img{width:100%;height:100%;object-fit:contain;display:block}
+.brand .wordmark b{font-size:15px;line-height:20px;font-weight:var(--w-semibold);letter-spacing:-.01em;color:var(--ink)}.brand small{display:block;font-size:var(--t-cap);line-height:var(--t-cap-lh);color:var(--ink-3)}
+.rail nav{padding:var(--s2) var(--s3) var(--s5)}
+.navhead{min-height:32px;font-size:var(--t-cap);font-weight:var(--w-semibold);color:var(--ink-3);letter-spacing:.01em}.navhead:hover{color:var(--ink);background:var(--sunken)}
+.navlink{position:relative;min-height:var(--h-ctl);gap:var(--s3);font-size:var(--t-body);font-weight:var(--w-medium);color:var(--ink-2);transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.navlink:hover{background:var(--sunken);color:var(--ink)}
+.navlink[aria-current]{background:var(--primary-soft);color:var(--primary-ink);font-weight:var(--w-semibold);box-shadow:none}
+.navlink[aria-current]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.navlink svg{flex:none}.navlink[aria-current] svg{color:var(--primary)}
+.navlink .count{background:var(--wait-soft);color:var(--wait-ink);border-radius:var(--r-s);font-size:var(--t-cap);font-weight:var(--w-semibold);min-width:20px;padding:0 6px;line-height:18px;text-align:center}
+.rail :focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.railfoot{font-size:var(--t-cap);color:var(--ink-3)}
+/* collapsed rail: labels stay in the accessibility tree (visually hidden), the tooltip shows them */
+.compact .navlink span:not(.count):not(.sr),.compact .navhead{display:block!important;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;margin:0}
+.compact .navlink[aria-current]::before{left:-12px}
+.railtip{display:none;position:fixed;transform:translateY(-50%);padding-left:var(--s2);z-index:var(--z-pop,60)}
+.railtip span{display:block;background:var(--ink);color:var(--surface);font-size:var(--t-small);line-height:var(--t-small-lh);font-weight:var(--w-medium);padding:6px 10px;border-radius:var(--r-c);white-space:nowrap}
+.compact .railtip,.app:not(.compact)>.rail .railtip.always{display:block}
+@media (max-width:1100px) and (min-width:721px){.app>.rail .railtip{display:block}.app>.rail .navlink span:not(.count):not(.sr){display:block!important;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+dialog.navd .railtip{display:none!important}
+
+.bar{gap:var(--s2);padding:0 var(--s5)}
+.bar h1{font-size:var(--t-section);line-height:var(--t-section-lh);font-weight:var(--w-semibold);letter-spacing:-.011em}
+.crumb{font-size:var(--t-small)}
+.iconbtn{transition:background var(--dur-1) var(--ease)}
+.searchbtn{background:var(--sunken);border:1px solid transparent;border-radius:var(--r-c);color:var(--ink-2);font-size:var(--t-small)}
+.searchbtn:hover{border-color:var(--control);background:var(--surface)}
+.searchbtn kbd{font:inherit;font-size:var(--t-cap);color:var(--ink-3);border:1px solid var(--line-strong);border-radius:var(--r-s);padding:0 6px;background:var(--surface)}
+.popbox.down button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:var(--h-ctl);padding:0 var(--s3);border-radius:var(--r-c);color:var(--ink);font-size:var(--t-body);text-align:left}.popbox.down button:hover{background:var(--sunken)}.popbox.down button svg{color:var(--ink-3)}
+.popbox.down{padding:var(--s1);width:240px}
+.tabbar a[aria-current],.tabbar a.active{color:var(--primary-ink);font-weight:var(--w-semibold)}
+@media (max-width:1100px){.searchbtn kbd{display:none}}
+/* Top bar: a healthy connection is only an icon (words appear when something is wrong); the full name shows on wide screens */
+.conn .connt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.conn svg{color:var(--staff)}
+.searchbtn{white-space:nowrap}
+@media (min-width:1600px){.conn .connt{position:static;width:auto;height:auto;clip:auto}}
+@media (max-width:1599px){.bar .username{display:none}}
+.brand .mark,.compact .brand .mark,.app>.rail .brand .mark{display:inline-grid!important}
+.railtools{padding-bottom:var(--s3);margin-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.lang{display:inline-flex;align-items:center}.lang button{display:inline-flex;align-items:center;justify-content:center}

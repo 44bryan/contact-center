@@ -40,7 +40,7 @@ export function DesignSystem() {
   const failing = rows.filter((x) => x.r < x.min).length;
   return (
     <div className="page" data-ds>
-      <div className="pagehead"><div className="grow"><h1>{t("Design system")}</h1><p className="small">{t("The real components in the active appearance. Switch theme and mode to check every one of the six appearances.")}</p></div></div>
+      <div className="pagehead"><div className="grow"><p className="small">{t("The real components in the active appearance. Switch theme and mode to check every one of the six appearances.")}</p></div></div>
 
       <Panel title="Appearance" sub="Three themes, each in light and dark.">
         <div className="row wrap g16">

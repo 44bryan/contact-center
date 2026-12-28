@@ -20,16 +20,21 @@ try {
   ok(p.errs.length === 0, 'no page errors ' + p.errs.join(' | '));
 
   const q = await open(b); await go(q, '/appearance');
-  await q.getByRole('radio', { name: /Ocean/ }).check({ force: true }); await q.waitForTimeout(600);
-  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'ocean', 'theme changes at once');
+  await q.getByRole('radio', { name: /Neutral Graphite/ }).check({ force: true }); await q.waitForTimeout(600);
+  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'graphite', 'theme changes at once');
   await q.evaluate(() => localStorage.clear()); await q.reload(); await settle(q);
-  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'ocean', 'theme is kept with the account, not only the browser');
-  await q.getByRole('radio', { name: /MICEI Signature/ }).check({ force: true }); await q.waitForTimeout(400);
-  await q.getByLabel('Default theme').selectOption('emerald'); await q.waitForTimeout(700);
+  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'graphite', 'theme is kept with the account, not only the browser');
+  await q.getByRole('radio', { name: /MICEI Blue/ }).check({ force: true }); await q.waitForTimeout(400);
+  await q.getByLabel('Default theme').selectOption('contrast'); await q.waitForTimeout(700);
   ok(await api('admin', '/auth/me/appearance', { theme: '' }) === 200, 'own choice removed');
   await q.evaluate(() => localStorage.clear()); await q.reload(); await settle(q);
-  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'emerald', 'the hospital default applies to someone with no choice of their own');
+  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'contrast', 'the hospital default applies to someone with no choice of their own');
   await q.getByLabel('Default theme').selectOption(''); await q.waitForTimeout(600);
+  // a theme saved before the reduction to three maps to the nearest current one
+  ok(await api('admin', '/auth/me/appearance', { theme: 'ocean' }) === 200, 'legacy theme still accepted');
+  await q.evaluate(() => localStorage.clear()); await q.reload(); await settle(q);
+  ok(await q.evaluate(() => document.documentElement.dataset.theme) === 'micei', 'a saved earlier theme (ocean) shows as MICEI Blue');
+  await api('admin', '/auth/me/appearance', { theme: '' });
   ok(await api('agent', '/wallboard') === 403 && await api('executive', '/wallboard') === 200, 'wall display figures need supervisor or dashboard access');
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1; }
 await b.close();

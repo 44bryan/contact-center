@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
-  FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
+  FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LogOut, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle, FileText,
 } from "lucide-react";
@@ -132,9 +132,14 @@ class RouteBoundary extends Component<{ children: ReactNode }> {
 }
 
 type Counts = Record<string, number | undefined>;
-function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: typeof NAV; onNavigate?: () => void }) {
+function Rail({ counts, sections, onNavigate, extra }: { counts: Counts; sections: typeof NAV; onNavigate?: () => void; extra?: React.ReactNode }) {
   const { t } = useApp(); const { pathname } = useLocation(); const nav = useRef<HTMLElement>(null);
   const [closed, setClosed] = useState<Record<string, boolean>>(() => read("micei_nav") ?? {});
+  // Tooltip for the collapsed rail. The rail clips its overflow, so it is positioned with fixed coordinates.
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null); const tipTimer = useRef(0);
+  const showTip = (e: React.SyntheticEvent<HTMLElement>, label: string) => { window.clearTimeout(tipTimer.current); const r = e.currentTarget.getBoundingClientRect(); setTip({ label, top: r.top + r.height / 2, left: r.right }); };
+  const hideTip = () => { tipTimer.current = window.setTimeout(() => setTip(null), 120); };
+  useEffect(() => { if (!tip) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setTip(null); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [!!tip]);
   const active = sections.find((s) => s.items.some((i) => i.path === pathname))?.section;
   const shut = (s: string) => (closed[s] ?? NAV.findIndex((n) => n.section === s) > 1) && s !== active;
   // Bring the current page into view. Set scrollTop directly so nothing else moves.
@@ -142,13 +147,13 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
   return (
     <div className="rail">
       <div className="brand"><Mark /><span><Wordmark /><small>{t("Contact Centre")}</small></span></div>
-      <nav ref={nav} aria-label={t("Main")}>
+      <nav ref={nav} aria-label={t("Main")} onScroll={() => setTip(null)}>
         {sections.map((s) => (
           <div key={s.section} className="navgroup">
             <button type="button" className="navhead" aria-expanded={!shut(s.section)} onClick={() => { const next = { ...closed, [s.section]: !shut(s.section) }; setClosed(next); write("micei_nav", next); }}>{t(s.section)}<ChevronDown size={14} aria-hidden="true" /></button>
             <ul style={shut(s.section) ? { display: "none" } : undefined}>
               {s.items.map((i) => (
-                <li key={i.path}><NavLink to={i.path} end className="navlink" title={t(i.label)} onClick={onNavigate}>
+                <li key={i.path}><NavLink to={i.path} end className="navlink" onClick={onNavigate} onMouseEnter={(e) => showTip(e, t(i.label))} onFocus={(e) => showTip(e, t(i.label))} onMouseLeave={hideTip} onBlur={hideTip}>
                   <i.icon size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t(i.label)}</span>
                   {!!counts[i.path] && <span className="count">{counts[i.path]}<span className="sr"> {t(i.path === "/inbox" ? "waiting" : "unread")}</span></span>}
                 </NavLink></li>
@@ -157,7 +162,8 @@ function Rail({ counts, sections, onNavigate }: { counts: Counts; sections: type
           </div>
         ))}
       </nav>
-      <div className="railfoot"><Institution /></div>
+      <div className="railfoot">{extra}<Institution /></div>
+      {tip && <div className="railtip" aria-hidden="true" style={{ top: tip.top, left: tip.left }} onMouseEnter={() => window.clearTimeout(tipTimer.current)} onMouseLeave={hideTip}><span>{tip.label}</span></div>}
     </div>
   );
 }
@@ -240,17 +246,15 @@ function Shell() {
             <span className="crumb">{known ? `${t(known.section)} /` : ""}</span><h1 className="trunc">{title}</h1>
             {user.app_mode !== "production" && <span className="hide-m"><Badge tone="warn">{user.app_mode === "demo" ? "Demo data" : "Test mode"}</Badge></span>}
             <span className="row end">
-              <span className="conn hide-m"><span className="row g4 small sec">{online && live ? <Check size={14} aria-hidden="true" /> : online ? <RefreshCw size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}{t(!online ? "Offline" : live ? "Connected" : "Connecting")}</span></span>
+              <span className="conn hide-m"><span className="row g4 small sec">{online && live ? <Check size={14} aria-hidden="true" /> : online ? <RefreshCw size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}<span className={online && live ? "connt" : ""}>{t(!online ? "Offline" : live ? "Connected" : "Connecting")}</span></span></span>
               <button type="button" className="searchbtn hide-m" onClick={() => setPanel("find")}><Search size={16} aria-hidden="true" /><span className="trunc">{t("Search patients or pages")}</span></button>
               <span className="only-m"><IconButton icon={Search} label="Search patients or pages" onClick={() => setPanel("find")} /></span>
               <span className="hide-m"><Select fit opts={AVAILABILITY} label="Your availability" value={user.availability} disabled={saving || !online} onChange={(e) => setAvailability(e.target.value)} /></span>
               <span className="lang hide-m" role="group" aria-label={t("Language")}>{(["en", "fr"] as const).map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === "en" ? "EN, English" : "FR, Français"} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</span>
-              <span className="hide-m"><IconButton icon={dark ? Sun : Moon} label={dark ? "Use light theme" : "Use dark theme"} onClick={toggleDark} /></span>
-              <span className="hide-s"><IconButton icon={Palette} label="Appearance" onClick={() => go("/appearance")} /></span>
               <IconButton icon={Bell} label="Notifications" onClick={() => go("/notifications")}>{!!notif.data?.unread && <i />}</IconButton>
               <span className="pop hide-m" ref={pop}>
                 <button type="button" className="row" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.full_name)}</span><span className="username b trunc">{user.full_name}</span><span className="sr">{t("Your account")}</span></button>
-                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}>{t("My Account")}</button><button type="button" onClick={() => go("/appearance")}>{t("Appearance")}</button><button type="button" onClick={logout}>{t("Sign out")}</button></div>}
+                {menu && <div className="popbox down"><button type="button" onClick={() => go("/account")}><User size={16} aria-hidden="true" />{t("My Account")}</button><button type="button" onClick={() => go("/appearance")}><Palette size={16} aria-hidden="true" />{t("Appearance")}</button><button type="button" onClick={() => { toggleDark(); setMenu(false); }}>{dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}{t(dark ? "Use light theme" : "Use dark theme")}</button><button type="button" onClick={logout}><LogOut size={16} aria-hidden="true" />{t("Sign out")}</button></div>}
               </span>
             </span>
           </header>
@@ -277,8 +281,7 @@ function Shell() {
       </div>
       {panel === "find" && <Finder allowed={allowed} onClose={() => setPanel("")} />}
       {panel === "nav" && <Dialog title="Menu" labelHidden className="navd" onClose={() => setPanel("")}>
-        <Rail counts={counts} sections={sections} onNavigate={() => setPanel("")} />
-        <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 4 }}><Button sm lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>FR</> : <>EN</>}</Button><Button sm onClick={toggleDark}>{dark ? "Light" : "Dark"}</Button></div>
+        <Rail counts={counts} sections={sections} onNavigate={() => setPanel("")} extra={<div className="row g8 railtools"><Button sm lang={lang === "en" ? "fr" : "en"} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{lang === "en" ? <>Français</> : <>English</>}</Button><Button sm onClick={toggleDark}>{dark ? "Light" : "Dark"}</Button></div>} />
       </Dialog>}
     </>
   );
