@@ -195,6 +195,11 @@ function Shell() {
   const { user, can, t, lang, setLang, dark, toggleDark, logout, refresh, live } = useApp();
   const location = useLocation(); const go = useNavigate(); const main = useRef<HTMLElement>(null); const first = useRef(true);
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem("micei_sidebar") === "0"; } catch { return false; } });
+  // The inbox needs the width: on screens under 1700 px the menu starts collapsed there, as an icon rail. One click opens it.
+  // iOS Safari keeps the layout viewport full height while the keyboard is open; follow the visual viewport so the reply box stays visible.
+  useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => { document.documentElement.style.setProperty("--vvh", `${Math.round(v.height)}px`); if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.scrollIntoView({ block: "nearest" }); }; f(); v.addEventListener("resize", f); return () => v.removeEventListener("resize", f); }, []);
+  const [wide, setWide] = useState(false); const [narrow, setNarrow] = useState(() => window.innerWidth < 1700);
+  useEffect(() => { const f = () => setNarrow(window.innerWidth < 1700); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const [panel, setPanel] = useState<"" | "nav" | "find">(""); const [menu, setMenu] = useState(false); const pop = useRef<HTMLSpanElement>(null);
   const [online, setOnline] = useState(navigator.onLine); const [saving, setSaving] = useState(false);
 
@@ -209,6 +214,7 @@ function Shell() {
   const allowed = FLAT.filter((i) => inScope(i.path) && (!i.perms.length || can(...i.perms)) && (!i.also || can(...i.also)));
   const known = FLAT.find((i) => i.path === location.pathname), current = allowed.find((i) => i.path === location.pathname);
   const title = t(known?.label ?? "Page not found");
+  const autoCompact = location.pathname === "/inbox" && narrow && !wide, isCompact = autoCompact || (compact && !(location.pathname === "/inbox" && wide));
 
   useEffect(() => { document.title = `${title} · MICEI Connect AI`; }, [title]);
   useEffect(() => {
@@ -236,13 +242,13 @@ function Shell() {
   return (
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>{t("Skip to content")}</a>
-      <div className={compact ? "app compact" : "app"}>
+      <div className={isCompact ? "app compact" : "app"}>
         <Rail counts={counts} sections={sections} />
         <div className="col">
           {user.pilot?.enabled && <div className="pilotbar" role="status">{user.pilot.banner}</div>}
           <header className="bar">
             <span className="only-m"><IconButton icon={Menu} label="Open menu" onClick={() => setPanel("nav")} /></span>
-            <span className="hide-m"><IconButton icon={PanelLeft} label={compact ? "Expand menu" : "Collapse menu"} onClick={() => { const c = !compact; setCompact(c); try { localStorage.setItem("micei_sidebar", c ? "0" : "1"); } catch { /* not remembered */ } }} /></span>
+            <span className="hide-m"><IconButton icon={PanelLeft} label={isCompact ? "Expand menu" : "Collapse menu"} onClick={() => { if (location.pathname === "/inbox" && narrow) { setWide(isCompact); return; } const c = !compact; setCompact(c); try { localStorage.setItem("micei_sidebar", c ? "0" : "1"); } catch { /* not remembered */ } }} /></span>
             <span className="crumb">{known ? `${t(known.section)} /` : ""}</span><h1 className="trunc">{title}</h1>
             {user.app_mode !== "production" && <span className="hide-m"><Badge tone="warn">{user.app_mode === "demo" ? "Demo data" : "Test mode"}</Badge></span>}
             <span className="row end">

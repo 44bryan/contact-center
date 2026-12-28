@@ -3028,6 +3028,19 @@ The call is connected. Type what the caller says, or press a key.|L’appel est 
 The caller was passed to staff. This transfer is simulated.|L’appelant a été transféré au personnel. Ce transfert est simulé.
 Filters|Filtres
 {n} active|{n} actifs
+24 h|24 h
+7 days|7 jours
+30 days|30 jours
+90 days|90 jours
+12 months|12 mois
+vs period before|vs période préc.
+Weekends|Week-ends
+Total|Total
+Difference|Écart
+{n} peak|{n} (pic)
+Share of conversations|Part des conversations
+Other conversations|Autres conversations
+Conversations fall on {n} of the {m} days shown, so each day is a column.|Les conversations tombent sur {n} des {m} jours affichés ; chaque jour est donc une colonne.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

@@ -39,7 +39,7 @@ export function DesignSystem() {
   useEffect(() => { if (open) dlg.current?.showModal(); else dlg.current?.close(); }, [open]);
   const failing = rows.filter((x) => x.r < x.min).length;
   return (
-    <div className="page" data-ds>
+    <div className="ds" data-ds style={{ display: "contents" }}>
       <div className="pagehead"><div className="grow"><p className="small">{t("The real components in the active appearance. Switch theme and mode to check every one of the six appearances.")}</p></div></div>
 
       <Panel title="Appearance" sub="Three themes, each in light and dark.">
@@ -55,8 +55,8 @@ export function DesignSystem() {
           <div className="dsw">{TOKENS.map((v) => <div key={v}><i style={{ background: `var(${v})` }} /><b className="cap">{v.slice(2)}</b><span className="cap mut mono">{sw[v]}</span></div>)}</div>
         </Panel>
         <Panel title="Contrast" sub="WCAG 2.2 AA: 4.5:1 for text, 3:1 for borders, focus and graphics.">
-          <table><thead><tr><th>{t("Pair")}</th><th style={{ textAlign: "right" }}>{t("Ratio")}</th><th>{t("Needs")}</th><th>{t("Result")}</th></tr></thead>
-            <tbody>{rows.map((x) => <tr key={x.k} data-pair={x.k}><td>{t(x.k)}</td><td className="num" style={{ textAlign: "right" }}>{x.r.toFixed(2)}</td><td className="num">{x.min}:1</td><td>{x.r >= x.min ? <Badge tone="ok">{t("Pass")}</Badge> : <Badge tone="bad">{t("Fail")}</Badge>}</td></tr>)}</tbody></table>
+          <div className="tw"><table><thead><tr><th>{t("Pair")}</th><th style={{ textAlign: "right" }}>{t("Ratio")}</th><th>{t("Needs")}</th><th>{t("Result")}</th></tr></thead>
+            <tbody>{rows.map((x) => <tr key={x.k} data-pair={x.k}><td>{t(x.k)}</td><td className="num" style={{ textAlign: "right" }}>{x.r.toFixed(2)}</td><td className="num">{x.min}:1</td><td>{x.r >= x.min ? <Badge tone="ok">{t("Pass")}</Badge> : <Badge tone="bad">{t("Fail")}</Badge>}</td></tr>)}</tbody></table></div>
         </Panel>
       </div>
 

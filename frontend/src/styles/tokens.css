@@ -31,4 +31,6 @@
   /* Layers */
   --z-bar:10;--z-drawer:40;--z-sheet:60;--z-dialog:70;--z-toast:80;--z-tip:90;
 }
-@media (max-width:720px){:root{--t-chat:16px;--t-chat-lh:22px;--h-ctl:44px;--h-ctl-sm:44px;--bar:56px}}
+@media (max-width:720px){:root{--t-chat:16px;--t-chat-lh:22px;--bar:56px}}
+/* touch sizes apply to tablets and landscape phones too, not only to portrait phones */
+@media (max-width:1100px),(pointer:coarse){:root{--h-ctl:44px;--h-ctl-sm:44px}}

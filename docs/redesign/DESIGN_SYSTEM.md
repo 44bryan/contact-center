@@ -38,3 +38,8 @@ Semantic colours (staff, AI, waiting, urgent, ok) keep their meaning in every th
 - `e2e/contrast.mjs`: 13 colour pairs in each of the six appearances (4.5:1 text, 3:1 borders, focus, graphics) on the Design system page. All pass.
 - `e2e/themes.mjs`: axe (WCAG 2.0 to 2.2 AA) on 13 pages in each appearance: 78 views, 0 problems. This check used to print problems without ever failing; it now fails.
 - The scan found one real defect (the brand blue used as text in the wordmark, 3.95:1); fixed.
+
+## Data-visualisation palette (validated)
+Channel colours (adjacent order whatsapp, webchat, voice, sms, email), checked with the dataviz `validate_palette.js` (adjacent colour-blind separation, normal-vision floor, contrast):
+light `#008A6E #257DE0 #D8561A #6A4CE2 #B07800`, dark `#00A888 #338CED #E76624 #9887EF #D28E05`. Tritan separation of the first pair is low (3.9 to 5.2), so charts always carry a legend, tooltip or list as a second encoding. The semantic trio (AI / staff / wait) was **not** validated together with channel colours and fails the normal-vision floor when combined; do not put both on one chart.
+Chart rules in use: thin marks, 4px rounded bar ends on the baseline, dashed comparison line, weekend shading, a named peak, sparse series drawn as columns, composition shown as a bar plus a list with the numbers, every chart with a text caption and (headline chart) a table view.

@@ -26,3 +26,11 @@ backups/
 frontend/audit-run/
 frontend/audit-rerun/
 frontend/audit-final/
+
+# Generated review screenshots: regenerate with scripts/e2e.sh; only curated acceptance shots live in docs/redesign/
+frontend/e2e/ds/
+frontend/e2e/matrix/
+frontend/e2e/pack/
+frontend/e2e/audit/
+frontend/e2e/audit-before/
+frontend/e2e/matrix-*.json
