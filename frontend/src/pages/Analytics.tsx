@@ -107,17 +107,9 @@ export function Dashboard() {
       <div className="dashhead">
         <div className="grow"><><p style={{ color: "var(--ink)" }} className="b">{daily.length ? t("{a} to {b}", { a: utcDay(daily[0].date, DM), b: utcDay(daily[daily.length - 1].date, { ...DM, year: "numeric" }) }) : "\u00a0"}</p>
         <p className="small">{p && t("Compared with the period before.")} {!!q.dataUpdatedAt && t("Updated at {x}.", { x: time(new Date(q.dataUpdatedAt)) })} {(d?.contains_synthetic_data || user?.app_mode === "demo") && t("Includes demonstration data.")}</p></></div>
-        <Button icon={Download} disabled={!T} onClick={exportCsv}>Export CSV</Button>
       </div>
       <div className="dashbar">
         <Segmented label="Period" items={SHORT_PERIODS} value={days} onChange={setDays} disabled={custom} />
-        <FilterSheet active={[channel, dept, from, to].filter(Boolean).length}><>
-        <Select fit label="Channel" opts={CHANNEL_OPTS} value={channel} onChange={(e) => setChannel(e.target.value)} />
-        {depts.data && <Select fit label="Department" opts={[["", "All departments"], ...((depts.data?.items ?? []).map((x: any): [string, string] => [x.id, deptName(x, lang)]))]} value={dept} onChange={(e) => setDept(e.target.value)} />}
-        <label className="small">{t("From")} <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} /></label>
-        <label className="small">{t("To")} <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} /></label>
-        {(from || to) && <Button kind="quiet" onClick={() => { setFrom(""); setTo(""); }}>Clear the dates</Button>}
-      </></FilterSheet>
       </div>
       <Kpis q={q} items={T ? [
         { label: "Conversations", value: num(T.conversations), change: <Change vs now={T.conversations} before={p?.conversations} />, sub: t("{n} active now", { n: num(T.active_conversations) }), spark: days >= 7 ? daily.slice(-10).map((x) => x.n) : null },
@@ -138,14 +130,14 @@ export function Dashboard() {
         <Panel title="Busy days" sub="Darker squares had more conversations. Dates in UTC." q={q} empty={empty}>{daily.length >= 7 ? <Heatmap label="Busy days" days={daily.slice(-182).map((x) => ({ ...x, tip: utcDay(x.date, LONG) }))} /> : <p className="sec">{t("Choose 7 days or more to see the pattern.")}</p>}</Panel>
       </div>
       <div className="grid c3 eq">
-        <Panel title="Who handled the conversation" sub="AI assistant or hospital staff" q={q} empty={empty}>{T && <Mix rows={handled(T).filter((r: any) => r.v > 0)} label="Who handled the conversation" />}</Panel>
-        <Panel title="What patients ask about" sub="Last subject of each conversation" q={q} empty={empty}><Bars rows={ranked(d?.by_intent)} label="What patients ask about" /></Panel>
-        <Panel title="Why conversations reach staff" sub={T && t("{n} escalated, {p} of all conversations", { n: num(T.escalated_conversations), p: pct(T.escalation_rate) })} q={q} empty={!!T && !T.escalated_conversations && CALM}><Bars rows={ranked(d?.escalation_reasons)} label="Why conversations reach staff" /></Panel>
+        <Panel title="Who handled the conversation" sub="AI assistant or hospital staff" q={q} empty={empty}>{T && <Donut rows={handled(T).filter((r: any) => r.v > 0)} centre="conversations" label="Who handled the conversation" />}</Panel>
+        <Panel title="What patients ask about" sub="Last subject of each conversation" q={q} empty={empty}><Donut rows={ranked(d?.by_intent)} centre="conversations" label="What patients ask about" /></Panel>
+        <Panel title="Why conversations reach staff" sub={T && t("{n} escalated, {p} of all conversations", { n: num(T.escalated_conversations), p: pct(T.escalation_rate) })} q={q} empty={!!T && !T.escalated_conversations && CALM}><Bars colorful rows={ranked(d?.escalation_reasons)} label="Why conversations reach staff" /></Panel>
       </div>
       <div className="grid c4 eq">
-        <Panel title="How patients reach us" sub="Share of conversations" q={q} empty={empty}><Mix rows={Object.entries(d?.by_channel ?? {}).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]) => ({ label: channelLabel(k), v: v as number, color: `var(--ch-${k}, var(--h3))` }))} label="How patients reach us" /></Panel>
-        <Panel title="Status now" q={q} empty={empty}><Bars rows={ranked(d?.by_status)} label="Status now" width={122} /></Panel>
-        <Panel title="Languages" q={q} empty={empty}>{T && <div className="stack g16"><SegBar rows={langs.map((r, i) => ({ ...r, color: shade[i] }))} /><KV right rows={langs.map((r, i) => [r.label, <span className="row" style={{ justifyContent: "flex-end" }}><span className="sw" style={{ background: shade[i] }} />{num(r.v)} ({share(r.v, T.conversations)})</span>])} /></div>}</Panel>
+        <Panel title="How patients reach us" sub="Share of conversations" q={q} empty={empty}><Donut centre="conversations" rows={Object.entries(d?.by_channel ?? {}).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]) => ({ label: channelLabel(k), v: v as number, color: `var(--ch-${k}, var(--h3))` }))} label="How patients reach us" /></Panel>
+        <Panel title="Status now" q={q} empty={empty}><Donut rows={ranked(d?.by_status)} centre="conversations" label="Status now" /></Panel>
+        <Panel title="Languages" q={q} empty={empty}>{T && <Donut rows={langs} centre="conversations" label="Languages" />}</Panel>
         <Panel title="Follow-up and cost" q={q}>{T && <KV right rows={[["Open tickets", num(T.tickets_open)], ["Tickets resolved", num(T.tickets_resolved)], ["Appointments cancelled", num(T.appointments_cancelled)], ["Resolved by staff", num(T.resolved_by_human)], ["Messages in and out", `${num(T.messages_in)} / ${num(T.messages_out)}`], ["AI replies", num(T.ai_replies)], can("costs.view") && ["Estimated AI cost", usd(T.estimated_ai_cost_usd)]]} />}</Panel>
       </div>
       <div className="row wrap"><Button kind="quiet" icon={Info} onClick={() => setHelp(true)}>How these figures are calculated</Button></div>

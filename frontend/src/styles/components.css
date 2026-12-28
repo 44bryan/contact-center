@@ -346,7 +346,7 @@ input[type=date]{width:150px}
 .compact .navhead{display:none!important}            /* collapsed rail: section heads were invisible but still tab stops */
 .compact .navgroup>ul{display:block!important}
 .compact .navlink .count{background:var(--wait);box-shadow:0 0 0 2px var(--surface)}  /* dot reaches 3:1 against the rail */
-main:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+main:focus,main:focus-visible{outline:none}
 @media (min-width:1101px){button.chip{min-height:24px;min-width:24px}}
 @media (forced-colors:active){
   .q[aria-current],.navlink[aria-current],[aria-pressed=true],.tab[aria-selected=true]{outline:2px solid Highlight}
@@ -357,3 +357,52 @@ main:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 @media (max-width:1100px){.tabs .tab{min-width:44px}}
 .composer .tabs{flex:none}.composer .tab{white-space:nowrap}
 @media (max-height:520px) and (max-width:1100px){form.composer .sendrow{flex:1 1 280px;min-width:280px}}
+
+/* ---- Top bar v3: title, one search field, bell, account. Nothing else. ---- */
+header.bar{gap:var(--s3)}
+header.bar .row.end{margin-left:auto;gap:var(--s2);align-items:center}
+.searchbtn{width:min(360px,34vw);justify-content:flex-start;gap:var(--s2);padding:0 var(--s3);height:36px}
+.searchbtn .trunc{flex:1;text-align:left;color:var(--ink-3)}
+.pop>button.row{gap:var(--s1);padding:2px 4px;border-radius:var(--r-c)}
+.pop>button.row:hover{background:var(--sunken)}
+.avatar{position:relative}
+.pres{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink-3);box-shadow:0 0 0 2px var(--surface)}
+.avatar .pres{position:absolute;right:-2px;bottom:-2px}
+.pres.available{background:var(--staff)}.pres.busy{background:var(--urgent)}.pres.away{background:var(--wait)}.pres.in_call{background:var(--ai)}.pres.offline{background:var(--ink-3)}
+.popbox.acct{min-width:244px;padding:var(--s2)}
+.popbox.acct .who{display:grid;padding:var(--s2) var(--s3) var(--s3);border-bottom:1px solid var(--line);margin-bottom:var(--s1)}
+.popbox.acct .grp{margin:var(--s2) var(--s3) var(--s1);font-size:var(--t-cap);font-weight:var(--w-semibold);color:var(--ink-3)}
+.popbox.acct hr{border:0;border-top:1px solid var(--line);margin:var(--s1) 0}
+.popbox.acct button{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:36px;padding:0 var(--s3);border-radius:var(--r-s)}
+.popbox.acct .tick{margin-left:auto;color:var(--primary)}
+@media (max-width:720px){.searchbtn{display:none}}
+
+/* AI reply ratings: available, but not shouted under every message */
+.msg .rate{opacity:0;transition:opacity var(--d-fast,120ms)}
+.msg:hover .rate,.msg:focus-within .rate{opacity:1}
+@media (hover:none){.msg .rate{display:none}}
+.msg .rate .chip{border:0;background:transparent;color:var(--ink-3);padding:0 var(--s2);font-size:var(--t-cap)}
+.msg .rate .chip:hover{background:var(--sunken);color:var(--ink)}
+
+/* ---- Foldable side-panel sections ---- */
+.sect.fold{padding:0;border-top:1px solid var(--line);position:relative}
+.sect.fold>.foldhead{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);width:100%;min-height:44px;padding:0 var(--s4);background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left;border-radius:var(--r-s)}
+.sect.fold>.foldhead:hover{background:var(--sunken)}
+.sect.fold>.foldhead h3{margin:0}
+.sect.fold>.foldhead svg{color:var(--ink-3);transition:transform var(--d-fast,120ms)}
+.sect.fold[data-open=true]>.foldhead svg{transform:rotate(180deg)}
+.sect.fold>.fold-action{position:absolute;right:calc(var(--s4) + 28px);top:7px}
+.sect.fold>.fold-body{padding:0 var(--s4) var(--s4)}
+.sect.fold>.fold-body[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.sect.fold>.foldhead svg{transition:none}}
+.iconf{width:36px;padding:0;flex:none;position:relative;justify-content:center}
+.iconf .fcount{position:absolute;top:-6px;right:-6px}
+.only-wide{display:none}
+@media (min-width:1241px){.only-wide{display:inline-flex}.inbox.nodet{grid-template-columns:344px minmax(0,1fr)}.inbox.nodet>.details{display:none}}
+.ntmain{display:grid;gap:2px;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-s)}
+li.nt:hover{background:var(--sunken)!important}
+@media (max-width:1100px){.iconf{width:44px}}
+@media (max-width:1100px){.iconf{width:44px!important;min-width:44px!important}}
+@media (max-width:720px){header.bar{gap:var(--s1)}header.bar h1{min-width:0;flex:1 1 0}header.bar .row.end{flex:none;gap:0;margin-left:0}.pop>button.row{padding:0}}
+.dark .toast{background:var(--ink);color:var(--surface)}
+.conn:empty{display:none}

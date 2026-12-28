@@ -27,7 +27,7 @@ const T = {
     const n = await api(S.agent, '/notifications?limit=5'); let note = 'no alert made by the server for an assigned conversation';
     await btn(a, 'Return to AI').click(); await yes(a); await has(a, 'Returned to the AI'); 
     await btn(a, 'Take over').click(); await a.waitForTimeout(900); await btn(a, 'Resolve').click(); await yes(a); await has(a, 'Conversation resolved');
-    if (n.total ?? n.items?.length) { await go(a, '/notifications'); const link = n.items.find(x => x.link)?.link; await a.locator('main').getByRole('button', { name: /^Open/ }).first().click(); await settle(a); ok(!/\/notifications/.test(a.url()), 'alert did not open: ' + a.url()); note = `alert ${link} opened ${new URL(a.url()).pathname + new URL(a.url()).search}`; }
+    if (n.total ?? n.items?.length) { await go(a, '/notifications'); const link = n.items.find(x => x.link)?.link; await a.locator('main .ntmain').first().click(); await settle(a); ok(!/\/notifications/.test(a.url()), 'alert did not open: ' + a.url()); note = `alert ${link} opened ${new URL(a.url()).pathname + new URL(a.url()).search}`; }
     return `new message seen live in ${live} ms, reply seen by another person in ${other} ms, note, tag, draft kept, second person blocked; ${note}; errors ${[...a.errs, ...w.errs, ...s.errs].join('; ') || 'none'}`;
   },
   async signin() {

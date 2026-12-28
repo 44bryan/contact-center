@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { words } from "../lib/format";
 import { deptName, useDepartments } from "./records";
-import { Button, failed, Field, KV, LoadError, Select, Skeleton, toast } from "./ui";
+import { Button, failed, Field, KV, LoadError, Sect, Select, Skeleton, toast } from "./ui";
 
 const AVAILABILITY: Record<string, string> = { available: "Available", busy: "Busy", away: "Away", offline: "Offline", in_call: "In a call" };
 const PRIORITY: [string, string][] = [["low", "Low"], ["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]];
@@ -26,7 +26,7 @@ export function Handover({ c }: { c: any }) {
   const locked = closed || move.isPending || (!!c.assigned_user_id && c.assigned_user_id !== user!.id && !can("sla.supervise"));
   const people: [string, string][] = (staff.data?.items ?? []).map((u: any) => [u.id, `${u.full_name} (${t(AVAILABILITY[u.availability] ?? "Offline")})`]);
   return (
-    <section className="sect"><h3>{t("Handover")}</h3>
+    <Sect title={t("Handover")}>
       {!closed && <div className="stack g8" style={{ marginBottom: 12 }}>
         <Field label="Assigned to"><Select raw opts={[["", t("Nobody")], ...people]} value={c.assigned_user_id ?? ""} disabled={locked} onChange={(e) => move.mutate({ user_id: e.target.value || null })} /></Field>
         <Field label="Priority"><Select opts={PRIORITY} value={c.priority} disabled={locked} onChange={(e) => move.mutate({ priority: e.target.value })} /></Field>
@@ -37,7 +37,7 @@ export function Handover({ c }: { c: any }) {
         <Summary id={c.id} />
         {!!s.recent.length && <><p className="cap mut" style={{ marginTop: 8 }}>{t("Latest from the patient")}</p><ul className="stack g4">{s.recent.map((m: string, i: number) => <li key={i} className="small sec">{m}</li>)}</ul></>}
       </>}
-    </section>
+    </Sect>
   );
 }
 

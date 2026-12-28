@@ -20,6 +20,7 @@ try {
   await panel.getByRole('button', { name: /Earlier versions/ }).click();
   await panel.locator('details').first().waitFor();
   ok(await panel.locator('details').count() >= 1, 'the earlier version stays in the history');
+  await p.waitForTimeout(1500); // let the toast finish its entrance animation before scanning
   await p.evaluate(axeSrc);
   const v = await p.evaluate(async () => (await axe.run(document.body, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map(x => `${x.id}: ${x.nodes[0].html.slice(0, 90)}`));
   ok(!v.length, 'no accessibility violations ' + v.join(' | '));

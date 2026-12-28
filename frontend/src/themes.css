@@ -88,7 +88,8 @@
   --h5:var(--seq);
   --c-ai:var(--ai);--c-staff:var(--staff);--c-wait:var(--wait);
   /* Validated with the data-viz palette checker: adjacent colour-blind separation, lightness band, 3:1 against the surface (see docs/redesign/DESIGN_SYSTEM.md) */
+  --cat-1:#257DE0;--cat-2:#D8561A;--cat-3:#008A6E;--cat-4:#6A4CE2;--cat-5:#B07800;--cat-6:#C2307A;--cat-7:#5E7384;
   --ch-whatsapp:#008A6E;--ch-webchat:#257DE0;--ch-voice:#D8561A;--ch-sms:#6A4CE2;--ch-email:#B07800;
 }
-.dark{--ch-whatsapp:#00A888;--ch-webchat:#338CED;--ch-voice:#E76624;--ch-sms:#9887EF;--ch-email:#D28E05}
+.dark{--cat-1:#338CED;--cat-2:#E76624;--cat-3:#00A888;--cat-4:#9887EF;--cat-5:#D28E05;--cat-6:#E0559B;--cat-7:#8FA3B3;--ch-whatsapp:#00A888;--ch-webchat:#338CED;--ch-voice:#E76624;--ch-sms:#9887EF;--ch-email:#D28E05}
 [data-theme="contrast"]{--line:var(--ink);--line-strong:var(--ink);--ink-3:var(--ink-2);--grid:color-mix(in srgb,var(--ink) 32%,var(--surface))}

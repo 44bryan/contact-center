@@ -409,3 +409,17 @@ export function Overlays() {
 }
 /** Reports a failed action that has no form of its own. */
 export const failed = (e: unknown) => toast((e as Error).message, true);
+
+/** A section of a side panel that can be folded away; the choice is remembered per title. A disclosure button, so it works from the keyboard and with screen readers. */
+export function Sect({ title, action, open = true, label, children }: { title: ReactNode; action?: ReactNode; open?: boolean; label?: string; children: ReactNode }) {
+  const key = `micei_sect_${typeof title === "string" ? title : ""}`; const id = useId();
+  const [isOpen, setOpen] = useState(() => { try { const v = localStorage.getItem(key); return v === null ? open : v === "1"; } catch { return open; } });
+  const flip = () => setOpen((o) => { try { localStorage.setItem(key, o ? "0" : "1"); } catch { /* not remembered */ } return !o; });
+  return (
+    <section className="sect fold" aria-label={label} data-open={isOpen}>
+      <button type="button" className="foldhead" aria-expanded={isOpen} aria-controls={id} onClick={flip}><h3>{title}</h3><ChevronDown size={16} aria-hidden="true" /></button>
+      {action && <div className="fold-action">{action}</div>}
+      <div className="fold-body" id={id} hidden={!isOpen}>{children}</div>
+    </section>
+  );
+}

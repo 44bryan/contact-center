@@ -1,5 +1,5 @@
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -10,7 +10,7 @@ import { MediaTools, MediaView } from "../components/media";
 import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
-import { ask, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
+import { ask, Sect, Badge, Button, channelLabel, CHANNELS, CheckBox, cx, ErrorNote, failed, Field, FormDrawer, Holder, IconButton, Input, Kpis, KV, LinkButton, LoadError, Note, Pager, Panel, SearchBox, Select, Skeleton, State, Status, Tabs, Textarea, toast, useDebounced, FilterSheet } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, hospitalNow, isToday, local, newKey, time, utc, when, words } from "../lib/format";
@@ -101,7 +101,7 @@ function Rate({ id }: { id: string }) {
   const { t, can } = useApp(); const [done, setDone] = useState("");
   if (!can("conversations.reply")) return null;
   const rate = (verdict: string) => api(`/messages/${id}/feedback`, { body: { verdict } }).then(() => { setDone(verdict); toast("Rating saved"); }, failed);
-  return <div className="row wrap g4" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
+  return <div className="row wrap g4 rate" role="group" aria-label={t("Rate this AI reply")}>{([["good", "Helpful"], ["wrong", "Wrong"], ["unsafe", "Unsafe"]] as const).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={done === v} style={done === v ? { borderColor: "var(--brand)", fontWeight: 600 } : undefined} onClick={() => rate(v)}>{t(l)}</button>)}</div>;
 }
 
 function Message({ m, name, staff, resend, retry, first = true, last = true }: { m: any; name: string; staff: (id?: string) => string; resend?: () => void; retry?: () => void; first?: boolean; last?: boolean }) {
@@ -124,7 +124,7 @@ function Message({ m, name, staff, resend, retry, first = true, last = true }: {
 }
 
 const SEND: Record<string, string> = { whatsapp: "Send on WhatsApp", webchat: "Send on web chat", sms: "Send by SMS" };
-function Thread({ id, back, details }: { id: string; back: () => void; details: () => void }) {
+function Thread({ id, back, details, wide }: { id: string; back: () => void; details: () => void; wide: { hidden: boolean; toggle: () => void } }) {
   const { user, can, t, live } = useApp(); const qc = useQueryClient(); const staff = useStaff();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }), refetchInterval: live ? 30000 : 8000 });
   const [note, setNote] = useState(false); const key = `${user!.id}:${id}:${note ? "note" : "reply"}`;
@@ -169,7 +169,7 @@ function Thread({ id, back, details }: { id: string; back: () => void; details: 
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
             <Button disabled={busy} onClick={async () => { if (await ask({ title: "Mark this conversation as resolved?", text: "The patient may receive a satisfaction survey.", yes: "Resolve" })) act.mutate("resolve"); }}>Resolve</Button>
           </>}
-          <span className="only-t"><Button onClick={details}>Details</Button></span>
+          <span className="only-t"><Button onClick={details}>Details</Button></span><span className="only-wide"><IconButton icon={wide.hidden ? PanelRightOpen : PanelRightClose} label={wide.hidden ? "Show patient details" : "Hide patient details"} onClick={wide.toggle} /></span>
         </div>
       </header>
       {!closed && c.escalations.filter((e: any) => e.status === "open").map((e: any) => <div key={e.id} style={{ padding: "8px 16px 0" }}><Note tone={/urgent|high/.test(e.priority) ? "bad" : "warn"}><b className="b">{t("Passed to staff: {x}", { x: t(words(e.reason)).toLowerCase() })}</b>, {when(utc(e.created_at))}</Note></div>)}
@@ -245,19 +245,19 @@ function QuickBook({ contact }: { contact: any }) {
   const free: any[] = (q.data?.items ?? []).filter((s: any) => s.start_at > hospitalNow() && s.booked_count < s.capacity).slice(0, 4);
   const ok = /^\+?\d{8,15}$/.test(contact.phone ?? "") && contact.display_name?.length > 1;
   return (
-    <section className="sect"><h3>{t("Book an appointment")}</h3>
+    <Sect title={t("Book an appointment")} open={false}>
       {contact.is_synthetic || !ok ? <p className="small sec">{t(contact.is_synthetic ? "A demo patient cannot take a real appointment time." : "This patient needs a name and a phone number first. Use the Appointments page.")}</p> : <div className="stack g8">
         <Select label="Department" value={dep} raw opts={[["", t("All departments")], ...(deps.data?.items ?? []).map((d: any): [string, string] => [d.code, deptName(d, lang)])]} onChange={(e) => { setDep(e.target.value); setSlot(""); }} />
         {q.isLoading ? <Skeleton n={3} /> : free.map((s) => <button key={s.id} type="button" className="slot row" aria-pressed={slot === s.id} onClick={() => setSlot(s.id)}><span>{date(local(s.start_at), { weekday: "short", ...DM })}</span><span className="end num">{time(local(s.start_at))}</span></button>)}
         {!q.isLoading && !free.length && <p className="small sec">{t("No free times in the next 14 days.")}</p>}
         <Button block disabled={!slot} busy={book.isPending} onClick={() => book.mutate()}>{slot ? "Book this time" : "Choose a time"}</Button>
       </div>}
-    </section>
+    </Sect>
   );
 }
 function ConversationTasks({ id, contactId }: { id: string; contactId: string }) {
   const { t, can } = useApp(); const [add, setAdd] = useState(false);
-  return <section className="sect"><div className="row"><h3 className="grow">{t("Follow-ups")}</h3>{can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}</div><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</section>;
+  return <Sect title={t("Follow-ups")} action={can("tasks.manage") && <Button sm icon={Plus} onClick={() => setAdd(true)}>Add</Button>}><TaskList filter={{ conversation_id: id }} compact />{add && <TaskDrawer link={{ conversation_id: id, contact_id: contactId }} onClose={() => setAdd(false)} />}</Sect>;
 }
 
 function Details({ id, back }: { id: string; back: () => void }) {
@@ -271,16 +271,16 @@ function Details({ id, back }: { id: string; back: () => void }) {
       <header className="phd row only-m"><IconButton icon={ChevronLeft} label="Back to conversation" onClick={back} /><h2>{t("Patient details")}</h2></header>
       <div className="scroll">{!c ? (q.error ? <LoadError q={q} /> : <Skeleton n={8} />) : <>
         <SavedSummary id={id} />
-        <section className="sect"><h3>{t("Patient")}</h3>
+        <Sect title={t("Patient")}>
           <KV rows={[["Phone", <span className="num">{c.contact.phone}</span>], ["Language", t(LANG[c.language || c.contact.preferred_language] ?? "Not known")], ["Identity", c.contact.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], seeContact && ["Consent", <Consent value={c.contact.consent_status} />],
             ["Channel", t(channelLabel(c.channel))], ["Subject", c.last_intent ? t(words(c.last_intent)) : "–"], ["Started", when(utc(c.created_at))], ["Last message", when(utc(c.updated_at))], seeContact && !!c.contact.tags?.length && ["Patient tags", c.contact.tags.join(", ")]]} />
           <Tags id={id} edit={can("conversations.reply") && !closed} />
           {seeContact && <p style={{ marginTop: 12 }}><Link className="link small" to={`/contacts?id=${c.contact.id}`}>{t("Open full record")}</Link></p>}
-        </section>
+        </Sect>
         {can("conversations.reply") && <Handover c={c} />}
         {can("appointments.manage") && !closed && <QuickBook key={id} contact={c.contact} />}
         {can("tasks.view") && <ConversationTasks id={id} contactId={c.contact.id} />}
-        {seeContact && <section className="sect"><h3>{t("History")}</h3>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</section>}
+        {seeContact && <Sect title={t("History")} open={false}>{rec.isLoading ? <Skeleton n={3} /> : rec.error ? <p className="small sec">{t("The history did not load.")}</p> : past.length ? <Timeline items={past} small /> : <p className="small sec">{t("No earlier activity.")}</p>}</Sect>}
       </>}</div>
     </aside>
   );
@@ -295,7 +295,8 @@ export function Inbox() {
   const [page, setPage] = useState(0); const [details, setDetails] = useState(false); const [simulate, setSimulate] = useState(false);
   const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
-  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length;
+  const [noDet, setNoDet] = useState(() => { try { return localStorage.getItem("micei_inbox_details") === "0"; } catch { return false; } }); const toggleDet = () => setNoDet((v) => { try { localStorage.setItem("micei_inbox_details", v ? "1" : "0"); } catch { /* not remembered */ } return !v; });
+  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
   const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
@@ -317,15 +318,15 @@ export function Inbox() {
     );
   };
   return (
-    <div className={cx("inbox", details && "show-details")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
+    <div className={cx("inbox", details && "show-details", noDet && "nodet")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
       <section className="pane queue" aria-label={t("Conversations")}>
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
-          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} /></div>
-          <button type="button" className="btn fbtn" aria-expanded={fopen} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{t("Filters")}{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button>
+          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
           {fopen && <div className="fback" onClick={() => setFopen(false)} aria-hidden="true" />}
           <div className={cx("row wrap fpanel", fopen && "open")} style={{ gap: 6 }} role={fopen ? "dialog" : undefined} aria-label={t("Filters")}>
-            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => setMore({}))} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
+            <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => { setMore({}); setChannel(""); })} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
+            <Select fit label="Channel" value={channel} opts={[["", "All channels"], ...["whatsapp", "webchat", "voice", "sms"].map((c): [string, string] => [c, CHANNELS[c].label])]} onChange={(e) => reset(() => setChannel(e.target.value))} />
             <Select fit label="Assigned to" value={more.assigned ?? ""} opts={[["", "Anyone"], ["me", "Me"], ["none", "Unassigned"]]} onChange={(e) => setOne("assigned", e.target.value)} />
             <Select fit label="Handled by" value={more.control ?? ""} opts={[["", "AI or staff"], ["ai", "AI"], ["human", "Staff"]]} onChange={(e) => setOne("control", e.target.value)} />
             <Select fit label="Priority" value={more.priority ?? ""} opts={[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]]} onChange={(e) => setOne("priority", e.target.value)} />
@@ -342,7 +343,7 @@ export function Inbox() {
         {total > 30 && <Pager page={page} pages={Math.ceil(total / 30)} onPage={setPage} busy={q.isFetching} />}
         {user!.app_mode !== "production" && can("conversations.reply") && <div style={{ borderTop: "1px solid var(--line)", padding: 6 }}><Button kind="quiet" sm block icon={FlaskConical} onClick={() => setSimulate(true)}>Simulate a patient message</Button></div>}
       </section>
-      {id ? <><Thread key={id} id={id} back={() => pick(null)} details={() => setDetails(!details)} /><Details key={`d${id}`} id={id} back={() => setDetails(false)} /></> : <><section className="pane thread"><State icon={MessageCircle} title="Choose a conversation" text="Select a patient in the list to read and reply." /></section><aside className="pane details" /></>}
+      {id ? <><Thread key={id} id={id} back={() => pick(null)} details={() => setDetails(!details)} wide={{ hidden: noDet, toggle: toggleDet }} /><Details key={`d${id}`} id={id} back={() => setDetails(false)} /></> : <><section className="pane thread"><State icon={MessageCircle} title="Choose a conversation" text="Select a patient in the list to read and reply." /></section><aside className="pane details" /></>}
       {simulate && <Simulator onClose={() => setSimulate(false)} onDone={(x) => { setSimulate(false); reset(() => setView("open")); if (x) pick(x); }} />}
     </div>
   );

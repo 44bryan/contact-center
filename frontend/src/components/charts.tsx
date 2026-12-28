@@ -40,8 +40,10 @@ export function Columns({ data, unit = "conversations", label, height = 262, par
 }
 
 export type Row = { label: string; v: number; color?: string };
+/** Categorical colour by position, from the active theme (`--cat-1` to `--cat-7`). Rows that name their own colour keep it. */
+export const catColor = (r: Row, i: number) => r.color ?? `var(--cat-${(i % 7) + 1})`;
 /** Ranked amounts. The value is written beside every bar. */
-export function Bars({ rows, label, fmt = (n) => num(n), width = 156, max: top }: { rows: Row[]; label: string; fmt?: (n: number) => string; width?: number; max?: number }) {
+export function Bars({ rows, label, fmt = (n) => num(n), width = 156, max: top, colorful }: { rows: Row[]; label: string; fmt?: (n: number) => string; width?: number; max?: number; colorful?: boolean }) {
   const { t } = useApp();
   const data = rows.map((r) => ({ ...r, name: t(r.label) })); const longest = Math.max(...rows.map((r) => fmt(r.v).length), 1);
   return (
@@ -59,8 +61,8 @@ export function Bars({ rows, label, fmt = (n) => num(n), width = 156, max: top }
               return <text x={0} y={y} fontSize={13} fill="var(--ink)"><tspan x={0} dy={b ? -2 : 4}>{a}</tspan>{b && <tspan x={0} dy={15}>{b}</tspan>}<title>{s}</title></text>;
             }} />
             <Tooltip cursor={{ fill: "var(--sunken)" }} isAnimationActive={false} content={({ active, payload }) => { const d = active && payload?.[0]?.payload; return d ? <div className="charttip">{d.name}<b>{fmt(d.v)}</b></div> : null; }} />
-            <Bar dataKey="v" barSize={8} radius={[0, 4, 4, 0]} minPointSize={2} isAnimationActive={false} background={{ fill: "var(--sunken)", radius: 4 }}>
-              {data.map((r, i) => <Cell key={i} fill={r.color ?? "var(--h5)"} />)}
+            <Bar dataKey="v" barSize={colorful ? 12 : 8} radius={[0, 6, 6, 0]} minPointSize={2} isAnimationActive={false} background={{ fill: "var(--sunken)", radius: 4 }}>
+              {data.map((r, i) => <Cell key={i} fill={colorful ? catColor(r, i) : r.color ?? "var(--h5)"} />)}
               <LabelList dataKey="v" position="right" formatter={fmt} style={{ fontSize: 13, fontWeight: 600, fill: "var(--ink)", fontVariantNumeric: "tabular-nums" }} />
             </Bar>
           </BarChart>
@@ -77,12 +79,12 @@ export function Donut({ rows, centre, label }: { rows: Row[]; centre: string; la
     <figure className="donut" aria-label={t(label)} role="group">
       <div style={{ width: 148, height: 148, position: "relative" }} aria-hidden="true">
         <PieChart width={148} height={148}>
-          <Pie rootTabIndex={-1} data={shown} dataKey="v" nameKey="label" cx="50%" cy="50%" innerRadius={58} outerRadius={70} startAngle={90} endAngle={-270} paddingAngle={shown.length > 1 ? 1.5 : 0} minAngle={3} stroke="none" isAnimationActive={false}>{shown.map((r) => <Cell key={r.label} fill={r.color} />)}</Pie>
+          <Pie rootTabIndex={-1} data={shown} dataKey="v" nameKey="label" cx="50%" cy="50%" innerRadius={58} outerRadius={70} startAngle={90} endAngle={-270} paddingAngle={shown.length > 1 ? 1.5 : 0} minAngle={3} stroke="none" isAnimationActive={false}>{shown.map((r, i) => <Cell key={r.label} fill={catColor(r, rows.indexOf(r))} />)}</Pie>
           <Tooltip isAnimationActive={false} wrapperStyle={{ zIndex: 5 }} content={({ active, payload }) => { const d = active && (payload?.[0]?.payload as Row | undefined); return d ? <div className="charttip" style={{ whiteSpace: "nowrap" }}>{t(d.label)}<b>{num(d.v)} ({share(d.v, total)})</b></div> : null; }} />
         </PieChart>
         <div style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", textAlign: "center", pointerEvents: "none" }}><b style={{ fontSize: 24, lineHeight: "28px", fontWeight: 600, letterSpacing: "-.02em" }}>{num(total)}</b><span className="cap mut">{t(centre)}</span></div>
       </div>
-      <ul>{rows.map((r) => <li key={r.label}><span className="sw" style={{ background: r.color }} /><span className="sec small grow">{t(r.label)}</span><b className="b num">{num(r.v)}</b><span className="mut small num pct">{share(r.v, total)}</span></li>)}</ul>
+      <ul>{rows.map((r, i) => <li key={r.label}><span className="sw" style={{ background: catColor(r, i) }} /><span className="sec small grow">{t(r.label)}</span><b className="b num">{num(r.v)}</b><span className="mut small num pct">{share(r.v, total)}</span></li>)}</ul>
     </figure>
   );
 }
