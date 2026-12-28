@@ -1,5 +1,5 @@
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronLeft, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -127,6 +127,7 @@ const SEND: Record<string, string> = { whatsapp: "Send on WhatsApp", webchat: "S
 function Thread({ id, back, details, wide }: { id: string; back: () => void; details: () => void; wide: { hidden: boolean; toggle: () => void } }) {
   const { user, can, t, live } = useApp(); const qc = useQueryClient(); const staff = useStaff();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }), refetchInterval: live ? 30000 : 8000 });
+  const [headOpen, setHeadOpen] = useState(() => localStorage.getItem("micei_thread_head") === "1"); const flipHead = () => setHeadOpen((v) => { localStorage.setItem("micei_thread_head", v ? "0" : "1"); return !v; });
   const [note, setNote] = useState(false); const key = `${user!.id}:${id}:${note ? "note" : "reply"}`;
   const [body, setBody] = useState(() => drafts.get(key) ?? ""); const log = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null);
   const write = (s: string) => { if (s) drafts.set(key, s); else drafts.delete(key); setBody(s); };
@@ -160,10 +161,11 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
   let day = ""; const shown = new Set<string>();
   return (
     <section className="pane thread" aria-label={t("Conversation with {n}", { n: name })}>
-      <header className="phd row wrap thead">
+      <header className={`phd row wrap thead${headOpen ? " open" : ""}`}>
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
         <span className="hide-s"><Avatar name={name} channel={c.channel} size={40} /></span>
         <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <span className="only-m headtoggle"><IconButton icon={headOpen ? ChevronUp : ChevronDown} label={headOpen ? "Hide details and actions" : "Show details and actions"} aria-expanded={headOpen} onClick={flipHead} /></span>
         <div className="row wrap tactions">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}

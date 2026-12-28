@@ -464,3 +464,37 @@ li.nt:hover{background:var(--sunken)!important}
 @media (max-width:1100px){.day .slot{min-height:44px}}
 .simbox>summary{cursor:pointer;margin-bottom:var(--s3)}
 @media (min-width:1101px){.frame2.wide{grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr)!important}}
+
+/* ---- Phone: the chat header folds to one slim row (back, name, Take over, arrow); the arrow shows badges, Resolve and Details ---- */
+@media (max-width:720px){
+  .thead .grow{min-width:0!important;flex:1 1 0}
+  .thead .headtoggle{order:3}.thead .tactions{order:4}
+  .thead:not(.open){flex-wrap:nowrap;gap:var(--s2);padding-block:var(--s2)}
+  .thead:not(.open) .chips{display:none}
+  .thead:not(.open) .tactions{flex:none;flex-wrap:nowrap}
+  .thead:not(.open) .tactions>.btn:not(.primary),.thead:not(.open) .tactions>.only-t{display:none}
+  .thead:not(.open) h2{font-size:var(--t-body)}
+  .thead.open .tactions{flex:1 1 100%;order:5}.thead.open .tactions>*{flex:1}.thead.open .tactions .btn{width:100%}
+}
+/* ---- Phone menu drawer: the Close button floats over the brand row so the menu fills the screen and its bottom tools are never cut off ---- */
+dialog.navd{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;height:100dvh;max-height:100dvh}
+dialog.navd>.dh{position:absolute;top:6px;right:6px;z-index:3;padding:0;border:0;background:transparent;min-height:0}
+dialog.navd>.rail{flex:1 1 auto;min-height:0;height:auto!important}
+dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}
+@media (max-width:720px){
+  .thead:not(.open) .tactions{flex:0 0 auto!important;width:auto!important}
+  .thead:not(.open) .tactions>.btn{flex:0 0 auto!important;width:auto!important;padding-inline:14px}
+  .thead:not(.open)>.grow{flex:1 1 0!important;min-width:0!important}
+  .thead:not(.open)>.grow h2{display:block}
+}
+
+/* ---- Phone tables-as-cards: keep the first cell's two lines apart, align label and value on one baseline ---- */
+@media (max-width:720px){
+  .cards tr{align-items:start}
+  .cards td.main{display:block;min-height:0;line-height:1.35}
+  .cards td.main .nb{display:block}.cards td.main .nb .cap{display:block;margin-top:2px;position:static}
+  .cards td{align-items:center;min-height:24px}
+  .cards td::before{line-height:1.35}
+  .cards td .badge{margin:0}
+}
+@media (max-width:720px){.cards td{height:auto!important}.cards td.main .nb{height:auto}}

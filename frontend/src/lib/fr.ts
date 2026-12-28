@@ -3123,6 +3123,8 @@ Use this draft|Utiliser ce brouillon
 Replace the current design with this draft?|Remplacer le modèle actuel par ce brouillon ?
 Draft added. Check every detail and add your links.|Brouillon ajouté. Vérifiez chaque détail et ajoutez vos liens.
 Newsletter drafts|Brouillons de newsletter
+Hide details and actions|Masquer les détails et actions
+Show details and actions|Afficher les détails et actions
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
