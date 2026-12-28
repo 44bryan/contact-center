@@ -136,7 +136,14 @@ def contributed(db, kind, item, actor):
         ApprovalEvent.actor_id == actor, ApprovalEvent.action.in_(("edit", "submit", "invalidate"))).limit(1)) is not None
 
 
+def _skip_approval() -> bool:
+    from app.core.config import get_settings
+    return get_settings().skip_send_approval
+
+
 def _independent(db, kind, user: User, item, what: str) -> None:
+    if _skip_approval():
+        return
     if contributed(db, kind, item, user.id):
         _refuse(403, f"You wrote, changed or submitted this, so someone else must {what} it.")
 
@@ -186,15 +193,17 @@ def approve(db: Session, kind: str, item, user: User, comment: str = "") -> None
     if not may_approve(db, user):
         _refuse(403, "Your role is not allowed to approve bulk messages")
     _independent(db, kind, user, item, "approve")
-    if item.status not in ({"reviewed"} if pol["require_review"] else {"pending_approval", "reviewed"}):
+    skip = _skip_approval()
+    allowed = {"pending_approval", "reviewed"} if skip else ({"reviewed"} if pol["require_review"] else {"pending_approval", "reviewed"})
+    if item.status not in allowed:
         _refuse(409, f"This is '{item.status}'; it must be '{need}' before it can be approved")
     if pol["require_review"] and pol["distinct_reviewer_and_approver"] and item.reviewed_by == user.id:
         _refuse(403, "The reviewer and the approver must be different people")
     _template_gate(db, kind, item)
     frm = item.status
     digest = fingerprint(kind, item)
-    if not attested(db, kind, item, "submit", item.submitted_by, digest) or (
-            pol["require_review"] and not attested(db, kind, item, "review", item.reviewed_by, digest)):
+    if not skip and (not attested(db, kind, item, "submit", item.submitted_by, digest) or (
+            pol["require_review"] and not attested(db, kind, item, "review", item.reviewed_by, digest))):
         _refuse(409, "Submit the current version for review again")
     model = type(item)
     claimed = db.execute(update(model).where(model.id == item.id, model.status == frm)
@@ -245,6 +254,8 @@ def scheduled(db: Session, kind: str, item, user: User) -> None:
 
 def send_problem(kind: str, item, db=None) -> str | None:
     """Why this item may not be sent right now, or None. Used when scheduling and again by the worker just before it starts."""
+    if _skip_approval():
+        return None
     if not item.approved_by or not item.approved_hash:
         return "It has no valid approval."
     if item.approved_by in (item.created_by, getattr(item, "submitted_by", None), getattr(item, "last_edited_by", None)):

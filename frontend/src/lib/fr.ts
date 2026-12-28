@@ -2181,6 +2181,9 @@ Submit for approval|Soumettre pour approbation
 Submit for review|Soumettre à vérification
 Submit this campaign for approval?|Soumettre cette campagne pour approbation ?
 Submit this newsletter for review?|Soumettre cette lettre à vérification ?
+Send this newsletter now?|Envoyer cette lettre maintenant ?
+It will be queued for immediate delivery to all eligible contacts.|Elle sera envoyée immédiatement à tous les contacts éligibles.
+Scheduled for immediate delivery. The background worker will pick it up within a minute.|Envoi immédiat programmé. Le système la traitera dans la minute.
 Submitted|Soumis
 Super Administrator|Super administrateur
 Surgery|Chirurgie

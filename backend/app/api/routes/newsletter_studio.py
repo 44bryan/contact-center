@@ -158,7 +158,7 @@ def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db
     html, text = studio.render(n.blocks, n.design, {"first_name": "Test", "name": "Test Recipient"}, subject=f"[TEST] {subject}", preheader=n.preheader,
                                unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
     s = get_settings()
-    live = outbound.live_allowed() and bool(s.smtp_host and s.smtp_from)
+    live = bool(s.smtp_host and s.smtp_from)
     if live:
         from app.channels.voice import SmtpEmailSender
         r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(to, f"[TEST] {subject}", text, html=html)

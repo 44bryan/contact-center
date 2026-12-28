@@ -506,6 +506,26 @@ for _kind, _base in PATHS.items():
     _approval_routes(_kind, _base)
 
 
+@router.post("/newsletters/{newsletter_id}/send-now")
+def send_now(newsletter_id: str, user: User = Depends(require("settings.manage")),
+             db: Session = Depends(get_db)):
+    """Submit, approve and schedule a newsletter immediately. Only works when SKIP_SEND_APPROVAL=true."""
+    from app.core.config import get_settings
+    if not get_settings().skip_send_approval:
+        raise HTTPException(403, "Send-now requires SKIP_SEND_APPROVAL=true in the environment")
+    n = approvals.locked(db, Newsletter, newsletter_id)
+    if n.status not in ("draft", "pending_approval", "reviewed", "approved"):
+        _require_status(n, {"draft"}, "newsletter")
+    if n.status == "draft":
+        approvals.submit(db, "newsletter", n, user)
+    if n.status == "pending_approval":
+        approvals.approve(db, "newsletter", n, user)
+    n.schedule_at = utcnow()
+    approvals.scheduled(db, "newsletter", n, user)
+    db.commit()
+    return {**newsletter_out(n), "message": "Scheduled for immediate delivery. The background worker will pick it up within a minute."}
+
+
 @router.post("/newsletters/{newsletter_id}/cancel")
 def cancel_newsletter(newsletter_id: str, user: User = Depends(require("settings.manage")),
                       db: Session = Depends(get_db)):
