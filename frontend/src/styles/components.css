@@ -507,17 +507,31 @@ dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))
 @media (max-width:720px){
   .composer .sendhint{display:none}
   .composer{gap:var(--s1)}
-  /* keyboard open: leave the room to the messages */
+
+  /* ---- Keyboard open: WhatsApp-style layout ----
+     The app becomes a fixed box sized to the visual viewport.
+     The thread pane is a flex column: header (fixed) → messages (scrollable) → composer (fixed at bottom).
+     The composer sits directly above the keyboard; messages scroll above it. */
+  .kbd body,.kbd html{overflow:hidden!important;height:var(--vvh,100dvh)!important}
+  .kbd .app{position:fixed!important;top:0!important;left:0!important;right:0!important;height:var(--vvh,100dvh)!important;overflow:hidden!important}
+
+  /* Hide everything except the thread when typing */
+  .kbd .app:has(.inbox[data-pane=thread]) header.bar,
+  .kbd .app:has(.inbox[data-pane=thread]) .tabbar{display:none!important}
+
+  /* The content area fills the app, no scrolling on the outer shell */
+  .kbd .content{overflow:hidden!important;height:100%!important}
+  .kbd .inbox{height:100%!important}
+
+  /* Thread pane: flex column that fills the available space exactly */
+  .kbd .pane.thread{display:flex!important;flex-direction:column!important;height:100%!important;max-height:100%!important;overflow:hidden!important}
+  .kbd .thead{flex:none!important}
+  .kbd .pane.thread .log{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+  .kbd .composer{flex:none!important}
+
+  /* Trim extras to save space */
   .kbd .ebanner,.kbd .composer>.small,.kbd .composer>.row:last-child{display:none!important}
   .kbd .composer .sendbtn .slabel{display:none}
-  .kbd body{overflow:hidden}
-  .kbd .app{position:fixed;top:var(--vvt,0);left:0;right:0;height:var(--vvh,100dvh);bottom:auto}
-  .kbd .content{overflow:hidden}
-  .kbd .app:has(.inbox[data-pane=thread]) header.bar,
-  .kbd .app:has(.inbox[data-pane=thread]) .tabbar{display:none}
-  .kbd .pane.thread{height:100%;max-height:100%;overflow:hidden}
-  .kbd .pane.thread .log{flex:1;min-height:0;overflow-y:auto}
-  .kbd .composer{flex:none}
   .kbd .thead.open .tactions{display:none}
 }
 

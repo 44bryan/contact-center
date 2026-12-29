@@ -197,7 +197,25 @@ function Shell() {
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem("micei_sidebar") === "0"; } catch { return false; } });
   // The inbox needs the width: on screens under 1700 px the menu starts collapsed there, as an icon rail. One click opens it.
   // iOS Safari keeps the layout viewport full height while the keyboard is open; follow the visual viewport so the reply box stays visible.
-  useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => { const root = document.documentElement; root.style.setProperty("--vvh", `${Math.round(v.height)}px`); root.style.setProperty("--vvt", `${Math.round(v.offsetTop)}px`); const isKbd = window.innerWidth <= 720 && v.height < window.innerHeight - 120; root.classList.toggle("kbd", isKbd); if (isKbd) { window.scrollTo(0, 0); document.body.scrollTop = 0; } }; f(); v.addEventListener("resize", f); v.addEventListener("scroll", f); return () => { v.removeEventListener("resize", f); v.removeEventListener("scroll", f); }; }, []);
+  useEffect(() => {
+    const v = window.visualViewport; if (!v) return;
+    const f = () => {
+      const root = document.documentElement;
+      const h = Math.round(v.height);
+      root.style.setProperty("--vvh", `${h}px`);
+      const isKbd = window.innerWidth <= 720 && v.height < window.innerHeight - 120;
+      root.classList.toggle("kbd", isKbd);
+      if (isKbd) {
+        // Prevent iOS from scrolling the page behind the fixed app shell
+        window.scrollTo(0, 0);
+        // Scroll messages to the bottom so the latest text is visible above the composer
+        const log = document.querySelector(".pane.thread .log");
+        if (log) requestAnimationFrame(() => log.scrollTo(0, log.scrollHeight));
+      }
+    };
+    f(); v.addEventListener("resize", f); v.addEventListener("scroll", f);
+    return () => { v.removeEventListener("resize", f); v.removeEventListener("scroll", f); };
+  }, []);
   const [wide, setWide] = useState(false); const [narrow, setNarrow] = useState(() => window.innerWidth < 1700);
   useEffect(() => { const f = () => setNarrow(window.innerWidth < 1700); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const [panel, setPanel] = useState<"" | "nav" | "find">(""); const [menu, setMenu] = useState(false); const pop = useRef<HTMLSpanElement>(null);

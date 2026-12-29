@@ -1,3 +1,4 @@
+import { ImportDialog } from "../components/contactTools";
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
@@ -209,6 +210,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
               {canSend && <AttachMenu id={id} note={note} canMedia={!!c.can_send_media} french={(c.language || c.contact.preferred_language) === "fr"} disabled={busy || voice.send.isPending} onFile={voice.file} onText={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
               <button type="button" className="iconbtn notebtn" aria-pressed={note} disabled={sending} aria-label={t("Internal note")} title={t(note ? "Writing an internal note: only staff see it. Press to reply to the patient again." : "Write an internal note instead of a reply")} onClick={() => mode(!note)}><Lock size={20} strokeWidth={1.75} aria-hidden="true" /></button>
               <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
+                onFocus={() => { if (window.innerWidth <= 720 && log.current) { const el = log.current; requestAnimationFrame(() => { el.scrollTo(0, el.scrollHeight); const content = el.closest(".content"); if (content) content.scrollTop = 0; }); } }}
                 onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
               {canSend && !body.trim() && (note || c.can_send_media) && !sending
                 ? <IconButton icon={Mic} label="Record a voice note" className="micbtn" disabled={busy} onClick={voice.start} />
@@ -385,7 +387,7 @@ function Record({ id, back }: { id: string; back: () => void }) {
 }
 export function Contacts() {
   const { t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
-  const { can } = useApp(); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0); const [segment, setSegment] = useState(""); const [adding, setAdding] = useState(false); const [dups, setDups] = useState(false);
+  const { can } = useApp(); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim()); const [page, setPage] = useState(0); const [segment, setSegment] = useState(""); const [adding, setAdding] = useState(false); const [dups, setDups] = useState(false); const [imp, setImp] = useState(false);
   const seg = useQuery<any>({ queryKey: ["contacts", "segments"], queryFn: () => api("/segments"), staleTime: 60000 });
   const q = useQuery<any>({ queryKey: ["contacts", find, page, segment], queryFn: ({ signal }) => api(`/contacts?limit=50&offset=${page * 50}${find ? `&q=${encodeURIComponent(find)}` : ""}${segment ? `&segment=${segment}` : ""}`, { signal }), placeholderData: keepPreviousData });
   const items: any[] = q.data?.items ?? [];
@@ -394,7 +396,8 @@ export function Contacts() {
       <section className="panel"><div className="pbody flush">
         <div className="row wrap" style={{ padding: "2px 14px 12px", gap: 6 }}><SearchBox label="Name or phone" value={raw} onChange={(v) => { setRaw(v); setPage(0); }} />
           <FilterSheet active={segment ? 1 : 0} clear={() => { setSegment(""); setPage(0); }}><Select fit label="Group" value={segment} opts={[["", "All patients"], ...(seg.data?.items ?? []).filter((x: any) => x.key !== "all").map((x: any): [string, string] => [x.key, `${t(x.label)} (${x.count})`])]} onChange={(e) => { setSegment(e.target.value); setPage(0); }} /></FilterSheet>
-          {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
+          {can("contacts.manage") && <Button sm icon={Plus} onClick={() => setAdding(true)}>Add patient</Button>}{can("contacts.manage") && <Button sm onClick={() => setImp(true)}>Import</Button>}{can("contacts.merge") && <Button sm onClick={() => setDups(true)}>Possible duplicates</Button>}</div>
+        {imp && <ImportDialog onClose={() => setImp(false)} />}
         {adding && <PatientForm onClose={() => setAdding(false)} onSaved={(r) => setParams({ id: r.id })} />}{dups && <Duplicates onClose={() => setDups(false)} />}
         {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : !items.length ? <State icon={Users} title={find ? "Nothing matches" : "No patients yet"} text={find ? "Search for another name or phone number." : "A patient is added with the first message."} />
           : <ul className="list" style={{ borderTop: "1px solid var(--line)" }}>{items.map((x) => <li key={x.id}><button type="button" aria-current={x.id === id} onClick={() => setParams({ id: x.id })}><span className="row"><span className="avatar" aria-hidden="true">{patientName(x).slice(0, 1)}</span><span className="grow"><b className="b trunc" style={{ display: "block" }}>{patientName(x)}</b><span className="small mut num">{x.phone}</span></span>{x.consent_status === "opted_out" && <Badge tone="bad">Refused consent</Badge>}<span className="cap mut">{(x.preferred_language ?? "").toUpperCase()}</span></span></button></li>)}</ul>}
