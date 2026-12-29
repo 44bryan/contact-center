@@ -1,6 +1,6 @@
 /** Starting a WhatsApp chat, archiving and blocking, as in the WhatsApp apps. A new chat can only begin with an approved template. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Ban, MessageSquarePlus } from "lucide-react";
+import { Archive, ArchiveRestore, Ban, MessageSquarePlus, Pin, PinOff } from "lucide-react";
 import { useState } from "react";
 import { Button, Dialog, failed, IconButton, Note, SearchBox, ask, toast, useDebounced } from "./ui";
 import { api } from "../lib/api";
@@ -30,8 +30,10 @@ export function ChatActions({ c, done, full }: { c: any; done: () => void; full?
   const after = () => { done(); qc.invalidateQueries({ queryKey: ["conversations"] }); };
   const arch = useMutation({ mutationFn: () => api(`/conversations/${c.id}/${c.archived ? "unarchive" : "archive"}`, { method: "POST" }), onSuccess: () => { toast(c.archived ? "Moved back to the inbox" : "Archived"); after(); }, onError: failed });
   const block = useMutation({ mutationFn: (reason: string) => api(`/contacts/${c.contact.id}/${c.blocked ? "unblock" : "block"}`, { method: "POST", body: c.blocked ? undefined : { reason } }), onSuccess: () => { toast(c.blocked ? "Unblocked" : "Blocked"); after(); }, onError: failed });
+  const pin = useMutation({ mutationFn: () => api(`/conversations/${c.id}/${c.pinned ? "unpin" : "pin"}`, { method: "POST" }), onSuccess: () => { toast(c.pinned ? "Unpinned" : "Pinned to the top of your list"); after(); }, onError: failed });
   return (
     <>
+      {full ? <Button icon={c.pinned ? PinOff : Pin} disabled={pin.isPending} onClick={() => pin.mutate()}>{t(c.pinned ? "Unpin" : "Pin")}</Button> : <IconButton icon={c.pinned ? PinOff : Pin} label={t(c.pinned ? "Unpin" : "Pin")} title={t(c.pinned ? "Unpin" : "Pin")} disabled={pin.isPending} onClick={() => pin.mutate()} />}
       {can("conversations.reply") && (full ? <Button icon={c.archived ? ArchiveRestore : Archive} disabled={arch.isPending} onClick={() => arch.mutate()}>{t(c.archived ? "Unarchive" : "Archive")}</Button> : <IconButton icon={c.archived ? ArchiveRestore : Archive} label={t(c.archived ? "Unarchive" : "Archive")} title={t(c.archived ? "Unarchive" : "Archive")} disabled={arch.isPending} onClick={() => arch.mutate()} />)}
       {can("contacts.manage", "sla.supervise") && (() => {
         const run = async () => {

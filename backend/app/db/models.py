@@ -458,6 +458,26 @@ class ContactBlock(Base):
     created_at: Mapped[datetime] = created()
 
 
+class ConversationPin(Base):
+    """A conversation a staff member pinned to the top of their own list (per person, as in WhatsApp)."""
+    __tablename__ = "conversation_pins"
+    __table_args__ = (UniqueConstraint("conversation_id", "user_id", name="uq_conversation_pin"),)
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = created()
+
+
+class MessageStar(Base):
+    """A message a staff member starred to find again (per person)."""
+    __tablename__ = "message_stars"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", name="uq_message_star"),)
+    id: Mapped[str] = pk()
+    message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = created()
+
+
 class ConversationArchive(Base):
     """A conversation put away from the main inbox. It comes back by itself when the patient writes again (unless blocked)."""
     __tablename__ = "conversation_archives"

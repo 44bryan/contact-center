@@ -561,7 +561,7 @@ form.composer .sendrow>.pop,form.composer .sendrow>.iconbtn,form.composer .sendr
 .popbox.plusmenu{width:min(320px,86vw);padding:var(--s1) 0}
 .shares{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:var(--s3)}
 .shr{display:grid;justify-items:center;gap:6px;background:none;border:0;cursor:pointer;font:inherit;font-size:var(--t-small);color:var(--ink);padding:var(--s2) var(--s1);border-radius:var(--r-c);min-height:44px}.shr:hover{background:var(--hover,rgba(0,0,0,.05))}
-.shi{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff}.shi.c1{background:var(--cat-4)}.shi.c2{background:var(--cat-2)}.shi.c3{background:var(--cat-1)}
+.shi{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff}.shi.c1{background:var(--cat-4)}.shi.c2{background:var(--cat-2)}.shi.c3{background:var(--cat-1)}.shi.sa{background:var(--cat-3)}.shi.sb{background:var(--cat-5)}.shi.sc{background:var(--cat-6)}.shi.sd{background:var(--cat-7)}
 .reuse{border-top:1px solid var(--line)}
 .reuse button,.backrow{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:0 var(--s4);background:none;border:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
 .reuse button:hover,.backrow:hover,.opt:hover{background:var(--hover,rgba(0,0,0,.05))}

@@ -233,6 +233,7 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     db.commit()
     base = {"conversation_id": conv.id, "duplicate": False}
     from app.services import chat_state
+    chat_state.record_poll_vote(db, conv, text, contact.id)
     if chat_state.on_inbound(db, conv, contact):  # blocked: kept, put away quietly, no reply and no alert
         db.commit()
         return {**base, "handled_by": "blocked", "reply": None}

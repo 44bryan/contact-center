@@ -3265,6 +3265,39 @@ The AI had a problem|L'IA a rencontré un problème
 The patient asked for a person|Le patient a demandé une personne
 Possible medical emergency|Urgence médicale possible
 A file or voice note arrived|Un fichier ou une note vocale est arrivé
+Share a location|Partager un lieu
+Share a contact|Partager un contact
+Create a poll|Créer un sondage
+Share an event|Partager un événement
+Contact|Contact
+Poll|Sondage
+Event|Événement
+Place name|Nom du lieu
+Address (optional)|Adresse (facultatif)
+Latitude|Latitude
+Longitude|Longitude
+Use my current position|Utiliser ma position actuelle
+Your position could not be read. Type the numbers instead.|Votre position n'a pas pu être lue. Saisissez les nombres.
+The patient receives the place and a map link. It is sent as text; a native map pin is not connected yet.|Le patient reçoit le lieu et un lien de carte. C'est envoyé en texte ; l'épingle de carte native n'est pas encore connectée.
+Share only numbers that are meant to be public, such as the hospital's own lines. Do not share another patient's number.|Ne partagez que des numéros destinés à être publics, comme les lignes de l'hôpital. Ne partagez jamais le numéro d'un autre patient.
+Answer|Réponse
+Remove answer|Retirer la réponse
+WhatsApp has no poll for business accounts. The patient answers by replying with the number, and answers are counted here.|WhatsApp n'offre pas de sondage aux comptes professionnels. Le patient répond avec le numéro et les réponses sont comptées ici.
+Ends (optional)|Fin (facultatif)
+Place (optional)|Lieu (facultatif)
+Note (optional)|Note (facultatif)
+WhatsApp has no event invitation for business accounts, so it is sent as a clear message.|WhatsApp n'a pas d'invitation d'événement pour les comptes professionnels : elle est envoyée sous forme de message clair.
+Add as note|Ajouter comme note
+Poll answers|Réponses au sondage
+Remove star|Retirer l'étoile
+Star this message|Marquer ce message d'une étoile
+Starred messages|Messages étoilés
+Nothing starred yet. Use the star under a message to find it here.|Rien n'est encore étoilé. Utilisez l'étoile sous un message pour le retrouver ici.
+Pinned|Épinglée
+Pin|Épingler
+Unpin|Désépingler
+Unpinned|Désépinglée
+Pinned to the top of your list|Épinglée en haut de votre liste
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

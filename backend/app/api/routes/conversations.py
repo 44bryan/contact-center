@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import Page, current_user, get_or_404, require
 from app.channels import whatsapp
 from app.core.config import get_settings
-from app.db.models import AuthSession, Appointment, AppointmentSlot, Contact, Conversation, ConversationTag, DemoOutbox, Escalation, Message, MessageMedia, Ticket, User
+from app.db.models import AuthSession, Appointment, AppointmentSlot, Contact, Conversation, ConversationPin, ConversationTag, DemoOutbox, Escalation, Message, MessageStar, MessageMedia, Ticket, User
 from app.db.session import SessionLocal, get_db
 from app.services import conversation as svc
 from app.services import media
@@ -61,7 +61,7 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
                        assigned: str | None = Query(None, max_length=40, description="me | none | a user id"),
                        control: Literal["ai", "human"] | None = None, unread: bool = False, handover: bool = False,
                        priority: Literal["low", "normal", "high", "urgent"] | None = None, tag: str | None = Query(None, max_length=40),
-                       in_messages: bool = False, archived: bool = False, page: Page = Depends(),
+                       in_messages: bool = False, archived: bool = False, pinned: bool = False, page: Page = Depends(),
                        user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     from app.api.deps import visible_threads
     stmt = select(Conversation).join(Contact).where(visible_threads(user))
@@ -102,6 +102,8 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
         if in_messages:  # searching the text of messages is opt-in: it is slower and shows more
             match.append(Conversation.id.in_(select(Message.conversation_id).where(Message.direction != "note", func.lower(Message.body).like(like))))
         stmt = stmt.where(or_(*match))
+    if pinned:
+        stmt = stmt.where(Conversation.id.in_(select(ConversationPin.conversation_id).where(ConversationPin.user_id == user.id)))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     preview = (select(Message.body).where(Message.conversation_id == Conversation.id, Message.direction != "note")
                .order_by(Message.created_at.desc()).limit(1).scalar_subquery())
@@ -111,18 +113,21 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
     targets = sla.evaluate_many(db, [c for c, _ in rows])
     from app.services import chat_state
     blocked = chat_state.blocked_contact_ids(db, [c.contact_id for c, _ in rows])
-    items = [{**conv_out(c), "last_message": (last or "")[:140], "sla": sla.sla_out(targets.get(c.id)), "archived": archived, "blocked": c.contact_id in blocked} for c, last in rows]
+    pins = chat_state.pinned_ids(db, user.id, [c.id for c, _ in rows])
+    items = [{**conv_out(c), "pinned": c.id in pins, "last_message": (last or "")[:140], "sla": sla.sla_out(targets.get(c.id)), "archived": archived, "blocked": c.contact_id in blocked} for c, last in rows]
+    items.sort(key=lambda x: not x["pinned"])  # pinned first within the page; the sort is stable
     return {"total": total, "items": items}
 
 
 @router.get("/conversations/{conv_id}")
-def get_conversation(conv_id: str, _: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+def get_conversation(conv_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     c = get_or_404(db, Conversation, conv_id)
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
     from app.services import whatsapp_templates as wat
     from app.services import chat_state
-    return {**conv_out(c), "archived": c.id in chat_state.archived_ids(db, [c.id]), "blocked": chat_state.is_blocked(db, c.contact_id), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
+    stars = chat_state.starred_ids(db, user.id, [m.id for m in msgs])
+    return {**conv_out(c), "archived": c.id in chat_state.archived_ids(db, [c.id]), "blocked": chat_state.is_blocked(db, c.contact_id), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "pinned": c.id in chat_state.pinned_ids(db, user.id, [c.id]), "messages": with_media(db, [{**msg_out(m), "starred": m.id in stars} for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
 
@@ -622,3 +627,72 @@ async def websocket_endpoint(ws: WebSocket):
         pass
     finally:
         hub.disconnect(ws)
+
+
+@router.post("/conversations/{conv_id}/pin")
+def pin_conversation(conv_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    from app.services import chat_state
+    c = get_or_404(db, Conversation, conv_id)
+    chat_state.set_pin(db, c.id, user.id, True)
+    db.commit()
+    return {"pinned": True}
+
+
+@router.post("/conversations/{conv_id}/unpin")
+def unpin_conversation(conv_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    from app.services import chat_state
+    c = get_or_404(db, Conversation, conv_id)
+    chat_state.set_pin(db, c.id, user.id, False)
+    db.commit()
+    return {"pinned": False}
+
+
+@router.post("/messages/{message_id}/star")
+def star_message(message_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    from app.api.deps import visible_threads
+    from app.services import chat_state
+    m = get_or_404(db, Message, message_id)
+    if not db.scalar(select(Conversation.id).where(Conversation.id == m.conversation_id, visible_threads(user))):
+        raise HTTPException(404, "Not found")
+    chat_state.set_star(db, m.id, user.id, True)
+    db.commit()
+    return {"starred": True}
+
+
+@router.post("/messages/{message_id}/unstar")
+def unstar_message(message_id: str, user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    from app.services import chat_state
+    m = get_or_404(db, Message, message_id)
+    chat_state.set_star(db, m.id, user.id, False)
+    db.commit()
+    return {"starred": False}
+
+
+@router.get("/messages/starred")
+def starred_messages(user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
+    """The messages this person starred, newest first, only from conversations they may see."""
+    from app.api.deps import visible_threads
+    rows = db.execute(select(Message, Conversation, Contact).join(MessageStar, MessageStar.message_id == Message.id)
+                      .join(Conversation, Conversation.id == Message.conversation_id).join(Contact, Contact.id == Conversation.contact_id)
+                      .where(MessageStar.user_id == user.id, visible_threads(user)).order_by(MessageStar.created_at.desc()).limit(100)).all()
+    return {"items": [{"id": m.id, "conversation_id": c.id, "patient": ct.display_name or ct.phone, "direction": m.direction, "body": m.body[:300], "created_at": m.created_at.isoformat()} for m, c, ct in rows]}
+
+
+class ShareIn(BaseModel):
+    kind: Literal["location", "contact", "poll", "event"]
+    idempotency_key: str = Field(default="", max_length=80)
+    note: bool = False
+    data: dict = Field(default_factory=dict)
+
+
+@router.post("/conversations/{conv_id}/share")
+def share(conv_id: str, body: ShareIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """Share a location, a contact, a poll or an event. It goes out as a normal message, so every rule for messages applies:
+    the 24-hour window, blocked contacts, take-over and delivery status. Meta has no native poll or event message, so those are text."""
+    from app.services import chat_state
+    text, details = chat_state.share_text(body.kind, body.data)
+    out = send_message(conv_id, MessageIn(body=text, idempotency_key=body.idempotency_key, note=body.note), user, db)
+    m = db.get(Message, out["id"])
+    m.meta = {**(m.meta or {}), "share": details}
+    db.commit()
+    return msg_out(m)

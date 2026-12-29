@@ -1,6 +1,6 @@
 /** The chat reply bar, laid out like a chat app: emoji, a "+" menu to share and reuse text, the text box, and one button that is the microphone when the box is empty and Send when you type. */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, Camera, FileText, Image as ImageIcon, Lightbulb, Mic, Plus, Send, Smile, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, BarChart3, BookOpen, CalendarPlus, Camera, MapPin, UserRound, FileText, Image as ImageIcon, Lightbulb, Mic, Plus, Send, Smile, Square, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { clock, peaks } from "./media";
 import { failed, IconButton, LoadError, SearchBox, Skeleton, toast } from "./ui";
@@ -82,7 +82,7 @@ export function EmojiButton({ onPick, disabled }: { onPick: (e: string) => void;
 }
 
 /* ---------- The "+" menu: share a picture, the camera, a document, or reuse text ---------- */
-export function AttachMenu({ id, note, canMedia, french, onFile, onText, disabled }: { id: string; note: boolean; canMedia: boolean; french: boolean; onFile: (f: File) => void; onText: (s: string) => void; disabled?: boolean }) {
+export function AttachMenu({ id, note, canMedia, french, onFile, onText, onShare, disabled }: { id: string; note: boolean; canMedia: boolean; french: boolean; onFile: (f: File) => void; onText: (s: string) => void; onShare?: (k: "location" | "contact" | "poll" | "event") => void; disabled?: boolean }) {
   const { t } = useApp(); const p = usePopover(); const [view, setView] = useState<"menu" | "saved" | "ideas">("menu"); const [find, setFind] = useState("");
   const gallery = useRef<HTMLInputElement>(null), cam = useRef<HTMLInputElement>(null), doc = useRef<HTMLInputElement>(null);
   const touch = typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
@@ -107,6 +107,9 @@ export function AttachMenu({ id, note, canMedia, french, onFile, onText, disable
             <button type="button" className="shr" onClick={() => pick(gallery)}><span className="shi c1"><ImageIcon size={22} aria-hidden="true" /></span>{t("Photos")}</button>
             {touch && <button type="button" className="shr" onClick={() => pick(cam)}><span className="shi c2"><Camera size={22} aria-hidden="true" /></span>{t("Camera")}</button>}
             <button type="button" className="shr" onClick={() => pick(doc)}><span className="shi c3"><FileText size={22} aria-hidden="true" /></span>{t("Document")}</button>
+          </div>}
+          {onShare && <div className="shares">
+            {([["location", MapPin, "sa", "Location"], ["contact", UserRound, "sb", "Contact"], ["poll", BarChart3, "sc", "Poll"], ["event", CalendarPlus, "sd", "Event"]] as const).map(([k, I, c, l]) => <button key={k} type="button" className="shr" onClick={() => { close(); onShare(k); }}><span className={`shi ${c}`}><I size={22} aria-hidden="true" /></span>{t(l)}</button>)}
           </div>}
           {!note && <div className="reuse">
             <button type="button" onClick={() => setView("saved")}><BookOpen size={18} aria-hidden="true" />{t("Saved replies")}</button>

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Contact, ContactBlock, Conversation, ConversationArchive, Message
+from app.db.models import Contact, ContactBlock, Conversation, ConversationArchive, ConversationPin, Message, MessageStar
 
 
 def is_blocked(db: Session, contact_id: str) -> bool:
@@ -68,3 +68,79 @@ def start_whatsapp_chat(db: Session, contact: Contact, user) -> Conversation:
     db.flush()
     db.add(Message(conversation_id=conv.id, direction="note", sender_type="system", body=f"Chat started by {user.full_name}"))
     return conv
+
+
+# ---- pinned conversations and starred messages (each person has their own) ----
+def pinned_ids(db: Session, user_id: str, ids: list[str]) -> set[str]:
+    return set(db.scalars(select(ConversationPin.conversation_id).where(ConversationPin.user_id == user_id, ConversationPin.conversation_id.in_(ids)))) if ids else set()
+
+
+def set_pin(db: Session, conv_id: str, user_id: str, on: bool) -> None:
+    row = db.scalar(select(ConversationPin).where(ConversationPin.conversation_id == conv_id, ConversationPin.user_id == user_id))
+    if on and not row:
+        count = db.scalar(select(func.count()).select_from(ConversationPin).where(ConversationPin.user_id == user_id)) or 0
+        if count >= 5:
+            raise HTTPException(409, "You can pin up to 5 conversations. Unpin one first")
+        db.add(ConversationPin(conversation_id=conv_id, user_id=user_id))
+    elif not on and row:
+        db.delete(row)
+
+
+def starred_ids(db: Session, user_id: str, ids: list[str]) -> set[str]:
+    return set(db.scalars(select(MessageStar.message_id).where(MessageStar.user_id == user_id, MessageStar.message_id.in_(ids)))) if ids else set()
+
+
+def set_star(db: Session, message_id: str, user_id: str, on: bool) -> None:
+    row = db.scalar(select(MessageStar).where(MessageStar.message_id == message_id, MessageStar.user_id == user_id))
+    if on and not row:
+        db.add(MessageStar(message_id=message_id, user_id=user_id))
+    elif not on and row:
+        db.delete(row)
+
+
+# ---- things to share in a chat. Meta's WhatsApp Business API has no native poll or event message, so those go as clear text. ----
+def share_text(kind: str, d: dict) -> tuple[str, dict]:
+    """The message text a share becomes, and the structured details kept with it."""
+    if kind == "location":
+        try:
+            lat, lng = float(d.get("lat")), float(d.get("lng"))
+        except (TypeError, ValueError):
+            raise HTTPException(422, "That position is not valid")
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            raise HTTPException(422, "That position is not valid")
+        name, address = (d.get("name") or "").strip()[:120], (d.get("address") or "").strip()[:200]
+        lines = ["\U0001F4CD " + (name or "Location")] + ([address] if address else []) + [f"https://www.google.com/maps?q={lat:.6f},{lng:.6f}"]
+        return "\n".join(lines), {"kind": "location", "lat": lat, "lng": lng, "name": name, "address": address}
+    if kind == "contact":
+        from app.services.contact_points import norm_phone
+        name, phone = (d.get("name") or "").strip()[:120], norm_phone(d.get("phone") or "")
+        if not name or not phone:
+            raise HTTPException(422, "A contact needs a name and a valid phone number")
+        return f"\U0001F464 {name}\n{phone}", {"kind": "contact", "name": name, "phone": phone}
+    if kind == "poll":
+        q = (d.get("question") or "").strip()[:200]
+        opts = [str(o).strip()[:80] for o in (d.get("options") or []) if o and str(o).strip()]
+        if not q or not 2 <= len(opts) <= 8:
+            raise HTTPException(422, "A poll needs a question and 2 to 8 answers")
+        return q + "\n" + "\n".join(f"{i}. {o}" for i, o in enumerate(opts, 1)) + "\nReply with the number of your answer.", {"kind": "poll", "question": q, "options": opts, "votes": {}}
+    if kind == "event":
+        title, start = (d.get("title") or "").strip()[:150], (d.get("start") or "").strip()[:40]
+        if not title or not start:
+            raise HTTPException(422, "An event needs a title and a start date and time")
+        end, place, note = (d.get("end") or "").strip()[:40], (d.get("place") or "").strip()[:200], (d.get("note") or "").strip()[:400]
+        lines = [f"\U0001F4C5 {title}", f"When: {start}" + (f" to {end}" if end else "")] + ([f"Where: {place}"] if place else []) + ([note] if note else [])
+        return "\n".join(lines), {"kind": "event", "title": title, "start": start, "end": end, "place": place, "note": note}
+    raise HTTPException(422, "Unknown kind of share")
+
+
+def record_poll_vote(db: Session, conv: Conversation, text: str, contact_id: str) -> None:
+    """A patient replying with a number to the latest poll in the chat counts as that answer (the last answer counts)."""
+    t = (text or "").strip().rstrip(".")
+    if not t.isdigit() or len(t) > 2:
+        return
+    for m in db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.direction == "out").order_by(Message.created_at.desc()).limit(8)):
+        share = (m.meta or {}).get("share")
+        if share and share.get("kind") == "poll":
+            if 1 <= int(t) <= len(share["options"]):
+                m.meta = {**(m.meta or {}), "share": {**share, "votes": {**share.get("votes", {}), contact_id: int(t)}}}
+            return

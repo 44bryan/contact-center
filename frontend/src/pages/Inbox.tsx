@@ -1,7 +1,8 @@
 import { ImportDialog } from "../components/contactTools";
 import { ChatActions, NewChat } from "../components/chatActions";
+import { PollResult, ShareDialog, ShareKind, StarButton, StarredList } from "../components/shares";
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, MessageSquarePlus, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, MessageSquarePlus, Pin, Plus, Search, Star, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -120,6 +121,8 @@ function Message({ m, name, staff, resend, retry, first = true, last = true }: {
       {(!m.media?.length || m.body !== m.meta?.media_label) && <div className="bub">{m.body}</div>}
       {!!m.media?.length && <MediaView items={m.media} edit={can("conversations.reply")} />}
       {(last || m.delivery_status === "simulated") && m.delivery_status !== "failed" && <p className="meta num">{time(utc(m.created_at))}{m.direction === "out" && `, ${m.delivery_status === "simulated" ? t("simulated, not delivered") : t(words(m.delivery_status)).toLowerCase()}`}</p>}
+      {m.meta?.share?.kind === "poll" && <PollResult share={m.meta.share} />}
+      {m.direction !== "note" && can("conversations.view") && <div className="row g4"><StarButton m={m} /></div>}
       {kind === "ai" && <Rate id={m.id} />}
       {m.direction === "out" && m.delivery_status === "failed" ? <footer style={{ color: "var(--urgent-ink)", fontWeight: 600 }}><AlertTriangle size={14} aria-hidden="true" />{t("Not sent.")}{m.meta?.delivery_error && <span className="small"> {m.meta.delivery_error.slice(0, 160)}</span>}{m.meta?.kind === "template" ? (retry && m.meta.retryable && !m.meta.retried_by && <LinkButton onClick={retry}>{t("Send again")}</LinkButton>) : resend && <LinkButton onClick={resend}>{t("Send again")}</LinkButton>}</footer> : !!facts.length && <footer>{facts.join(" · ")}</footer>}
     </article>
@@ -148,7 +151,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
     return request.current.token;
   };
   const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note, idempotency_key: m.note ? undefined : replyToken(m.body) } }), onSuccess: (_, m) => { if (!m.note) request.current = { id, body: "", token: newKey() }; if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
-  const [tpl, setTpl] = useState(false);
+  const [tpl, setTpl] = useState(false); const [share, setShare] = useState<ShareKind | null>(null);
   const voice = useVoice(id, note, () => done());
   const retryTpl = useMutation({ mutationFn: (mid: string) => api(`/conversations/${id}/messages/${mid}/template-retry`, { method: "POST" }), onError: failed, onSettled: done });
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
@@ -169,7 +172,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
       <header className={`phd row wrap thead${headOpen ? " open" : ""}`}>
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
         <span className="hide-s"><Avatar name={name} channel={c.channel} size={40} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.blocked && <Badge tone="bad">Blocked</Badge>}{c.archived && <Badge>Archived</Badge>}{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.pinned && <Badge>Pinned</Badge>}{c.blocked && <Badge tone="bad">Blocked</Badge>}{c.archived && <Badge>Archived</Badge>}{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <span className="only-m headtoggle"><IconButton icon={headOpen ? ChevronUp : ChevronDown} label={headOpen ? "Hide details and actions" : "Show details and actions"} aria-expanded={headOpen} onClick={flipHead} /></span>
         <div className="row wrap tactions">
           {reply && !other && !closed && <>
@@ -196,6 +199,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
         {closed && <p className="event">{t("Resolved")}</p>}
       </div>
       {tpl && <TemplateSender id={id} onClose={() => setTpl(false)} onSent={done} />}
+      {share && <ShareDialog kind={share} id={id} note={note} onClose={() => setShare(null)} onDone={done} />}
       {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : c.blocked ? <div className="composer"><Note tone="warn" icon={AlertTriangle}>{t("This contact is blocked. Nothing can be sent to them. Unblock them above to write again.")}</Note></div> : !note && !closed && c.whatsapp_window?.applies && c.whatsapp_window.enforced && c.whatsapp_window.state === "closed" ? (
         <div className="composer stack g8">
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
@@ -209,7 +213,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
           <div className="sendrow">
             {voice.active ? <VoiceBar v={voice} note={note} /> : <>
               {canSend && <EmojiButton disabled={sending} onPick={(e) => addText(e)} />}
-              {canSend && <AttachMenu id={id} note={note} canMedia={!!c.can_send_media} french={(c.language || c.contact.preferred_language) === "fr"} disabled={busy || voice.send.isPending} onFile={voice.file} onText={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
+              {canSend && <AttachMenu id={id} note={note} canMedia={!!c.can_send_media} french={(c.language || c.contact.preferred_language) === "fr"} disabled={busy || voice.send.isPending} onShare={setShare} onFile={voice.file} onText={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
               <button type="button" className="iconbtn notebtn" aria-pressed={note} disabled={sending} aria-label={t("Internal note")} title={t(note ? "Writing an internal note: only staff see it. Press to reply to the patient again." : "Write an internal note instead of a reply")} onClick={() => mode(!note)}><Lock size={20} strokeWidth={1.75} aria-hidden="true" /></button>
               <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
                 onFocus={() => { if (window.innerWidth <= 720 && log.current) { const el = log.current; requestAnimationFrame(() => { el.scrollTo(0, el.scrollHeight); const content = el.closest(".content"); if (content) content.scrollTop = 0; }); } }}
@@ -306,7 +310,7 @@ export function Inbox() {
   const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
   const [noDet, setNoDet] = useState(() => { try { return localStorage.getItem("micei_inbox_details") === "0"; } catch { return false; } }); const toggleDet = () => setNoDet((v) => { try { localStorage.setItem("micei_inbox_details", v ? "1" : "0"); } catch { /* not remembered */ } return !v; });
-  const [newChat, setNewChat] = useState(false); const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
+  const [newChat, setNewChat] = useState(false); const [starred, setStarred] = useState(false); const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
   const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
@@ -320,7 +324,7 @@ export function Inbox() {
       <li key={c.id}><button type="button" className="q" aria-current={c.id === id} onClick={() => pick(c.id)}>
         <Avatar name={patientName(c.contact)} channel={c.channel} size={40} /><span className="sr">{t(channelLabel(c.channel))}</span>
         <span style={{ minWidth: 0, display: "block" }}>
-          <span className="row"><b className="b trunc grow">{patientName(c.contact)}</b>{c.unread > 0 && <span className="count">{c.unread}<span className="sr"> {t("unread")}</span></span>}<span className="cap mut num">{short(c.updated_at)}</span></span>
+          <span className="row"><b className="b trunc grow">{c.pinned && <Pin size={12} aria-label={t("Pinned")} style={{ marginRight: 4 }} />}{patientName(c.contact)}</b>{c.unread > 0 && <span className="count">{c.unread}<span className="sr"> {t("unread")}</span></span>}<span className="cap mut num">{short(c.updated_at)}</span></span>
           <span className="small sec trunc" style={{ display: "block", ...(c.unread ? { fontWeight: 600, color: "var(--ink)" } : {}) }}>{c.last_message || "–"}</span>
           <span className="row" style={{ marginTop: 4 }}>{urgent ? <Badge tone="bad">Urgent</Badge> : <Holder c={c} me={user!.id} />}<SlaChip sla={c.sla} /><span className="cap mut trunc">{[c.last_intent && t(words(c.last_intent)), ...c.tags.slice(0, 2)].filter(Boolean).join(", ")}</span></span>
         </span>
@@ -328,12 +332,12 @@ export function Inbox() {
     );
   };
   return (
-    <>{newChat && <NewChat onClose={() => setNewChat(false)} onOpen={(x) => pick(x)} />}
+    <>{newChat && <NewChat onClose={() => setNewChat(false)} onOpen={(x) => pick(x)} />}{starred && <StarredList onClose={() => setStarred(false)} onOpen={(x) => pick(x)} />}
     <div className={cx("inbox", details && "show-details", noDet && "nodet")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
       <section className="pane queue" aria-label={t("Conversations")}>
         <div className="phd stack g8">
           <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["archived", "Archived"], ["all", "All"]]} />
-          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} />{can("conversations.reply") && <button type="button" className="btn fbtn iconf" aria-label={t("New chat")} title={t("New chat")} onClick={() => setNewChat(true)}><MessageSquarePlus size={16} aria-hidden="true" /></button>}<button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
+          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><button type="button" className="btn fbtn iconf" aria-label={t("Starred messages")} title={t("Starred messages")} onClick={() => setStarred(true)}><Star size={16} aria-hidden="true" /></button>{can("conversations.reply") && <button type="button" className="btn fbtn iconf" aria-label={t("New chat")} title={t("New chat")} onClick={() => setNewChat(true)}><MessageSquarePlus size={16} aria-hidden="true" /></button>}<button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
           {fopen && <div className="fback" onClick={() => setFopen(false)} aria-hidden="true" />}
           <div className={cx("row wrap fpanel", fopen && "open")} style={{ gap: 6 }} role={fopen ? "dialog" : undefined} aria-label={t("Filters")}>
             <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => { setMore({}); setChannel(""); })} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
