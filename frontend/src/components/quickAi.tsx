@@ -6,7 +6,7 @@ import { Button, failed, Field, Note, Panel, Select } from "./ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 
-const MODELS: [string, string][] = [["llama-3.3-70b-versatile", "Llama 3.3 70B (better answers)"], ["llama-3.1-8b-instant", "Llama 3.1 8B (faster)"]];
+const MODELS: [string, string][] = [["llama-3.3-70b-specdec", "Llama 3.3 70B (best answers)"], ["llama3-70b-8192", "Llama 3 70B (stable)"], ["llama-3.1-8b-instant", "Llama 3.1 8B (fastest)"]];
 export function QuickGroq() {
   const { t } = useApp(); const qc = useQueryClient(); const [model, setModel] = useState(MODELS[0][0]); const [use, setUse] = useState("newsletter");
   const go = useMutation({ mutationFn: () => api("/ai/providers/quick/groq", { body: { model, use_for: use, make_default: false } }), onError: failed, onSettled: () => { qc.invalidateQueries({ queryKey: ["providers"] }); qc.invalidateQueries({ queryKey: ["ai", "tasks"] }); } });

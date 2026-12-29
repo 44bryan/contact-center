@@ -97,6 +97,23 @@ def seed_reference(db: Session) -> None:
                 sessions.revoke_role(db, role.id, None, "role_permissions_changed")
             role.permissions = perms
     db.flush()
+    # Auto-fix retired Groq models (provider table + AI task settings)
+    _RETIRED = {"llama-3.3-70b-versatile": "llama-3.3-70b-specdec"}
+    for p in db.scalars(select(AIProviderConfig).where(AIProviderConfig.model.in_(list(_RETIRED)))).all():
+        p.model = _RETIRED[p.model]
+        log.info("Updated retired model on provider %s to %s", p.name, p.model)
+    from app.services.common import get_setting, set_setting
+    ai_tasks = get_setting(db, "ai_tasks")
+    if isinstance(ai_tasks, dict):
+        changed = False
+        for task, cfg in ai_tasks.items():
+            if isinstance(cfg, dict) and cfg.get("model") in _RETIRED:
+                cfg["model"] = _RETIRED[cfg["model"]]
+                changed = True
+        if changed:
+            set_setting(db, "ai_tasks", ai_tasks)
+            log.info("Updated retired model in AI task settings")
+    db.flush()
     if not db.scalar(select(func.count()).select_from(User)):
         if s.app_mode != "demo" and (not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s.seed_admin_email or "")
                                      or password_problem(s.seed_admin_password) or "Demo" in s.seed_admin_password):
