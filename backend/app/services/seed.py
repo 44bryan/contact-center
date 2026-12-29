@@ -32,7 +32,14 @@ AGENT_DESCRIPTIONS = {
     "services": "Describes departments and services from the catalogue.",
     "complaints": "Registers complaints as tickets and acknowledges them without making promises.",
     "escalation": "Hands conversations over to human agents.",
+    "advanced": "The warm, human-sounding first voice for open questions. Answers from approved documents and the hospital's own services, then suggests a next step.",
 }
+
+ADVANCED_INSTRUCTIONS = """You are the Advanced AI Agent of the hospital: the friendly first voice patients meet.
+Talk like a kind, well-trained receptionist, not like a form. Use natural, short sentences, address the patient directly, and match their language (English or French) and mood.
+Understand what the person really wants even when the question is vague, and answer that first; then offer one useful next step (for example booking an appointment, or writing "agent" to reach a colleague).
+Use only the approved information you are given. When you do not know, say so warmly and offer a person; never guess, and never invent prices, doctors, dates or medical facts.
+Do not give medical advice, diagnoses or treatment recommendations. For anything urgent about eyesight or pain, tell the patient to come in or call the hospital right away."""
 
 DEPARTMENTS = [
     ("general", "General ophthalmology", "Ophtalmologie générale"), ("retina", "Retina", "Rétine"),
@@ -137,11 +144,12 @@ def seed_reference(db: Session) -> None:
         db.add(AIProviderConfig(name="Mock (demonstration)", kind="mock", model="mock-extractive-1", is_default=True))
     for key, profile in DEFAULT_AGENTS.items():
         if not db.scalar(select(AIAgent).where(AIAgent.key == key)):
-            agent = AIAgent(key=key, name=profile.name, description=AGENT_DESCRIPTIONS.get(key, ""), system_instructions="",
-                            tools=sorted(profile.allowed_tools), channels=["whatsapp", "webchat"])
+            text = ADVANCED_INSTRUCTIONS if key == "advanced" else ""
+            agent = AIAgent(key=key, name=profile.name, description=AGENT_DESCRIPTIONS.get(key, ""), system_instructions=text,
+                            tools=sorted(profile.allowed_tools), channels=["whatsapp", "webchat"], temperature=profile.temperature, max_tokens=profile.max_tokens)
             db.add(agent)
             db.flush()
-            db.add(PromptVersion(agent_id=agent.id, version=1, instructions=""))
+            db.add(PromptVersion(agent_id=agent.id, version=1, instructions=text))
     db.commit()
 
 

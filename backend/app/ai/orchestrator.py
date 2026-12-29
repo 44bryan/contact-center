@@ -41,6 +41,7 @@ STRONG_INTENTS = {"price", "services", "complaint", "appointment_book", "appoint
 INTENT_AGENT = {
     "appointment_book": "appointments", "appointment_view": "appointments", "appointment_cancel": "appointments",
     "appointment_reschedule": "appointments",
+    "knowledge": "advanced",  # open questions go to the Advanced AI Agent (it falls back to the general agent when switched off)
     "price": "pricing", "services": "services", "complaint": "complaints", "human": "escalation",
 }
 
@@ -66,6 +67,7 @@ DEFAULT_AGENTS: dict[str, AgentProfile] = {
     "services": AgentProfile("services", "Hospital services information agent", allowed_tools={"get_departments", "get_hospital_services"}),
     "complaints": AgentProfile("complaints", "Patient complaint management agent", allowed_tools={"create_complaint"}),
     "escalation": AgentProfile("escalation", "Human escalation coordinator"),
+    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price"}, temperature=0.4, max_tokens=600),
 }
 
 
