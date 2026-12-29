@@ -3141,6 +3141,21 @@ Time and places|Heures et lieux
 Voice note|Message vocal
 Recording…|Enregistrement…
 Passages from your published documents that match the patient's last message. Choosing one only fills the box.|Passages de vos documents publiés qui correspondent au dernier message du patient. En choisir un remplit seulement la zone de texte.
+Connect Groq|Connecter Groq
+Free to try. Three steps.|Gratuit pour essayer. Trois étapes.
+Create a free key at console.groq.com.|Créez une clé gratuite sur console.groq.com.
+Put it in the server settings (Render, Environment) as GROQ_API_KEY. Never type it here or send it in a message.|Placez-la dans les paramètres du serveur (Render, Environment) sous le nom GROQ_API_KEY. Ne la saisissez jamais ici et ne l'envoyez pas dans un message.
+Choose the model below and press Connect. The address and type are filled in for you.|Choisissez le modèle ci-dessous et appuyez sur Connecter. L'adresse et le type sont remplis pour vous.
+Use it for|L'utiliser pour
+Newsletter drafts only|Brouillons de newsletter seulement
+Every AI job that can use it|Toutes les tâches d'IA qui peuvent l'utiliser
+Llama 3.3 70B (better answers)|Llama 3.3 70B (meilleures réponses)
+Llama 3.1 8B (faster)|Llama 3.1 8B (plus rapide)
+Connected. The key was found on the server. Press Test in the list below.|Connecté. La clé a été trouvée sur le serveur. Appuyez sur Tester dans la liste ci-dessous.
+Saved, but GROQ_API_KEY was not found on the server yet. Add it and restart the service.|Enregistré, mais GROQ_API_KEY n'a pas encore été trouvée sur le serveur. Ajoutez-la et redémarrez le service.
+Chosen for: {x}|Choisi pour : {x}
+Text sent to an outside provider leaves this server. In test or live mode the hospital's safety limits still apply, so patient chat answers stay restricted. Use synthetic data only while testing.|Le texte envoyé à un fournisseur externe quitte ce serveur. En mode test ou réel, les limites de sécurité de l'hôpital s'appliquent toujours : les réponses du chat patient restent restreintes. N'utilisez que des données synthétiques pendant les tests.
+Add another provider|Ajouter un autre fournisseur
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
