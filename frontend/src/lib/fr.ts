@@ -3410,6 +3410,30 @@ Asked about|A demandé pour
 Recent topics|Sujets récents
 Erase memory|Effacer la mémoire
 Memory erased|Mémoire effacée
+Design system|Système de design
+Year|Année
+Get optical orders|Consulter les commandes de lunettes
+Get surgery status|Consulter l'état d'une intervention
+Create admission inquiry|Créer une demande d'admission
+Create one from a ready-made starting point.|Créez-en un à partir d'un modèle prêt à l'emploi.
+GPT-OSS 120B (best answers)|GPT-OSS 120B (meilleures réponses)
+GPT-OSS 20B (faster)|GPT-OSS 20B (plus rapide)
+Qwen 3.8 27B (alternative)|Qwen 3.8 27B (alternative)
+requests|demandes
+Administrative Director|Directeur administratif
+Deputy Administrative Director|Directeur administratif adjoint
+WHATSAPP_WABA_ID is needed to send templates to Meta and read their status.|WHATSAPP_WABA_ID est nécessaire pour envoyer les modèles à Meta et lire leur statut.
+Needs a public HTTPS address.|Nécessite une adresse HTTPS publique.
+A speech provider chosen under AI tasks|Un fournisseur de reconnaissance vocale choisi dans Tâches IA
+Voice notes are stored and played. No transcript is made until a provider is set.|Les messages vocaux sont enregistrés et lisibles. Aucune transcription n'est faite tant qu'un fournisseur n'est pas choisi.
+Runs reminders, campaigns, email, workflows, reply targets and clean-up notices.|Gère les rappels, campagnes, e-mails, workflows, objectifs de réponse et avis de nettoyage.
+Engine: sqlite. Suitable for a pilot; PostgreSQL is recommended for production.|Moteur : sqlite. Convient pour un pilote ; PostgreSQL est recommandé en production.
+Session login|Connexion de session
+The default. Institutional cerulean on clean white.|Le thème par défaut. Bleu céruléen institutionnel sur blanc.
+Neutral Graphite|Graphite neutre
+Clean enterprise greys that let the figures stand out.|Des gris sobres qui mettent les chiffres en valeur.
+Black borders and the strongest text, for low vision.|Bordures noires et texte le plus contrasté, pour la basse vision.
+Device|Appareil
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
