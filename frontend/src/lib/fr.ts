@@ -3367,6 +3367,49 @@ Text copied|Texte copié
 Open chat|Ouvrir la conversation
 Dismiss|Ignorer
 Update recorded|Mise à jour enregistrée
+Message calendar|Calendrier des messages
+Feedback requests|Demandes d'avis
+Greetings, eye-health tips and awareness days for the year. Edit the wording, then create a draft campaign. The campaign goes through the usual approval, and only patients who agreed to messages receive it. Nothing is sent from this page.|Vœux, conseils de santé oculaire et journées de sensibilisation de l'année. Modifiez le texte, puis créez une campagne brouillon. La campagne suit l'approbation habituelle et seuls les patients ayant accepté les messages la reçoivent. Rien n'est envoyé depuis cette page.
+Calendar filled in|Calendrier rempli
+Already up to date|Déjà à jour
+Draft campaign created. It still needs approval before anything is sent.|Campagne brouillon créée. Elle doit encore être approuvée avant tout envoi.
+Fill in the year|Remplir l'année
+Nothing planned for this year|Rien de prévu cette année
+Press Fill in the year to add the usual greetings, tips and awareness days.|Appuyez sur « Remplir l'année » pour ajouter les vœux, conseils et journées habituels.
+Wording|Texte
+Eye-health tip|Conseil santé oculaire
+Awareness day|Journée de sensibilisation
+Custom|Personnalisé
+Campaign made|Campagne créée
+Make campaign|Créer la campagne
+Skip|Ignorer
+Restore|Rétablir
+Edit entry|Modifier l'entrée
+New entry|Nouvelle entrée
+Title (English)|Titre (anglais)
+Ask patients how their visit was for a chosen period. Create the request, choose the audience and send it for approval in Campaigns. A patient's reply of 1 to 5 is counted in the Feedback page automatically.|Demandez aux patients comment s'est passée leur visite sur une période choisie. Créez la demande, choisissez le public et envoyez-la pour approbation dans Campagnes. La réponse d'un patient de 1 à 5 est comptée automatiquement dans la page Avis.
+Draft created. Add the audience and send it for approval in Campaigns.|Brouillon créé. Ajoutez le public et envoyez-le pour approbation dans Campagnes.
+No feedback requests yet|Aucune demande d'avis
+Create one to ask patients to rate their visit.|Créez-en une pour demander aux patients de noter leur visite.
+New request|Nouvelle demande
+New feedback request|Nouvelle demande d'avis
+For example: December visits|Par exemple : visites de décembre
+Asked|Sollicités
+Personal attention|Attention personnelle
+Staff only. Never shown to the patient.|Réservé au personnel. Jamais montré au patient.
+VIP patient|Patient VIP
+Remove VIP|Retirer VIP
+Mark as VIP|Marquer VIP
+VIP removed|VIP retiré
+Marked as VIP|Marqué VIP
+A VIP's messages are marked high priority and the care coordinator is told when they write.|Les messages d'un VIP sont en priorité haute et le coordinateur est prévenu quand il écrit.
+What the assistant remembers|Ce dont l'assistant se souvient
+Nothing remembered yet.|Rien de mémorisé pour l'instant.
+Name used|Prénom utilisé
+Asked about|A demandé pour
+Recent topics|Sujets récents
+Erase memory|Effacer la mémoire
+Memory erased|Mémoire effacée
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

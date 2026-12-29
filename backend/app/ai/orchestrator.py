@@ -102,6 +102,7 @@ class TurnContext:
     identity_verified: bool = False
     first_turn: bool = False
     names: tuple[str, ...] = ()  # masked before text goes to a model
+    memory: dict = field(default_factory=dict)  # what is remembered about this patient (name, relatives, recent topics)
 
 
 @dataclass
@@ -122,6 +123,7 @@ class TurnResult:
     identity_verified: bool = False
     survey_rating: int | None = None
     steps: list[str] = field(default_factory=list)
+    names: list[str] = field(default_factory=list)  # other people the patient asked about (a daughter's glasses), for the memory
 
 
 class Orchestrator:
@@ -262,7 +264,8 @@ class Orchestrator:
     def _dispatch(self, intent: str, ctx: TurnContext, r: TurnResult) -> None:
         lang = r.language
         if intent == "greeting":
-            r.reply = msg("greeting", lang)
+            mem = ctx.memory or {}
+            r.reply = msg("greeting_back", lang, name=mem["name"]) if mem.get("name") and mem.get("last_seen") else msg("greeting", lang)
         elif intent == "thanks":
             r.reply = msg("thanks", lang)
             r.state["asked_more"] = True
@@ -384,7 +387,7 @@ class Orchestrator:
         profile = self._profile(r.agent)
         system = (profile.system_instructions + "\n" + POLICY.format(
             hospital=self.cfg.hospital_name, language=LANG_NAMES.get(lang, "English"))).strip()
-        user = f"<sources>\n{sources_text}\n</sources>\n<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
+        user = f"<sources>\n{sources_text}\n</sources>\n{self._remembered(ctx)}<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
         try:
             res = self.provider.chat(system, self._history(ctx) + [ChatMessage("user", user)],
                                      model=profile.model or None, temperature=profile.temperature, max_tokens=profile.max_tokens)
@@ -420,7 +423,7 @@ class Orchestrator:
         system = (profile.system_instructions + "\n" + POLICY.format(hospital=self.cfg.hospital_name, language=LANG_NAMES.get(lang, "English"))
                   + "\nIf asked to recommend a hospital, say you can only speak for " + self.cfg.hospital_name + " and describe what it offers from the sources."
                   + "\nIf the sources do not answer the question, say so in one friendly sentence and tell the patient they can write \"agent\" to reach staff.").strip()
-        user = f"<sources>\n{sources_text}\n</sources>\n<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
+        user = f"<sources>\n{sources_text}\n</sources>\n{self._remembered(ctx)}<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
         try:
             res = self.provider.chat(system, self._history(ctx) + [ChatMessage("user", user)], model=profile.model or None,
                                      temperature=profile.temperature, max_tokens=profile.max_tokens)
@@ -436,6 +439,13 @@ class Orchestrator:
         r.reply = res.text.strip()
         r.confidence = 0.5
         return True
+
+    @staticmethod
+    def _remembered(ctx: TurnContext) -> str:
+        """What the assistant remembers about this patient, as context for the model (names and topics only). Empty when nothing is remembered."""
+        from app.services.memory import for_prompt
+        text = for_prompt(ctx.memory or {})
+        return f"<patient_memory>\n{text}\nUse the first name naturally, not in every message.\n</patient_memory>\n" if text else ""
 
     def _history(self, ctx: TurnContext) -> list[ChatMessage]:
         out: list[ChatMessage] = []
@@ -532,6 +542,7 @@ class Orchestrator:
                     raise ToolError("booking could not be verified")
                 r.state.pop("flow", None)
                 r.flags.append("appointment_booked")
+                r.names.append(flow["patient_name"])
                 r.reply, r.confidence = msg("booked", lang, ref=res["ref"], name=flow["patient_name"], slot=slot["label"]), 1.0
                 return True
             if res.get("reason") == "slot_full":
@@ -700,6 +711,7 @@ class Orchestrator:
         if not orders:
             return self._miss(r, msg("optical_none", lang))
         r.state["misses"] = 0
+        r.names += [o["full_name"] for o in orders if o.get("full_name")]
         asked = {t for t in tokens(ctx.text) if len(t) >= 3}
         score = {o["ref"]: len(asked & {t for t in tokens(o.get("full_name", "")) if len(t) >= 3}) for o in orders}
         best = max(score.values())

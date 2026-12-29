@@ -193,7 +193,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--sunken)}tbod
 .stars{display:inline-flex;gap:1px;color:var(--control)}.stars .f{color:var(--wait)}.stars .f *{fill:currentColor}
 .phone{max-width:320px;margin:0 auto;border:1px solid var(--control);border-radius:22px;overflow:hidden;background:var(--ground)}.phone>header{background:var(--rail);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center}.phone>div{padding:14px;min-height:240px;display:flex;flex-direction:column;gap:10px}
 .mailprev{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#0F172A}.mailprev header{background:#102A43;color:#fff;padding:18px 22px;font-weight:600}.mailprev div{padding:22px;font-size:15px;line-height:23px;white-space:pre-wrap}.mailprev .mut{color:#526173}.mailprev footer{padding:14px 22px;border-top:1px solid #DCE4EC;color:#526173;font-size:12px}
-pre.code{margin:0;background:var(--rail);color:#E8EEF5;padding:14px 16px;border-radius:8px;overflow-x:auto;font:12.5px/20px ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre.code{margin:0;background:#111A21;color:#E8EEF5;padding:14px 16px;border-radius:8px;overflow-x:auto;font:12.5px/20px ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* States */
 .state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:36px 20px;max-width:460px;margin:0 auto}.state .btn{margin-top:8px}.state svg{margin-bottom:4px}.state p{color:var(--ink-2)}

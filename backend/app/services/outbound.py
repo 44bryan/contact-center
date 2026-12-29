@@ -244,6 +244,9 @@ def _deliver(db: Session, kind: str, item, row: Delivery, now) -> None:
         else:
             row.status = result["status"]
             row.sent_at = now if row.status == "sent" else None
+            if row.status == "sent" and kind == "campaign" and (item.content or {}).get("kind") == "feedback":  # a reply of 1 to 5 now counts as feedback
+                from app.db.models import FeedbackRequest
+                db.add(FeedbackRequest(campaign_id=item.id, contact_id=contact.id))
     db.commit()
 
 

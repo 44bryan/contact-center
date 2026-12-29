@@ -122,6 +122,7 @@ AT = {"en": "at", "fr": "à"}
 
 
 M.update({
+    "greeting_back": {"en": "Hello {name}, good to hear from you again! How can I help you today?", "fr": "Bonjour {name}, ravi de vous retrouver ! Comment puis-je vous aider aujourd'hui ?"},
     "closing": {"en": "Alright. Thank you for contacting us, and take care. You can write to us again at any time.",
                 "fr": "Très bien. Merci de nous avoir contactés, et prenez soin de vous. N'hésitez pas à nous réécrire à tout moment."},
     "name_retry": {"en": "I need the patient's first name and surname, for example \"Marie Ngono\".",

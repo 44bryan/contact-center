@@ -27,9 +27,12 @@ from app.core.config import get_settings
 from app.core.finops import estimate_llm_cost_usd
 from app.core.security import utcnow
 from app.core.automation import consent_command
-from app.db.models import (AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
+from app.db.models import (FeedbackRequest, AIAgent, AIProviderConfig, AIToolExecution, AIUsageRecord, Contact, Conversation, Escalation,
                            Message, SurveyResponse, User, WebhookEvent)
+from datetime import timedelta
+
 from app.services import media
+from app.services import memory as memory_svc
 from app.services import ai_tasks, summaries, workflows
 from app.services.routing import URGENT, auto_assign, is_open
 from app.services.ai_control import LimitedProvider
@@ -234,6 +237,11 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     base = {"conversation_id": conv.id, "duplicate": False}
     from app.services import chat_state
     chat_state.record_poll_vote(db, conv, text, contact.id)
+    from app.services import vip as vipsvc
+    vipsvc.on_inbound(db, conv, contact)  # a VIP: at least high priority, the coordinator is told
+    if re.fullmatch(r"\s*[1-5]\s*", text or "") and db.scalar(select(FeedbackRequest.id).where(FeedbackRequest.contact_id == contact.id, FeedbackRequest.status == "pending",
+                                                                                              FeedbackRequest.created_at >= utcnow() - timedelta(days=7))):
+        conv.state = {**(conv.state or {}), "survey_pending": True}  # a reply to a feedback request counts as the answer
     if chat_state.on_inbound(db, conv, contact):  # blocked: kept, put away quietly, no reply and no alert
         db.commit()
         return {**base, "handled_by": "blocked", "reply": None}
@@ -307,7 +315,7 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     ctx = TurnContext(conversation_id=conv.id, contact_id=contact.id, text=text, state=dict(conv.state or {}),
                       history=history, preferred_language=conv.language or contact.preferred_language,
                       identity_verified=verified, first_turn=first_turn,
-                      names=(contact.display_name or "", sender_name or ""))
+                      names=(contact.display_name or "", sender_name or ""), memory=memory_svc.recall(db, contact.id))
     try:
         orchestrator = build_orchestrator(db, synthetic or is_test, preview=is_test, external=ai_free)
         r = orchestrator.handle(ctx)
@@ -361,9 +369,13 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     else:
         conv.status = "awaiting_patient"
     if r.survey_rating:
+        for fr in db.scalars(select(FeedbackRequest).where(FeedbackRequest.contact_id == contact.id, FeedbackRequest.status == "pending")):
+            fr.status, fr.rating, fr.answered_at = "answered", r.survey_rating, utcnow()
         db.add(SurveyResponse(conversation_id=conv.id, contact_id=contact.id, rating=r.survey_rating, is_synthetic=synthetic))
         if previous_resolution:  # a rating does not reopen a resolved conversation
             conv.status, conv.resolved_by, conv.resolved_at = "resolved", previous_resolution[0], previous_resolution[1]
+    if not (synthetic or is_test):
+        memory_svc.remember(db, contact, language=r.language, intent=r.intent, names=r.names)
     if r.usage:
         row = getattr(orchestrator, "task_provider", None) and orchestrator.task_provider.used or default_provider_row(db)
         cost = estimate_llm_cost_usd(usage["input_tokens"], usage["output_tokens"],

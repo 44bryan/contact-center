@@ -544,6 +544,55 @@ class UpdateNotice(Base):
     created_at: Mapped[datetime] = created()
 
 
+class FeedbackRequest(Base):
+    """A patient who was sent a feedback request by a campaign. A 1 to 5 reply within a week is counted as their answer in the Feedback module."""
+    __tablename__ = "feedback_requests"
+    id: Mapped[str] = pk()
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | answered
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class MessageOccasion(Base):
+    """A planned message to patients: a holiday greeting, an eye-health tip or an awareness day. Staff review the wording, then make a campaign
+    from it; the campaign still goes through the usual approval before anything is sent."""
+    __tablename__ = "message_occasions"
+    id: Mapped[str] = pk()
+    occasion_date: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # holiday | tip | awareness | custom
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_fr: Mapped[str] = mapped_column(String(160), default="")
+    text_en: Mapped[str] = mapped_column(Text)
+    text_fr: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(12), default="planned", index=True)  # planned | campaign | skipped
+    campaign_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class VipProfile(Base):
+    """A patient who gets personal attention. Visible to staff only, never mentioned to the patient."""
+    __tablename__ = "vip_profiles"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), unique=True, index=True)
+    coordinator_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    note: Mapped[str] = mapped_column(String(300), default="")
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class PatientMemory(Base):
+    """What the assistant remembers about a patient so it can talk like a person: how to address them, relatives they ask about, recent topics.
+    Administrative only, never clinical. Staff can read and erase it."""
+    __tablename__ = "patient_memory"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), unique=True, index=True)
+    facts: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class ConversationArchive(Base):
     """A conversation put away from the main inbox. It comes back by itself when the patient writes again (unless blocked)."""
     __tablename__ = "conversation_archives"

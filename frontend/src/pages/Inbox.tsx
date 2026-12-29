@@ -1,4 +1,5 @@
 import { ImportDialog } from "../components/contactTools";
+import { VipMemory } from "../components/vipMemory";
 import { ChatActions, NewChat } from "../components/chatActions";
 import { PollResult, ShareDialog, ShareKind, StarButton, StarredList } from "../components/shares";
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -387,6 +388,7 @@ function Record({ id, back }: { id: string; back: () => void }) {
         <div className="grid c2"><KV rows={[["Language", t(LANG[c.preferred_language] ?? "Not known")], ["Identity", c.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], ["Consent", <Consent value={c.consent_status} />]]} /><KV rows={[["Added", date(utc(c.created_at))], ["Hospital number", c.patient_ref || "–"], ["Tags", c.tags.length ? <span className="row wrap g4">{c.tags.map((x: string) => <span key={x} className="chip">{x}</span>)}</span> : t("None")]]} /></div>
         <Subscription id={c.id} />
         <ProfileExtras id={c.id} />
+        <VipMemory id={c.id} />
       </div>}</Panel>
       {c && <><Kpis small items={[{ label: "Conversations", value: most(c.stats.conversations, 20) }, { label: "Appointments", value: most(c.stats.appointments, 10) }, { label: "Tickets", value: most(c.stats.tickets, 10) }]} />
         <Panel title="Everything so far" sub="Conversations, appointments and tickets, newest first." empty={!c.timeline.length && { icon: History, title: "Nothing yet", text: "Activity for this patient appears here." }}><Timeline items={c.timeline} /></Panel></>}

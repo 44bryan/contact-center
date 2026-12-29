@@ -52,6 +52,7 @@ const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ 
 const SurveysPage = lazy(() => import("./pages/Surveys").then(m => ({ default: m.Surveys })));
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
+const CalendarPage       = lazy(() => import("./pages/Calendar").then(m => ({ default: m.MessageCalendar })));
 const SurgeryPage        = lazy(() => import("./pages/Surgery").then(m => ({ default: m.Surgery })));
 const OpticalPage        = lazy(() => import("./pages/Optical").then(m => ({ default: m.Optical })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
@@ -85,6 +86,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/referrals",      label: "Referrals",           icon: ArrowRightLeft,  perms: ["appointments.view"],           element: <ReferralsPage /> },
     { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"], also: ["dashboard.view","settings.manage"],           element: <OutreachPage /> }] },
   { section: "Marketing", items: [
+    { path: "/calendar",       label: "Message calendar",    icon: CalendarDays,    perms: ["campaigns.view"],              element: <CalendarPage /> },
     { path: "/campaigns",      label: "Campaigns",           icon: Megaphone,       perms: ["settings.manage"],             element: <CampaignsPage /> },
     { path: "/surveys",        label: "Surveys",             icon: ClipboardList,   perms: ["campaigns.view","campaigns.manage","settings.manage"], element: <SurveysPage /> },
     { path: "/newsletters/email",label:"Newsletters",        icon: Mail,            perms: ["settings.manage"],             element: <EmailNewsletterPage /> },
