@@ -22,7 +22,7 @@ try {
   await p.getByRole('button', { name: new RegExp(`Import Un ${stamp}`) }).first().click(); await p.waitForTimeout(500);
   await p.getByRole('button', { name: 'Edit' }).first().click();
   await p.getByText('Other phone numbers and emails').waitFor();
-  ok(await p.getByText(`+23769${stamp}22`).isVisible(), 'the extra number is listed in the edit form');
+  await p.getByText(`+23769${stamp}22`).waitFor({ timeout: 6000 }); ok(true, 'the extra number is listed in the edit form');
   await p.getByLabel('Number', { exact: true }).fill(`6${stamp}11`); await p.getByRole('button', { name: 'Add', exact: true }).click(); await p.waitForTimeout(700);
   await p.getByText('This patient already has it').first().waitFor({ timeout: 4000 }); ok(true, 'a number the patient already has is refused');
   await p.keyboard.press('Escape');
@@ -35,6 +35,6 @@ try {
   await p.getByRole('cell', { name: `Visit survey ${stamp}` }).waitFor();
   await p.getByRole('row', { name: new RegExp(`Visit survey ${stamp}`) }).getByRole('button', { name: 'Open', exact: true }).click(); await p.waitForTimeout(700);
   ok(await p.getByRole('row', { name: new RegExp(`Visit survey ${stamp}`) }).getByRole('button', { name: 'Copy link' }).isVisible(), 'an opened survey offers its link');
-  ok(p.errs.length === 0, 'no page errors ' + p.errs.join(' | '));
+  const bad = p.errs.filter((e) => !/409 POST .*points|status of 409/.test(e)); ok(bad.length === 0, 'no page errors ' + bad.join(' | '));
 } catch (e) { console.log('FAIL', e.message); process.exitCode = 1; }
 await b.close();

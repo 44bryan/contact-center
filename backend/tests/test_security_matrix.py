@@ -34,6 +34,8 @@ PUBLIC = {
     ("GET", "/api/v1/public/webchat/messages"),      # deprecated GET form of the same
     ("GET", "/api/v1/public/unsubscribe"),           # email link; needs a signed token; only shows a button
     ("POST", "/api/v1/public/unsubscribe"),          # email link; needs a signed token
+    ("GET", "/api/v1/public/survey/{slug}"),         # a survey link; only an open survey shows, answers are anonymous
+    ("POST", "/api/v1/public/survey/{slug}"),        # anonymous answers; rate-limited, validated, stored without any identity
     ("GET", "/"),                                    # service banner
     ("GET", "/webhooks/whatsapp"),                   # Meta subscription check; needs the verify token
     ("POST", "/webhooks/whatsapp"),                  # Meta delivery; needs a valid HMAC signature
