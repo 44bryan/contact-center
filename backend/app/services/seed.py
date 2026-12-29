@@ -98,7 +98,8 @@ def seed_reference(db: Session) -> None:
             role.permissions = perms
     db.flush()
     # Auto-fix retired Groq models (provider table + AI task settings)
-    _RETIRED = {"llama-3.3-70b-versatile": "llama-3.3-70b-specdec"}
+    _RETIRED = {"llama-3.3-70b-versatile": "openai/gpt-oss-120b", "llama-3.3-70b-specdec": "openai/gpt-oss-120b",
+                 "llama3-70b-8192": "openai/gpt-oss-120b", "llama-3.1-8b-instant": "openai/gpt-oss-20b"}
     for p in db.scalars(select(AIProviderConfig).where(AIProviderConfig.model.in_(list(_RETIRED)))).all():
         p.model = _RETIRED[p.model]
         log.info("Updated retired model on provider %s to %s", p.name, p.model)

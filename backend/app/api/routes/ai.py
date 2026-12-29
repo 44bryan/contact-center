@@ -114,7 +114,7 @@ def create_provider(body: ProviderIn, user: User = Depends(require("ai.manage"))
 
 # One-click setups: the provider's address, type and key setting are known, so staff choose only the model.
 QUICK = {"groq": {"name": "Groq", "kind": "openai_compatible", "base_url": "https://api.groq.com/openai/v1", "secret_env": "GROQ_API_KEY",
-                  "models": ["llama-3.3-70b-specdec", "llama3-70b-8192", "llama-3.1-8b-instant"]}}
+                  "models": ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]}}
 
 
 class QuickIn(BaseModel):
