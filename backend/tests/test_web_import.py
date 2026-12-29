@@ -42,3 +42,20 @@ def test_route_previews_then_saves_drafts(client, admin, monkeypatch):  # noqa: 
     assert mine["status"] == "draft"  # never live until a person publishes it
     again = client.post(f"{API}/knowledge/import-website", headers=admin, json={"url": "https://micei.org", "commit": True, "confirm_own": True}).json()
     assert again["created"] == 0 and again["pages"][0]["status"] == "already imported"
+
+
+def test_shop_doctor_list_and_placeholder_pages_are_skipped(monkeypatch):
+    from app.services import web_import as w
+    monkeypatch.setattr(w, "check_public", lambda url: url)
+    body = "The hospital offers cataract surgery with modern equipment. " * 8
+    pages = {"https://micei.org": f'<html><body><h1>Home</h1><p>{body}</p><a href="/produit/x">s</a><a href="/doctor/dr-a">d</a><a href="/department/a/?pagenum=2">l</a><a href="/book">b</a><a href="/department/a">a</a></body></html>',
+             "https://micei.org/department/a": f"<html><body><h1>Dept</h1><p>{body}</p></body></html>",
+             "https://micei.org/book": f"<html><body><h1>Book</h1><p>{body} Phone: +237 XXX XXX XXX</p></body></html>"}
+    seen = []
+
+    def fetch(url):
+        seen.append(url)
+        return url, pages.get(url.rstrip("/"), "")
+    got = [p["url"] for p in w.crawl("https://micei.org", 10, fetch=fetch)]
+    assert got == ["https://micei.org", "https://micei.org/department/a"]
+    assert not any(("produit" in u or "doctor" in u or "pagenum" in u) for u in seen)

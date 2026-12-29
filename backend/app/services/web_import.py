@@ -13,7 +13,7 @@ import httpx
 MAX_PAGES = 40
 MAX_BYTES = 1_500_000
 MIN_TEXT = 250
-SKIP_PATH = re.compile(r"(/wp-|/feed|/xmlrpc|/category/|/tag/|/author/|/comments|/search|/cart|/login|\.(pdf|jpe?g|png|gif|webp|svg|zip|docx?|xlsx?|mp4|mp3|css|js|ico|xml)$)", re.I)
+SKIP_PATH = re.compile(r"(/produit/|/product/|/shop|/doctor/|/doctors|/team/|/shop-|/checkout|/my-account|/wishlist|/wp-|/feed|/xmlrpc|/category/|/tag/|/author/|/comments|/search|/cart|/login|\.(pdf|jpe?g|png|gif|webp|svg|zip|docx?|xlsx?|mp4|mp3|css|js|ico|xml)$)", re.I)
 SKIP_TAGS = {"script", "style", "noscript", "nav", "header", "footer", "form", "aside", "svg", "iframe", "button", "select", "option"}
 BLOCK = {"p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "div", "section", "article", "br", "td", "th"}
 
@@ -159,9 +159,11 @@ def crawl(root_url: str, max_pages: int = MAX_PAGES, fetch=None) -> list[dict]:
         for href in links:
             nxt = urldefrag(urljoin(final, href))[0]
             sp = urlsplit(nxt)
+            if sp.query:  # list pages (?pagenum=2) repeat the same content
+                continue
             if sp.scheme in ("http", "https") and _same_site(sp.hostname or "", root_host) and not SKIP_PATH.search(sp.path) and nxt.rstrip("/") not in seen:
                 todo.append(nxt)
-        if len(text) < MIN_TEXT:
+        if len(text) < MIN_TEXT or re.search(r"X{3}[\s-]*X{3}", text):  # too short, or contains a placeholder such as +237 XXX XXX XXX
             continue
         lang = "fr" if re.search(r"/fr(/|$)", urlsplit(final).path) else "en"
         pages.append({"url": final, "title": _clean_title(title, root_host), "text": text[:60_000], "language": lang, "category": category_for(final, text)})
