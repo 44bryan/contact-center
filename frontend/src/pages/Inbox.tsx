@@ -343,7 +343,7 @@ export function Inbox() {
         </div>
         </div>
         <div className="scroll" style={{ padding: 6 }}>
-          {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? (attention.length && rest.length ? <><h3 className="qgrp">{t("Needs attention")}<span className="num">{attention.length}</span></h3><ul>{attention.map(row)}</ul><h3 className="qgrp">{t("Other conversations")}<span className="num">{rest.length}</span></h3><ul>{rest.map(row)}</ul></> : <ul>{items.map(row)}</ul>)
+          {q.isLoading ? <Skeleton n={9} /> : q.error && !q.data ? <LoadError q={q} /> : items.length ? (attention.length && rest.length ? <><h3 className="qgrp" aria-level={2}>{t("Needs attention")}<span className="num">{attention.length}</span></h3><ul>{attention.map(row)}</ul><h3 className="qgrp" aria-level={2}>{t("Other conversations")}<span className="num">{rest.length}</span></h3><ul>{rest.map(row)}</ul></> : <ul>{items.map(row)}</ul>)
             : filtered ? <State icon={Search} title="Nothing matches" text="Change the filters or search for another name." action={<Button onClick={() => reset(() => { setRaw(""); setChannel(""); setMore({}); })}>Clear filters</Button>} />
             : <State icon={InboxIcon} title={view === "waiting" ? "No one is waiting" : "No conversations"} text={view === "mine" ? "Conversations you take over appear here." : "New messages from patients will appear here."} />}
         </div>

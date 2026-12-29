@@ -53,6 +53,12 @@ export function Wallboard() {
           <div className="wall-card"><h2>{t("Replies within target, today")}</h2>
             {d.targets_met_percent == null ? <p className="wall-sub">{t("No target was measured today.")}</p> : <><b className="wall-big">{d.targets_met_percent}%</b>
               <div className="wall-meter" role="img" aria-label={`${d.targets_met_percent}%`}><i style={{ width: `${d.targets_met_percent}%` }} /></div></>}</div>
+          <div className="wall-card"><h2>{t("Service level, today")}</h2><p className="wall-sub">{t("First replies sent within their target time")}</p>
+            {d.service_level_percent == null ? <p className="wall-sub">{t("No reply was measured today.")}</p> : <b className="wall-big">{d.service_level_percent}%</b>}</div>
+          <div className="wall-card"><h2>{t("Average time to first reply")}</h2><p className="wall-sub">{t("Today, in minutes")}</p>
+            {d.average_answer_min == null ? <p className="wall-sub">{t("No reply was measured today.")}</p> : <b className="wall-big">{d.average_answer_min}</b>}</div>
+          <div className="wall-card"><h2>{t("Left without a reply")}</h2><p className="wall-sub">{t("Handed to staff today and closed with no staff reply")}</p>
+            {d.abandon_rate_percent == null ? <p className="wall-sub">{t("Nobody was handed to staff today.")}</p> : <><b className="wall-big">{d.abandon_rate_percent}%</b><p className="wall-sub">{t("{a} of {h} handovers", { a: d.abandoned, h: d.handovers })}</p></>}</div>
           <div className="wall-card wide"><h2>{t("Messages received today, by hour")}</h2><Columns data={hours} label="Messages received today by hour" unit="messages" height={210} /></div>
           <div className="wall-card"><h2>{t("Alerts")}</h2>
             {d.alerts.length ? <ul className="wall-list">{d.alerts.map((a: any, i: number) => { const [I, name] = LEVEL[a.level] ?? LEVEL.info; return (

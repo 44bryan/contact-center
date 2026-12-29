@@ -78,7 +78,7 @@ export const ErrorNote = ({ error }: { error: unknown }) => (error ? <Note tone=
 
 export function State({ icon: I, title, text, action, color }: { icon: LucideIcon; title: string; text: string; action?: ReactNode; color?: string }) {
   const { t } = useApp();
-  return <div className="state"><span style={{ color: color ?? "var(--ink-3)" }}><I size={26} strokeWidth={1.75} aria-hidden="true" /></span><h3>{t(title)}</h3><p>{t(text)}</p>{action}</div>;
+  return <div className="state"><span style={{ color: color ?? "var(--ink-3)" }}><I size={26} strokeWidth={1.75} aria-hidden="true" /></span><h3 aria-level={2}>{t(title)}</h3><p>{t(text)}</p>{action}</div>;
 }
 export type Empty = { icon: LucideIcon; title: string; text: string; action?: ReactNode };
 export function Skeleton({ n = 6 }: { n?: number }) {

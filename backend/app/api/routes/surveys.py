@@ -213,7 +213,7 @@ document.querySelectorAll('.r label').forEach(l=>l.addEventListener('click',()=>
 document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,a={};
 for(const el of f.querySelectorAll('[name^=q_]')){const k=el.name.slice(2);if(el.type==='radio'){if(el.checked)a[k]=el.value}else if(el.value.trim())a[k]=el.value.trim()}
 const r=await fetch('/api/v1/public/survey/'+f.dataset.slug,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers:a,language:document.documentElement.lang})});
-const j=await r.json().catch(()=>({}));if(r.ok){document.body.innerHTML='<p style="font-size:1.2rem">'+j.message+'</p>'}else{const m=document.getElementById('m');m.className='err';m.textContent=j.detail||'Error'}});
+const j=await r.json().catch(()=>({}));if(r.ok){const t=document.createElement('p');t.style.fontSize='1.2rem';t.textContent=j.message;document.body.replaceChildren(t)}else{const m=document.getElementById('m');m.className='err';m.textContent=j.detail||'Error'}});
 </script>""")
     return _shell(title, "".join(parts), "fr" if fr else "en")
 

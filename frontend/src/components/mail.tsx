@@ -15,7 +15,7 @@ const useMailRefresh = () => { const qc = useQueryClient(); return () => qc.inva
 export function Composer({ start, onDone }: { start: Draft; onDone: (threadId?: string) => void }) {
   const { t } = useApp(); const refresh = useMailRefresh();
   const [d, setD] = useState<Draft>(start); const [find, setFind] = useState(""); const q = useDebounced(find);
-  const [later, setLater] = useState(""); const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("");
+  const [later, setLater] = useState(""); const [typed, setTyped] = useState(""); const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("");
   const current = useRef(d); current.current = d;
   const chain = useRef<Promise<any>>(Promise.resolve()); const dirty = useRef(false);
   const reply = !!start.thread_id;
@@ -28,7 +28,7 @@ export function Composer({ start, onDone }: { start: Draft; onDone: (threadId?: 
   const save = () => {
     const run = chain.current.catch(() => undefined).then(async () => {
       const x = current.current;
-      const body = { thread_id: x.thread_id ?? null, contact_id: x.contact_id ?? null, mailbox_id: x.mailbox_id || null, cc: list(x.cc), bcc: list(x.bcc), subject: x.subject, body: x.body };
+      const body = { thread_id: x.thread_id ?? null, contact_id: x.contact_id ?? null, to: !x.contact_id && !x.thread_id && x.to ? x.to : null, mailbox_id: x.mailbox_id || null, cc: list(x.cc), bcc: list(x.bcc), subject: x.subject, body: x.body };
       setSaved("saving");
       try {
         const r = x.id ? await api(`/email/drafts/${x.id}`, { method: "PUT", body }) : await api("/email/drafts", { body });
@@ -43,7 +43,7 @@ export function Composer({ start, onDone }: { start: Draft; onDone: (threadId?: 
     if (!dirty.current) return;
     const timer = setTimeout(() => { dirty.current = false; save().then(refresh, () => undefined); }, 1500);
     return () => clearTimeout(timer);
-  }, [d.contact_id, d.mailbox_id, d.cc, d.bcc, d.subject, d.body]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d.contact_id, d.to, d.mailbox_id, d.cc, d.bcc, d.subject, d.body]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = useMutation({
     mutationFn: async () => { dirty.current = false; const r = await save(); return api(`/email/drafts/${r.id}/send`, { body: { schedule_at: later ? new Date(later).toISOString() : null } }); },
@@ -74,9 +74,12 @@ export function Composer({ start, onDone }: { start: Draft; onDone: (threadId?: 
         {d.to ? <div className="row wrap"><span className="grow"><span className="mut">{t("To")}</span> <b className="b">{d.name || d.to}</b> <span className="mut">{d.to}</span></span>{!reply && <Button sm onClick={() => set({ contact_id: null, to: undefined, name: undefined })}>Change</Button>}</div>
           : <div className="stack g8"><SearchBox label="Find a patient with an email address" value={find} onChange={setFind} />
             {!!people.data && !people.data.items.length && <p className="small sec">{t("No patient with a usable email address matches. Add the address on the patient record.")}</p>}
+            <div className="row wrap" style={{ alignItems: "end" }}><Field label="Or write an email address"><Input type="email" value={typed} maxLength={200} onChange={(e) => setTyped(e.target.value)} placeholder="name@example.com" /></Field>
+              <Button sm disabled={!/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(typed.trim())} onClick={() => { set({ contact_id: null, to: typed.trim().toLowerCase(), name: undefined }); setTyped(""); }}>{t("Use this address")}</Button></div>
+            {typed.trim() && <p className="small sec">{t("This address is not from the patient directory. The email is recorded in the audit log, and it is simulated until real sending is switched on.")}</p>}
             <ul className="divide">{people.data?.items.slice(0, 6).map((p: any) => <li key={p.id} style={{ padding: "6px 0" }}><LinkButton onClick={() => set({ contact_id: p.id, to: p.email, name: p.name, language: p.language })}>{p.name}</LinkButton> <span className="small mut">{p.email}</span></li>)}</ul></div>}
         {!reply && !!boxes.data?.items.length && <Field label="From mailbox"><Select raw opts={[["", t("My own messages")], ...boxes.data.items.filter((b: any) => b.is_active).map((b: any): [string, string] => [b.id, `${b.name} (${b.address})`])]} value={d.mailbox_id ?? ""} onChange={(e) => set({ mailbox_id: e.target.value })} /></Field>}
-        <div className="form"><Field label="Copy to" hint="Staff or patients in the directory, separated by commas."><Input value={d.cc} onChange={(e) => set({ cc: e.target.value })} /></Field><Field label="Hidden copy"><Input value={d.bcc} onChange={(e) => set({ bcc: e.target.value })} /></Field></div>
+        <div className="form"><Field label="Copy to" hint="Any email address, separated by commas."><Input value={d.cc} onChange={(e) => set({ cc: e.target.value })} /></Field><Field label="Hidden copy"><Input value={d.bcc} onChange={(e) => set({ bcc: e.target.value })} /></Field></div>
         {!!templates.data?.items.length && <Field label="Template"><Select raw value="" disabled={!d.to} opts={[["", t("Choose a template")], ...templates.data.items.map((x: any): [string, string] => [x.id, x.name])]} onChange={(e) => use(e.target.value)} /></Field>}
         <Field label="Subject"><Input value={d.subject} maxLength={200} onChange={(e) => set({ subject: e.target.value })} /></Field>
         <Field label="Message" hint="**bold**, _italic_, and lines starting with a dash make a list. Your signature is added when you send."><Textarea rows={10} value={d.body} maxLength={20000} onChange={(e) => set({ body: e.target.value })} /></Field>

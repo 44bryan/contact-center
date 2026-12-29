@@ -53,7 +53,7 @@ def test_shared_mailbox_thread_reply_attachments_schedule_and_bounce(client, adm
     assert client.post(files, headers=one, files={"file": ("fake.pdf", b"MZ", "application/pdf")}).status_code == 422
     attachment = client.post(files, headers=one, files={"file": ("../../map.pdf", b"%PDF-1.4 x", "x/y")}).json()["attachments"][0]
     assert attachment["filename"] == "map.pdf"
-    bad = {"thread_id": tid, "cc": ["stranger@else.test"], "subject": "x", "body": "y"}
+    bad = {"thread_id": tid, "cc": ["not an address"], "subject": "x", "body": "y"}  # copies may go to any valid address, but not to junk
     assert client.put(f"{API}/email/drafts/{draft['id']}", headers=one, json=bad).status_code == 422
 
     later = (utcnow() + timedelta(hours=2)).isoformat() + "Z"

@@ -1,7 +1,7 @@
 """Staff email: shared mailboxes, threads, drafts, scheduling, attachments, templates and signatures.
 
-A new message can only go to a patient in the directory, and copies only to staff or patients in the directory, so the
-screen cannot be used to send data to an arbitrary address. A reply goes to whoever wrote. Delivery is simulated unless
+A new message goes to a patient chosen from the directory or to a typed address. Typed addresses are checked against the suppression list
+and opted-out patients, and every send is audited. A reply goes to whoever wrote. Delivery is simulated unless
 it has been deliberately turned on (services/mail.py).
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import Page, get_or_404, require
 from app.core.config import get_settings
 from app.core.security import has_permission, utcnow
-from app.db.models import (Contact, Department, EmailAttachment, EmailMessage, EmailSignature, EmailTemplate, EmailThread,
+from app.db.models import (Contact, Department, EmailSuppression, EmailAttachment, EmailMessage, EmailSignature, EmailTemplate, EmailThread,
                            Mailbox, User)
 from app.db.session import get_db
 from app.services import mail
@@ -320,6 +320,7 @@ def update_thread(thread_id: str, body: ThreadPatch, user: User = Depends(writer
 # ---------------------------------------------------------------- writing
 class DraftIn(BaseModel):
     contact_id: str | None = None
+    to: str | None = Field(default=None, max_length=200)  # a typed address, for someone who is not a patient in the directory
     thread_id: str | None = None  # a reply
     mailbox_id: str | None = None
     cc: list[str] = Field(default_factory=list, max_length=10)
@@ -329,17 +330,21 @@ class DraftIn(BaseModel):
     _subject = field_validator("subject")(classmethod(_one_line))
 
 
+def _checked_address(db: Session, raw: str) -> str:
+    """A typed address is allowed to anyone, but never to an address that was unsubscribed, bounced or blocked, nor to a patient who refused email."""
+    a = (raw or "").strip().lower()
+    if not mail.ADDRESS.match(a) or len(a) > 200:
+        raise HTTPException(422, f"This is not a valid email address: {a[:80]}")
+    if db.scalar(select(EmailSuppression.id).where(EmailSuppression.email == a)):
+        raise HTTPException(409, "This address asked not to receive email, or its mailbox does not exist")
+    if db.scalar(select(Contact.id).where(func.lower(Contact.email) == a, Contact.email_consent == "opted_out")):
+        raise HTTPException(409, "This patient refused email")
+    return a
+
+
 def _copies(db: Session, addresses: list[str]) -> list[str]:
     clean = list(dict.fromkeys(a.strip().lower() for a in addresses if a.strip()))
-    if not clean:
-        return []
-    staff = set(db.scalars(select(func.lower(User.email)).where(User.is_active.is_(True))))
-    patients = set(db.scalars(select(func.lower(Contact.email)).where(func.lower(Contact.email).in_(clean),
-                                                                      Contact.email_consent != "opted_out")))
-    unknown = [a for a in clean if a not in staff | patients]
-    if unknown:
-        raise HTTPException(422, f"Copies can only go to staff or patients in the directory: {', '.join(unknown)}"[:300])
-    return clean
+    return [_checked_address(db, a) for a in clean]
 
 
 def _fill(db: Session, user: User, m: EmailMessage, body: DraftIn) -> None:
@@ -358,6 +363,10 @@ def _fill(db: Session, user: User, m: EmailMessage, body: DraftIn) -> None:
         if body.contact_id and contact is None:
             raise HTTPException(404, "Not found")
         m.contact_id, m.address = (contact.id, contact.email or "") if contact else (None, "")
+        if contact is None and body.to:  # not chosen from the directory: a typed address
+            m.address = _checked_address(db, body.to)
+            known = db.scalar(select(Contact.id).where(func.lower(Contact.email) == m.address, Contact.merged_into_id.is_(None)).limit(1))
+            m.contact_id = known  # a patient who happens to have this address keeps their history
         if body.mailbox_id:
             box = get_or_404(db, Mailbox, body.mailbox_id)
             if not box.is_active or not (_sees_all(user) or not box.department_id or not user.department_id
@@ -463,7 +472,7 @@ def download_attachment(attachment_id: str, user: User = Depends(writer), db: Se
 
 def _sign_and_queue(db: Session, user: User, m: EmailMessage, schedule_at: datetime | None) -> dict:
     if not m.address:
-        raise HTTPException(422, "Choose a patient who has an email address")
+        raise HTTPException(422, "Choose a patient or type an email address")
     if not m.subject.strip() or not m.body.strip():
         raise HTTPException(422, "Write a subject and a message")
     contact = db.get(Contact, m.contact_id) if m.contact_id else None
@@ -484,7 +493,7 @@ def _sign_and_queue(db: Session, user: User, m: EmailMessage, schedule_at: datet
         m.status, m.schedule_at = "scheduled", when
     else:
         mail.deliver(db, m)
-    audit(db, user, "email.send", "email_message", m.id, {"contact_id": m.contact_id, "status": m.status})
+    audit(db, user, "email.send", "email_message", m.id, {"contact_id": m.contact_id, "status": m.status, "typed_address": m.contact_id is None})
     db.commit()
     return _message(db, m, _staff(db))
 

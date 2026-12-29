@@ -67,6 +67,17 @@ app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws
 
 
 # ---------- Serve built frontend (Render / production) ----------
+def site_file(root: Path, requested: str) -> Path | None:
+    """The file to serve for a path, or None. Never a file outside the built site, whatever ".." or encoding the request carries."""
+    base = root.resolve()
+    try:
+        file = (base / requested).resolve()
+    except (OSError, ValueError):
+        return None
+    return file if file.is_relative_to(base) and file.is_file() else None
+
+
+
 _static = Path(__file__).resolve().parent.parent / "static"
 if _static.is_dir():
     app.mount("/assets", StaticFiles(directory=_static / "assets"), name="frontend-assets")
@@ -76,8 +87,8 @@ if _static.is_dir():
         # Never intercept API, webhook or WebSocket paths
         if full_path.startswith(("api/", "ws", "webhooks/", "docs", "openapi.json")):
             return {"detail": "Not Found"}
-        file = _static / full_path
-        if file.is_file():
+        file = site_file(_static, full_path)
+        if file:
             return FileResponse(file)
         return FileResponse(_static / "index.html")
 else:

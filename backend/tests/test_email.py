@@ -39,3 +39,23 @@ def test_compose_sign_and_read_back(client, admin):  # noqa: F811
 
     count = lambda h: client.get(f"{API}/email/messages", headers=h).json()["total"]  # noqa: E731
     assert (count(one), count(two), count(boss)) == (1, 0, 1)
+
+
+def test_typed_address_for_someone_who_is_not_a_patient(client, admin):  # noqa: F811
+    from sqlalchemy import select
+    from app.db.models import EmailMessage, EmailSuppression
+    from app.db.session import SessionLocal
+    r = client.post(f"{API}/email/drafts", headers=admin, json={"to": "Someone.Outside@Example.org", "cc": ["boss@example.org"], "subject": "Hello", "body": "Test"})
+    assert r.status_code in (200, 201), r.text
+    sent = client.post(f"{API}/email/drafts/{r.json()['id']}/send", headers=admin, json={})
+    assert sent.status_code == 200 and sent.json()["address"] == "someone.outside@example.org" and sent.json()["status"] == "simulated", sent.text
+    assert client.post(f"{API}/email/drafts", headers=admin, json={"to": "not-an-address", "subject": "x", "body": "y"}).status_code == 422
+    with SessionLocal() as db:  # an address that asked to stop is refused, as To and as copy
+        db.add(EmailSuppression(email="blocked-typed@example.org", reason="manual", source="test"))
+        db.commit()
+    assert client.post(f"{API}/email/drafts", headers=admin, json={"to": "blocked-typed@example.org", "subject": "x", "body": "y"}).status_code == 409
+    assert client.post(f"{API}/email/drafts", headers=admin, json={"to": "ok@example.org", "bcc": ["blocked-typed@example.org"], "subject": "x", "body": "y"}).status_code == 409
+    with SessionLocal() as db:  # leave the shared test database as it was
+        from sqlalchemy import delete
+        db.execute(delete(EmailSuppression).where(EmailSuppression.email == "blocked-typed@example.org"))
+        db.commit()

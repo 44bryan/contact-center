@@ -152,3 +152,32 @@ def test_morning_briefing_is_sent_once_a_day_and_only_when_open(client, admin): 
         finally:
             set_setting(db, "opening_hours", was)
             db.commit()
+
+
+def test_wall_display_service_measures(client, admin):  # noqa: F811
+    """Service level, average first-reply time and the share of patients who left without a staff reply."""
+    from datetime import timedelta
+
+    from app.db.models import Conversation, Escalation, Message
+    from app.db.session import SessionLocal
+    from app.services import briefing
+    from app.core.security import utcnow
+
+    d = client.get(f"{API}/wallboard", headers=admin).json()
+    assert {"service_level_percent", "average_answer_min", "abandon_rate_percent", "handovers", "abandoned"} <= set(d)
+    with SessionLocal() as db:
+        base = briefing.handover_stats(db, utcnow() - timedelta(days=1))
+        made = []
+        for n, replied in enumerate((True, False)):  # one handover answered by staff, one closed unanswered
+            c = Conversation(contact_id=db.scalar(__import__("sqlalchemy").select(__import__("app.db.models", fromlist=["Contact"]).Contact.id).limit(1)),
+                             channel="webchat", status="closed" if not replied else "resolved", is_test=False)
+            db.add(c)
+            db.flush()
+            db.add(Escalation(conversation_id=c.id, reason="requested_human", priority="normal"))
+            if replied:
+                db.add(Message(conversation_id=c.id, direction="out", sender_type="agent", body="x"))
+            made.append(c.id)
+        db.flush()
+        now = briefing.handover_stats(db, utcnow() - timedelta(days=1))
+        assert now["handovers"] - base["handovers"] == 2 and now["abandoned"] - base["abandoned"] == 1
+        db.rollback()

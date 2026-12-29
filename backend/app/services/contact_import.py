@@ -40,9 +40,15 @@ def read_rows(filename: str, data: bytes) -> list[list]:
     name = (filename or "").lower()
     if name.endswith(".xlsx"):
         try:
+            import zipfile
+            with zipfile.ZipFile(io.BytesIO(data)) as z:  # a small file can unpack to something huge
+                if sum(i.file_size for i in z.infolist()) > 40 * 1024 * 1024:
+                    raise ValueError("This Excel file is too large when opened")
             from openpyxl import load_workbook
             ws = load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0]
             rows = [list(r) for r in ws.iter_rows(values_only=True, max_row=MAX_ROWS + 2)]
+        except ValueError:
+            raise
         except Exception:  # noqa: BLE001
             raise ValueError("This Excel file could not be read. Save it as .xlsx or as CSV") from None
     elif name.endswith((".csv", ".txt")):

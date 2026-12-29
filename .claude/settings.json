@@ -26,7 +26,8 @@
       "WebFetch(domain:micei-contact-centre.onrender.com)",
       "WebFetch(domain:docs.render.com)",
       "WebFetch(domain:render.com)",
-      "WebFetch(domain:developers.facebook.com)"
+      "WebFetch(domain:developers.facebook.com)",
+      "WebFetch(domain:console.groq.com)"
     ],
     "additionalDirectories": [
       "c:\\Users\\GROD\\.claude\\projects\\c--Users-GROD-Pictures-micei-contact-centre-2"

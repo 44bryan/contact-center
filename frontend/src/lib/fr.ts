@@ -3221,6 +3221,19 @@ Write your own questions, open the survey, then send its link to patients.|Écri
 Delete this survey?|Supprimer ce questionnaire ?
 It has no answers.|Il n'a aucune réponse.
 How to send it: open the survey, copy its link, and put the link in a campaign, a newsletter or a WhatsApp broadcast. Those already respect consent and approval, and they say “simulated” until real sending is switched on. The link works for anyone who has it, so share it only with patients.|Comment l'envoyer : ouvrez le questionnaire, copiez son lien et placez-le dans une campagne, une newsletter ou une diffusion WhatsApp. Celles-ci respectent déjà le consentement et l'approbation, et indiquent « simulé » tant que l'envoi réel n'est pas activé. Le lien fonctionne pour toute personne qui l'a : ne le partagez qu'avec des patients.
+Service level, today|Niveau de service, aujourd'hui
+First replies sent within their target time|Premières réponses envoyées dans le délai cible
+No reply was measured today.|Aucune réponse mesurée aujourd'hui.
+Average time to first reply|Délai moyen de première réponse
+Today, in minutes|Aujourd'hui, en minutes
+Left without a reply|Parti sans réponse
+Handed to staff today and closed with no staff reply|Transmis au personnel aujourd'hui et clôturé sans réponse du personnel
+Nobody was handed to staff today.|Personne n'a été transmis au personnel aujourd'hui.
+{a} of {h} handovers|{a} sur {h} transmissions
+Or write an email address|Ou saisissez une adresse e-mail
+Use this address|Utiliser cette adresse
+This address is not from the patient directory. The email is recorded in the audit log, and it is simulated until real sending is switched on.|Cette adresse ne vient pas du répertoire des patients. L'e-mail est consigné dans le journal d'audit, et il est simulé tant que l'envoi réel n'est pas activé.
+Any email address, separated by commas.|N'importe quelle adresse e-mail, séparées par des virgules.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

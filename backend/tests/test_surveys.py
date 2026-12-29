@@ -40,3 +40,10 @@ def test_survey_lifecycle_and_anonymous_answers(client, admin):  # noqa: F811
 def test_choice_needs_two_answers(client, admin):  # noqa: F811
     bad = {"title": "Bad one", "questions": [{"kind": "choice", "text": "Pick one", "options": [{"en": "Only"}]}]}
     assert client.post(f"{API}/surveys", headers=admin, json=bad).status_code == 422
+
+
+def test_thank_you_text_is_not_written_as_html():
+    from app.api.routes.surveys import survey_page  # the page script must use textContent, never innerHTML with server text
+    import inspect
+    src = inspect.getsource(survey_page)
+    assert "innerHTML" not in src and "textContent" in src

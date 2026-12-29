@@ -473,9 +473,11 @@ def _process_whatsapp(payload: dict) -> None:
 @webhook_router.post("/webhooks/whatsapp")
 async def whatsapp_webhook(request: Request, background: BackgroundTasks):
     s = get_settings()
-    raw = await request.body()
     if not s.whatsapp_app_secret:
         raise HTTPException(503, "WhatsApp integration is not configured")
+    if int(request.headers.get("content-length") or 0) > 2_000_000:  # Meta's messages are small: refuse a huge body before reading it
+        raise HTTPException(413, "Request too large")
+    raw = await request.body()
     if not whatsapp.verify_signature(s.whatsapp_app_secret, raw, request.headers.get("X-Hub-Signature-256")):
         raise HTTPException(401, "Invalid signature")
     try:

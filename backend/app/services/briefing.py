@@ -27,6 +27,20 @@ def to_utc(local: datetime) -> datetime:
     return local - _offset()
 
 
+def handover_stats(db: Session, since: datetime) -> dict:
+    """Patients handed to staff since `since`, and how many left without ever getting a staff reply (abandoned)."""
+    rows = db.execute(select(Escalation.conversation_id, func.min(Escalation.created_at)).join(Conversation, Conversation.id == Escalation.conversation_id)
+                      .where(REAL, Escalation.created_at >= since).group_by(Escalation.conversation_id)).all()
+    abandoned = 0
+    for conv_id, first_at in rows:
+        conv = db.get(Conversation, conv_id)
+        replied = db.scalar(select(func.count()).select_from(Message).where(
+            Message.conversation_id == conv_id, Message.direction == "out", Message.sender_type == "agent", Message.created_at >= first_at)) or 0
+        if not replied and conv.status in CLOSED:
+            abandoned += 1
+    return {"handovers": len(rows), "abandoned": abandoned, "abandon_rate_percent": round(100 * abandoned / len(rows)) if rows else None}
+
+
 def wallboard(db: Session) -> dict:
     now = utcnow()
     live = [c for c in db.scalars(select(Conversation).where(REAL, Conversation.status.notin_(CLOSED))).all()]
@@ -64,6 +78,9 @@ def wallboard(db: Session) -> dict:
         "agents_available": sum(u.availability == "available" for u in agents), "agents_total": len(agents),
         "waiting_by_channel": {ch: sum(c.channel == ch for c in waiting) for ch in sorted({c.channel for c in waiting})},
         "targets_met_percent": round(100 * met / (met + missed)) if met + missed else None,
+        "service_level_percent": perf["first_response"]["met_percent"] if "first_response" in perf else None,  # first replies within their target, today
+        "average_answer_min": perf["first_response"]["average_min"] if "first_response" in perf else None,
+        **handover_stats(db, midnight),
         "received_by_hour": hours, "alerts": alerts,
     }
 
