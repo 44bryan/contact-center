@@ -3127,6 +3127,17 @@ Hide details and actions|Masquer les détails et actions
 Show details and actions|Afficher les détails et actions
 Writing an internal note: only staff see it. Press to reply to the patient again.|Note interne : seul le personnel la voit. Appuyez pour répondre de nouveau au patient.
 Write an internal note instead of a reply|Écrire une note interne au lieu d une réponse
+Emoji|Émojis
+Share or reuse text|Partager ou réutiliser du texte
+Photos|Photos
+Camera|Appareil photo
+Smileys|Visages
+Gestures|Gestes
+Care|Soins
+Time and places|Heures et lieux
+Voice note|Message vocal
+Recording…|Enregistrement…
+Passages from your published documents that match the patient's last message. Choosing one only fills the box.|Passages de vos documents publiés qui correspondent au dernier message du patient. En choisir un remplit seulement la zone de texte.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

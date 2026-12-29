@@ -519,3 +519,36 @@ dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))
   .ebanner,.composer>.small,form.composer>.row:last-child{display:none!important}
   .composer .sendbtn .slabel{display:none}
 }
+
+/* ---- Composer v4: one rounded row like a chat app ---- */
+form.composer{display:flex!important;flex-direction:column;gap:var(--s2);padding:var(--s2) var(--s3)}
+form.composer .sendrow{display:flex!important;align-items:flex-end;gap:var(--s1)}
+form.composer .sendrow>*{grid-area:auto!important}
+form.composer .sendrow>.in{flex:1 1 auto;min-width:0;width:auto;min-height:44px;max-height:160px;border-radius:22px;padding:10px 16px}
+form.composer .sendrow>.pop,form.composer .sendrow>.iconbtn,form.composer .sendrow>.sendbtn,form.composer .sendrow>.micbtn{flex:none}
+.micbtn{background:var(--primary);color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center}
+.micbtn:hover{background:var(--primary-hover,var(--primary));filter:brightness(1.08)}
+.sendrow .sendbtn{border-radius:22px;min-height:44px}
+.voicebar{display:flex;align-items:center;gap:var(--s2);flex:1;min-width:0;min-height:44px}
+.recdot{width:10px;height:10px;border-radius:50%;background:var(--urgent-ink,#b91c1c);animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.recdot{animation:none}}
+.btn.round{border-radius:50%;width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
+.popbox.emoji{width:min(340px,86vw);max-height:280px;padding:var(--s2)}
+.popbox.emoji h3{margin:var(--s2) var(--s1) var(--s1);font-weight:var(--w-semibold)}
+.emgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.em{font-size:22px;line-height:1;min-height:40px;background:none;border:0;border-radius:8px;cursor:pointer}.em:hover,.em:focus-visible{background:var(--hover,rgba(0,0,0,.06))}
+.popbox.plusmenu{width:min(320px,86vw);padding:var(--s1) 0}
+.shares{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);padding:var(--s3)}
+.shr{display:grid;justify-items:center;gap:6px;background:none;border:0;cursor:pointer;font:inherit;font-size:var(--t-small);color:var(--ink);padding:var(--s2) var(--s1);border-radius:var(--r-c);min-height:44px}.shr:hover{background:var(--hover,rgba(0,0,0,.05))}
+.shi{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff}.shi.c1{background:var(--cat-4)}.shi.c2{background:var(--cat-2)}.shi.c3{background:var(--cat-1)}
+.reuse{border-top:1px solid var(--line)}
+.reuse button,.backrow{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:44px;padding:0 var(--s4);background:none;border:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.reuse button:hover,.backrow:hover,.opt:hover{background:var(--hover,rgba(0,0,0,.05))}
+.backrow{font-weight:var(--w-semibold)}
+.plusmenu .opt{display:block;width:100%;padding:var(--s2) var(--s4);background:none;border:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+form.composer{align-items:stretch!important}
+form.composer .sendrow{width:100%}
+.emgrid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
+.em{min-width:0;padding:0;width:100%}
+.popbox .backrow{display:flex!important;flex-direction:row!important;align-items:center}
+form.composer .sendrow{flex:0 0 auto!important;order:0!important}

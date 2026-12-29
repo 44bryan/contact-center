@@ -14,7 +14,7 @@ try {
   if (!(await p.getByRole('button', { name: 'Summarise' }).isVisible())) await p.getByRole('button', { name: /details/i }).first().click();
   await p.getByRole('button', { name: 'Summarise' }).click(); await p.getByText('not by AI').waitFor(); ok(true, 'summary shown and labelled as rules');
   await p.getByRole('button', { name: /take over/i }).first().click(); await p.getByRole('dialog').getByRole('button').last().click({ timeout: 2000 }).catch(() => {});
-  await p.getByRole('button', { name: 'Suggested replies' }).click(); await p.getByRole('button', { name: 'Draft a reply' }).click();
+  await p.getByRole('button', { name: 'Share or reuse text' }).click(); await p.getByRole('button', { name: 'Suggested replies' }).click(); await p.getByRole('button', { name: 'Draft a reply' }).click();
   await p.waitForTimeout(1200);
   const box = await p.locator('main textarea').first().inputValue();
   const toasted = await p.locator('body').innerText();

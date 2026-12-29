@@ -20,7 +20,7 @@ export function useFile(id: string, wanted = true) {
   return { url, bad };
 }
 
-const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+export const clock = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
 function Image({ m }: { m: Media }) {
@@ -77,7 +77,7 @@ export function MediaView({ items, edit }: { items: Media[]; edit: boolean }) {
 }
 
 /** 40 bars, each the loudest moment in its slice of the recording. */
-async function peaks(blob: Blob): Promise<number[]> {
+export async function peaks(blob: Blob): Promise<number[]> {
   try {
     const ctx = new AudioContext(); const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); void ctx.close();
     const data = buf.getChannelData(0), n = 40, step = Math.max(1, Math.floor(data.length / n)), out: number[] = [];
