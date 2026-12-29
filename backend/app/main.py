@@ -30,6 +30,8 @@ async def lifespan(_: FastAPI):
         seed_reference(db)
         if settings.seed_demo_data:
             seed_demo(db)
+        from app.services import hospital_facts
+        hospital_facts.apply(db)
     if settings.run_scheduler:
         start_scheduler()
     yield
