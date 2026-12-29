@@ -17,11 +17,15 @@ log = logging.getLogger("micei.facts")
 FLAG = "hospital_facts_v1"
 PRICES = (("Standard", 5000), ("Fast Track/Express", 20000), ("VIP", 50000))
 
-DOCS = [
+HOURS = [
     ("Opening hours", "Opening hours", "en", "published",
-     "The hospital is open from 7:30 to 15:30. Patients should arrive early enough to be registered and seen before 15:30. For anything urgent outside these hours, contact the hospital or go to the nearest emergency service."),
+     "The hospital is open Monday to Friday from 7:30 to 15:30, and on Saturday from 7:30 to 12:00. Patients should arrive early enough to be registered and seen before closing. For anything urgent outside these hours, contact the hospital or go to the nearest emergency service."),
     ("Horaires d'ouverture", "Opening hours", "fr", "published",
-     "L'hôpital est ouvert de 7h30 à 15h30. Les patients doivent arriver assez tôt pour être enregistrés et reçus avant 15h30. Pour toute urgence en dehors de ces horaires, contactez l'hôpital ou rendez-vous au service d'urgence le plus proche."),
+     "L'hôpital est ouvert du lundi au vendredi de 7h30 à 15h30, et le samedi de 7h30 à 12h00. Les patients doivent arriver assez tôt pour être enregistrés et reçus avant la fermeture. Pour toute urgence en dehors de ces horaires, contactez l'hôpital ou rendez-vous au service d'urgence le plus proche."),
+]
+
+DOCS = [
+    *HOURS,
     ("How to book an appointment", "Appointment procedures", "en", "published",
      "You can book in four ways. 1) On WhatsApp: write to us, tell us the department and the day you prefer, and the assistant shows the available times and books for you. 2) By phone: +237 679 993 789. "
      "3) By email: info@micei.org. 4) In person at the hospital reception, in Obak village on the road to Okola.\n"
@@ -49,8 +53,27 @@ DOCS = [
 ]
 
 
+def update_hours(db: Session) -> None:
+    """The days were added later: replace the hours text published by an earlier start-up."""
+    if get_setting(db, "hospital_hours_v2"):
+        return
+    for title, category, lang, status, content in HOURS:
+        digest = checksum(content)
+        if db.scalar(select(Document.id).where(Document.checksum == digest, Document.status != "archived")):
+            continue
+        for old in db.scalars(select(Document).where(Document.source_filename == "hospital details", Document.category == "Opening hours", Document.language == lang, Document.status != "archived")):
+            old.status = "archived"
+        doc = Document(title=title, category=category, language=lang, access_level="public", content=content, checksum=digest, status=status, source_filename="hospital details")
+        db.add(doc)
+        db.flush()
+        index_document(db, doc)
+    set_setting(db, "hospital_hours_v2", {"at": utcnow().isoformat()})
+    db.commit()
+
+
 def apply(db: Session) -> dict:
     if get_setting(db, FLAG):
+        update_hours(db)
         return {"applied": False}
     made = retired = 0
     for sample in db.scalars(select(Document).where(Document.is_sample.is_(True), Document.category == "Opening hours", Document.status != "archived")):
@@ -71,6 +94,7 @@ def apply(db: Session) -> dict:
             retired += 1
         for category, amount in PRICES:
             db.add(ServicePrice(service_id=svc.id, category=category, amount_xaf=amount, price_type="fixed", status="approved", effective_from=local_now().date(), is_illustrative=False))
+    set_setting(db, "hospital_hours_v2", {"at": utcnow().isoformat()})
     set_setting(db, FLAG, {"at": utcnow().isoformat(), "documents": made, "retired_example_prices": retired})
     db.commit()
     log.info("Hospital details applied: %s documents, %s example prices retired", made, retired)
