@@ -5,6 +5,7 @@ import { Bot, Clock, Cloud, CircleCheck, History, KeyRound, Plus, Power, Refresh
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ask, Badge, Button, Dialog, ErrorNote, failed, Field, Form, FormDrawer, Input, KV, Note, PageHead, Panel, QueryState, Select, Table, Textarea, toast, Toggle, Values } from "../components/ui";
+import { QuickGroq } from "../components/quickAi";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { pct, usd, utc, when, words } from "../lib/format";
@@ -85,7 +86,8 @@ export function Providers() {
   const real = list.some((p) => p.kind !== "mock");
   return (
     <>
-      {man && <PageHead><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Add provider</Button></PageHead>}
+      {man && <QuickGroq />}
+      {man && <PageHead><Button kind="primary" icon={Plus} onClick={() => { add.reset(); setForm(true); }}>Add another provider</Button></PageHead>}
       <Panel title="Providers" sub="The default provider writes every reply unless an agent uses its own model." flush q={q} empty={!!q.data && !list.length && { icon: Cloud, title: "No providers", text: "Add a provider to use a real AI model." }}><Table caption="Providers" rows={list} rowKey={(p) => p.id} cols={[
         { h: "Name", c: "main", s: (p) => p.name, v: (p) => <div>{p.name} {p.is_default && <Badge tone="ok">Default</Badge>}<div className="cap mut" style={{ fontWeight: 400 }}>{t(PK[p.kind] ?? words(p.kind))}</div></div> }, { h: "Model", s: (p) => p.model, v: (p) => <span className="mono">{p.model || "–"}</span> }, { h: "Region or address", s: (p) => p.region || p.base_url, v: (p) => p.region || p.base_url || "–" }, { h: "Price per 1M tokens, in / out", s: (p) => p.usd_per_million_input, v: (p) => (p.usd_per_million_input || p.usd_per_million_output ? <span className="num">{usd(p.usd_per_million_input)} / {usd(p.usd_per_million_output)}</span> : t(p.kind === "mock" ? "Free" : "Not set")) },
         { h: "Key", s: (p) => p.secret_env, v: (p) => (p.kind === "mock" ? t("Not needed") : p.secret_env ? <div><span className="mono">{p.secret_env}</span><div><Badge tone={p.secret_present ? "ok" : "bad"}>{p.secret_present ? "Key found" : "Key missing"}</Badge></div></div> : t("Server account")) }, { h: "Last test", s: (p) => p.last_health?.checked_at, v: (p) => (p.last_health?.checked_at ? <div><Badge tone={p.last_health.ok ? "ok" : "bad"}>{p.last_health.ok ? "Working" : "No answer"}</Badge><div className="cap mut">{when(utc(p.last_health.checked_at))}{p.last_health.latency_ms != null && `, ${p.last_health.latency_ms} ms`}</div>{p.last_health.error && <div className="cap" style={{ color: "var(--urgent-ink)", overflowWrap: "anywhere", maxWidth: 260 }}>{p.last_health.error}</div>}</div> : t("Not tested")) },

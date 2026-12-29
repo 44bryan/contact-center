@@ -112,6 +112,44 @@ def create_provider(body: ProviderIn, user: User = Depends(require("ai.manage"))
     return provider_out(p)
 
 
+# One-click setups: the provider's address, type and key setting are known, so staff choose only the model.
+QUICK = {"groq": {"name": "Groq", "kind": "openai_compatible", "base_url": "https://api.groq.com/openai/v1", "secret_env": "GROQ_API_KEY",
+                  "models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]}}
+
+
+class QuickIn(BaseModel):
+    model: str = Field(min_length=2, max_length=160)
+    use_for: Literal["newsletter", "all"] = "newsletter"
+    make_default: bool = False
+
+
+@router.post("/ai/providers/quick/{preset}")
+def quick_provider(preset: str, body: QuickIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
+    """Create (or update) a ready-made provider and choose it for AI jobs. It never reads or returns the key: the key stays in the server settings."""
+    import os
+    from app.services import ai_tasks
+    q = QUICK.get(preset)
+    if not q:
+        raise HTTPException(404, "Unknown quick setup")
+    p = db.scalar(select(AIProviderConfig).where(AIProviderConfig.name == q["name"]))
+    if p is None:
+        p = AIProviderConfig(name=q["name"], kind=q["kind"], base_url=q["base_url"], secret_env=q["secret_env"], model=body.model, usd_per_million_input=0.0, usd_per_million_output=0.0)
+        db.add(p)
+        db.flush()
+    else:
+        p.kind, p.base_url, p.secret_env, p.model = q["kind"], q["base_url"], q["secret_env"], body.model
+    if body.make_default:
+        for other in db.scalars(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True))).all():
+            other.is_default = False
+        p.is_default = True
+    tasks = [k for k, (_, needs, _wired) in ai_tasks.TASKS.items() if needs == "chat"] if body.use_for == "all" else ["newsletter"]
+    for k in tasks:
+        ai_tasks.save(db, k, ai_tasks.validate(db, k, {"provider_id": p.id, "model": body.model}))
+    audit(db, user, "ai.provider.quick", "ai_provider", p.id, {"preset": preset, "use_for": body.use_for, "tasks": tasks})
+    db.commit()
+    return {**provider_out(p), "assigned": tasks, "key_present": bool(os.getenv(q["secret_env"]))}
+
+
 @router.patch("/ai/providers/{provider_id}")
 def update_provider(provider_id: str, body: ProviderIn, user: User = Depends(require("ai.manage")), db: Session = Depends(get_db)):
     p = get_or_404(db, AIProviderConfig, provider_id)
