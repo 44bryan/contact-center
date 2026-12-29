@@ -44,6 +44,10 @@ PUBLIC = {
 
 # Routes that change data but ask only for a "view" permission. Each checks the real right inside the function.
 VIEW_PERMISSION_WRITES = {
+    ("POST", "/api/v1/conversations/{conv_id}/pin"),   # a personal preference: only the caller's own pins, at most 5
+    ("POST", "/api/v1/conversations/{conv_id}/unpin"),
+    ("POST", "/api/v1/messages/{message_id}/star"),    # a personal bookmark, only on a conversation the caller may see
+    ("POST", "/api/v1/messages/{message_id}/unstar"),
     ("POST", "/api/v1/costs/simulate"),              # saves assumptions only with settings.manage or pricing.approve
     ("POST", "/api/v1/conversations/{conv_id}/read"),  # clears the unread count only for roles that can reply
     ("DELETE", "/api/v1/costs/entries/{entry_id}"),  # _can_edit(): settings.manage or pricing.approve
