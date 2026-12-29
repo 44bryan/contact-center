@@ -58,7 +58,7 @@ export function StarButton({ m }: { m: any }) {
   const { t } = useApp(); const qc = useQueryClient(); const [on, setOn] = useState(!!m.starred);
   const flip = useMutation({ mutationFn: () => api(`/messages/${m.id}/${on ? "unstar" : "star"}`, { method: "POST" }), onSuccess: () => { setOn(!on); qc.invalidateQueries({ queryKey: ["starred"] }); }, onError: failed });
   const label = t(on ? "Remove star" : "Star this message");
-  return <button type="button" className="chip" aria-pressed={on} aria-label={label} title={label} disabled={flip.isPending} onClick={() => flip.mutate()} style={{ padding: "0 6px", minHeight: 24 }}><Star size={13} aria-hidden="true" fill={on ? "currentColor" : "none"} /></button>;
+  return <button type="button" className="chip starbtn" aria-pressed={on} aria-label={label} title={label} disabled={flip.isPending} onClick={() => flip.mutate()}><Star size={13} aria-hidden="true" fill={on ? "currentColor" : "none"} /></button>;
 }
 
 export function StarredList({ onClose, onOpen }: { onClose: () => void; onOpen: (conversationId: string) => void }) {

@@ -63,11 +63,12 @@ def controlled():
 
 
 def ai_mode():
-    # Full legacy simulator only in an unconnected demo.
-    mode = os.getenv("PILOT_AI_MODE", "2" if controlled() else "demo")
-    if mode == "demo" and not controlled():
-        return mode
-    return mode if mode in {"1", "2", "3"} else "1"
+    # When PILOT_MODE is explicitly on, default to human review (mode 2).
+    # Otherwise let the AI respond freely — the global kill switch (ai_enabled) is the safety net.
+    if enabled():
+        mode = os.getenv("PILOT_AI_MODE", "2")
+        return mode if mode in {"1", "2", "3"} else "1"
+    return os.getenv("PILOT_AI_MODE", "demo")
 
 
 FAQ_QUESTIONS = {
