@@ -114,6 +114,15 @@ def seed_reference(db: Session) -> None:
         if changed:
             set_setting(db, "ai_tasks", ai_tasks)
             log.info("Updated retired model in AI task settings")
+    # Reset conversations stuck in human control from old pilot escalations (no agent took over).
+    from app.db.models import Conversation
+    stuck = db.scalars(select(Conversation).where(
+        Conversation.control == "human", Conversation.assigned_user_id.is_(None),
+        Conversation.status.in_(("awaiting_human", "escalated")))).all()
+    for conv in stuck:
+        conv.control, conv.status = "ai", "new"
+    if stuck:
+        log.info("Reset %d conversations from pilot human-review back to AI", len(stuck))
     db.flush()
     if not db.scalar(select(func.count()).select_from(User)):
         if s.app_mode != "demo" and (not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s.seed_admin_email or "")
