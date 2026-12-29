@@ -1,9 +1,9 @@
 /** Documents the AI assistant answers from, and a search test. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileText, Lock, Plus, Search } from "lucide-react";
+import { BookOpen, FileText, Globe, Lock, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useStaff } from "../components/records";
-import { ask, Badge, Button, CheckBox, failed, Field, Form, FormDrawer, Input, KV, LinkButton, Note, PageHead, Pager, Panel, Select, Status, Steps, Table, Tabs, Textarea, toast, Values, FilterSheet } from "../components/ui";
+import { ask, Badge, Button, CheckBox, Dialog, failed, Field, Form, FormDrawer, Input, KV, LinkButton, Note, PageHead, Pager, Panel, Select, Status, Steps, Table, Tabs, Textarea, toast, Values, FilterSheet } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, num, pct, utc, when, words } from "../lib/format";
@@ -36,6 +36,25 @@ function AddDocument({ onClose, onDone }: { onClose: () => void; onDone: (id: st
       <Field label="File" wide hint="PDF, Word, Excel, PowerPoint, CSV or text, up to 15 MB. Scanned pages cannot be read."><Input type="file" accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt,.md" onChange={(e) => { setFile(e.target.files?.[0] ?? null); save.reset(); }} /></Field>
       {!file && <Field label="Or write the content" wide><Textarea name="text" rows={7} required minLength={10} maxLength={400000} /></Field>}
     </div></FormDrawer>
+  );
+}
+
+function ImportWebsite({ onClose }: { onClose: () => void }) {
+  const { t } = useApp(); const qc = useQueryClient(); const [url, setUrl] = useState("https://micei.org"); const [own, setOwn] = useState(false);
+  const run = useMutation({ mutationFn: (commit: boolean) => api("/knowledge/import-website", { body: { url: url.trim(), max_pages: 25, commit, confirm_own: own } }),
+    onSuccess: (r) => { if (r.committed) { toast("Pages saved as drafts"); qc.invalidateQueries({ queryKey: ["documents"] }); } }, onError: failed }); const r: any = run.data;
+  return (
+    <Dialog title="Import from the hospital website" onClose={onClose}>
+      <div className="db stack g12">
+        <p className="small sec">{t("The pages of the website are read and saved as drafts. Nothing reaches patients until a person reads, approves and publishes each document. Prices should come from Services and Pricing, not from website text.")}</p>
+        <Field label="Website address"><Input value={url} onChange={(e) => { setUrl(e.target.value); run.reset(); }} inputMode="url" /></Field>
+        <Button kind="primary" icon={Globe} busy={run.isPending && !r?.committed} disabled={url.trim().length < 8} onClick={() => run.mutate(false)}>{t("Read the website")}</Button>
+        {r && <div className="stack g8"><p className="b" role="status">{t(r.committed ? "Done. Review the drafts in Documents." : "Preview. Nothing has been saved yet.")} {r.pages.length} {t("pages")}</p>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18, maxHeight: 200, overflow: "auto" }}>{r.pages.map((p: any) => <li key={p.url}>{p.title} <span className="mut">({t(p.status)})</span></li>)}</ul>
+          {!r.committed && <><CheckBox label={t("This is the hospital's own website")} checked={own} onChange={(e) => setOwn(e.target.checked)} />
+            <Button kind="primary" busy={run.isPending} disabled={!own || !r.pages.length} onClick={() => run.mutate(true)}>{t("Save as drafts")}</Button></>}</div>}
+      </div>
+    </Dialog>
   );
 }
 
@@ -77,11 +96,12 @@ function SearchTest() {
 }
 
 export function Knowledge() {
-  const { can } = useApp(); const qc = useQueryClient(); const [tab, setTab] = useState<"docs" | "test">("docs"); const [form, setForm] = useState(false);
+  const { can } = useApp(); const qc = useQueryClient(); const [tab, setTab] = useState<"docs" | "test">("docs"); const [form, setForm] = useState(false); const [web, setWeb] = useState(false);
   return (
     <>
-      <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["docs", "Documents"], ["test", "Test the answers"]]} />}>{can("knowledge.manage") && <Button kind="primary" icon={Plus} onClick={() => setForm(true)}>Add document</Button>}</PageHead>
+      <PageHead left={<Tabs label="View" value={tab} onChange={setTab} items={[["docs", "Documents"], ["test", "Test the answers"]]} />}>{can("knowledge.manage") && <><Button icon={Globe} onClick={() => setWeb(true)}>Import from website</Button><Button kind="primary" icon={Plus} onClick={() => setForm(true)}>Add document</Button></>}</PageHead>
       {tab === "docs" ? <Documents /> : <SearchTest />}
+      {web && <ImportWebsite onClose={() => setWeb(false)} />}
       {form && <AddDocument onClose={() => setForm(false)} onDone={() => { setForm(false); setTab("docs"); qc.invalidateQueries({ queryKey: ["documents"] }); }} />}
     </>
   );

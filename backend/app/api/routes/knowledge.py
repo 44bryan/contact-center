@@ -113,6 +113,41 @@ async def upload_document(file: UploadFile = File(...), title: str = Form(""), c
     return doc_out(_create(db, user, body, filename=name), full=True)
 
 
+class WebsiteIn(BaseModel):
+    url: str = Field(min_length=8, max_length=300)
+    max_pages: int = Field(default=25, ge=1, le=40)
+    commit: bool = False
+    confirm_own: bool = False
+
+
+@router.post("/knowledge/import-website")
+def import_website(body: WebsiteIn, user: User = Depends(require("knowledge.manage")), db: Session = Depends(get_db)):
+    """Read the hospital's own website. Preview first (nothing saved), then save as DRAFT documents that staff must review and publish."""
+    from app.services import web_import
+    if body.commit and not body.confirm_own:
+        raise HTTPException(422, "Confirm that this is the hospital's own website")
+    try:
+        pages = web_import.crawl(body.url.strip(), body.max_pages)
+    except web_import.UnsafeAddress as exc:
+        raise HTTPException(422, str(exc)) from None
+    existing = {d.source_filename: d for d in db.scalars(select(Document).where(Document.source_filename.like("http%"), Document.status != "archived"))}
+    out, made = [], 0
+    for pg in pages:
+        row = {"url": pg["url"], "title": pg["title"], "category": pg["category"], "language": pg["language"], "chars": len(pg["text"]), "status": "new"}
+        if pg["url"][:200] in existing:
+            row["status"] = "already imported"
+        elif body.commit:
+            try:
+                _create(db, user, DocIn(title=pg["title"] if len(pg["title"]) >= 3 else "Website page", category=pg["category"], language=pg["language"], access_level="public",
+                                        content=pg["text"]), filename=pg["url"][:200])
+                made += 1
+                row["status"] = "saved as draft"
+            except HTTPException:
+                row["status"] = "duplicate content"
+        out.append(row)
+    return {"pages": out, "created": made, "committed": body.commit}
+
+
 @router.get("/knowledge/documents/{doc_id}")
 def get_document(doc_id: str, _: User = Depends(require("knowledge.view")), db: Session = Depends(get_db)):
     return doc_out(get_or_404(db, Document, doc_id), full=True)

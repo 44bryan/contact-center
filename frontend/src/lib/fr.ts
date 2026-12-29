@@ -3439,6 +3439,20 @@ Off by default. Only patients who agreed to messages, only within these hours (C
 Send updates automatically|Envoyer les mises à jour automatiquement
 Until|Jusqu'à
 A surgery message only says that there is an update. The patient replies STATUS and passes the EHR number and date of birth check to see it. Outside the 24-hour chat window an approved template is used: approve surgery_update_notice and optical_ready_notice in WhatsApp templates. Anything that cannot be sent stays in the list below.|Un message de chirurgie indique seulement qu'il y a du nouveau. Le patient répond STATUT et passe la vérification du numéro EHR et de la date de naissance pour le voir. Hors de la fenêtre de 24 heures, un modèle approuvé est utilisé : approuvez surgery_update_notice et optical_ready_notice dans les modèles WhatsApp. Ce qui ne peut pas être envoyé reste dans la liste ci-dessous.
+Import from website|Importer depuis le site web
+Import from the hospital website|Importer depuis le site web de l'hôpital
+The pages of the website are read and saved as drafts. Nothing reaches patients until a person reads, approves and publishes each document. Prices should come from Services and Pricing, not from website text.|Les pages du site sont lues et enregistrées en brouillons. Rien n'atteint les patients tant qu'une personne n'a pas lu, approuvé et publié chaque document. Les prix doivent venir de Services et tarifs, pas du texte du site.
+Website address|Adresse du site web
+Read the website|Lire le site web
+Done. Review the drafts in Documents.|Terminé. Relisez les brouillons dans Documents.
+pages|pages
+new|nouveau
+already imported|déjà importé
+saved as draft|enregistré en brouillon
+duplicate content|contenu en double
+This is the hospital's own website|Ceci est le site web de l'hôpital
+Save as drafts|Enregistrer en brouillons
+Pages saved as drafts|Pages enregistrées en brouillons
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
