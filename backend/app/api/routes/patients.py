@@ -1,7 +1,7 @@
 """Patient records: create, correct, tag, find duplicates and merge them. Administrative data only, never clinical."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from app.api.deps import Page, get_or_404, require
 from app.api.routes.conversations import contact_out
 from app.db.models import AuditLog, Contact, FollowUpTask, User
 from app.db.session import get_db
-from app.services import accounts, patients
+from app.services import accounts, contact_import, contact_points as cp, patients
 from app.services.common import audit
 
 router = APIRouter(tags=["patients"])
@@ -54,7 +54,7 @@ def clean_tags(tags: list[str]) -> list[str]:
 
 @router.post("/contacts", status_code=201)
 def create_contact(body: ContactIn, user: User = Depends(require("contacts.manage")), db: Session = Depends(get_db)):
-    if body.phone and db.scalar(select(Contact.id).where(or_(Contact.phone == body.phone, Contact.merged_phone == body.phone))):
+    if body.phone and cp.owner_of_phone(db, body.phone):
         raise HTTPException(409, "A patient with this phone number already exists")
     c = Contact(display_name=body.display_name.strip(), phone=body.phone, email=body.email.lower() if body.email else None,
                 preferred_language=body.preferred_language, preferred_channel=body.preferred_channel, patient_ref=body.patient_ref,
@@ -74,7 +74,7 @@ def update_contact(contact_id: str, body: ContactPatch, user: User = Depends(req
     changed: dict = {}
     for field in body.model_fields_set - {"consent_note", "tags", "email", "consent_status", "email_consent"}:
         value = getattr(body, field)
-        if field == "phone" and value and db.scalar(select(Contact.id).where(or_(Contact.phone == value, Contact.merged_phone == value), Contact.id != c.id)):
+        if field == "phone" and value and (cp.owner_of_phone(db, value) not in (None, c.id)):
             raise HTTPException(409, "Another patient already has this phone number")
         if value != getattr(c, field):
             setattr(c, field, value.strip() if isinstance(value, str) else value)
@@ -94,6 +94,85 @@ def update_contact(contact_id: str, body: ContactPatch, user: User = Depends(req
         audit(db, user, "contact.update", "contact", c.id, changed)
     db.commit()
     return full_out(c)
+
+
+class PointIn(BaseModel):
+    kind: Literal["phone", "email"]
+    value: str = Field(min_length=3, max_length=200)
+    label: str = Field(default="", max_length=40)
+
+
+@router.get("/contacts/{contact_id}/points")
+def list_points(contact_id: str, _: User = Depends(require("contacts.view")), db: Session = Depends(get_db)):
+    c = get_or_404(db, Contact, contact_id)
+    return {"phone": c.phone, "email": c.email, "items": [cp.point_out(p) for p in cp.points(db, c.id)]}
+
+
+@router.post("/contacts/{contact_id}/points", status_code=201)
+def add_point(contact_id: str, body: PointIn, user: User = Depends(require("contacts.manage")), db: Session = Depends(get_db)):
+    c = get_or_404(db, Contact, contact_id)
+    if c.merged_into_id:
+        raise HTTPException(409, "This record was merged into another one")
+    try:
+        p = cp.add_point(db, c, body.kind, body.value, body.label)
+    except ValueError as exc:
+        raise HTTPException(409 if "Another" in str(exc) else 422, str(exc)) from None
+    if p is None:
+        raise HTTPException(409, "This patient already has it")
+    audit(db, user, "contact.point.add", "contact", c.id, {"kind": body.kind})
+    db.commit()
+    return cp.point_out(p)
+
+
+@router.delete("/contacts/{contact_id}/points/{point_id}")
+def remove_point(contact_id: str, point_id: str, user: User = Depends(require("contacts.manage")), db: Session = Depends(get_db)):
+    from app.db.models import ContactPoint
+    p = get_or_404(db, ContactPoint, point_id)
+    if p.contact_id != contact_id:
+        raise HTTPException(404, "Not found")
+    db.delete(p)
+    audit(db, user, "contact.point.remove", "contact", contact_id, {"kind": p.kind})
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/contacts/{contact_id}/points/{point_id}/primary")
+def make_primary(contact_id: str, point_id: str, user: User = Depends(require("contacts.manage")), db: Session = Depends(get_db)):
+    """Swap an extra number or email with the main one. Messages and reminders use the main one."""
+    from app.db.models import ContactPoint
+    c, p = get_or_404(db, Contact, contact_id), get_or_404(db, ContactPoint, point_id)
+    if p.contact_id != c.id:
+        raise HTTPException(404, "Not found")
+    new, field = p.value, ("phone" if p.kind == "phone" else "email")
+    old = getattr(c, field)
+    db.delete(p)
+    db.flush()
+    setattr(c, field, new)
+    db.flush()
+    if old:
+        db.add(ContactPoint(contact_id=c.id, kind=p.kind, value=old, label=""))
+    audit(db, user, "contact.point.primary", "contact", c.id, {"kind": p.kind})
+    db.commit()
+    return {"phone": c.phone, "email": c.email, "items": [cp.point_out(x) for x in cp.points(db, c.id)]}
+
+
+@router.post("/contacts/import")
+async def import_contacts(file: UploadFile = File(...), commit: bool = Form(False), user: User = Depends(require("contacts.manage")),
+                          db: Session = Depends(get_db)):
+    """Preview (commit=false) or save (commit=true) patients from a .csv or .xlsx file. Nothing is sent to anyone."""
+    data = await file.read(contact_import.MAX_BYTES + 1)
+    try:
+        rows = contact_import.read_rows(file.filename or "", data)
+        report = contact_import.run(db, rows, commit)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc)) from None
+    if commit:
+        audit(db, user, "contact.import", "contact", "import", {k: report[k] for k in ("total", "created", "updated", "unchanged", "skipped")})
+        db.commit()
+    else:
+        db.rollback()
+    return report
 
 
 @router.get("/contacts/duplicates")

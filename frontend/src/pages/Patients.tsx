@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button, Dialog, Field, FormDrawer, Input, KV, Note, Select, State, Textarea, toast, Values } from "../components/ui";
+import { ExtraPoints } from "../components/contactTools";
 import { TaskDrawer, TaskList } from "./Tasks";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -29,6 +30,7 @@ export function PatientForm({ c, onClose, onSaved }: { c?: any; onClose: () => v
       <Field label="Full name"><Input name="name" required minLength={2} maxLength={160} defaultValue={c?.display_name ?? ""} autoFocus /></Field>
       <div className="grid c2"><Field label="Phone" hint="With the country code, for example +237…"><Input name="phone" type="tel" pattern="\+?\d{8,15}" defaultValue={c?.phone ?? ""} /></Field><Field label="Email"><Input name="email" type="email" maxLength={200} defaultValue={c?.email ?? ""} /></Field></div>
       <div className="grid c2"><Field label="Language"><Select name="lang" opts={LANGS} defaultValue={c?.preferred_language ?? ""} /></Field><Field label="Prefers to be contacted by"><Select name="channel" opts={CHANNEL} defaultValue={c?.preferred_channel ?? ""} /></Field></div>
+      {c && <ExtraPoints c={c} />}
       <Field label="Patient number" hint="The hospital's own reference, if known."><Input name="ref" maxLength={60} defaultValue={c?.patient_ref ?? ""} /></Field>
       <Field label="Tags" hint="Separated by commas. Example: insurance, glaucoma clinic"><Input name="tags" defaultValue={(c?.tags ?? []).join(", ")} /></Field>
       {c && <>

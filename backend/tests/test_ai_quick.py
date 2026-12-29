@@ -1,7 +1,20 @@
 """One-click provider setup: the address, type and key name are fixed; only the model is chosen; the key is never read back."""
-import os
+import pytest
 
 from tests.test_api import API, admin, client  # noqa: F401  (also sets the test environment)
+
+
+@pytest.fixture(autouse=True)
+def _restore_ai_settings():
+    yield  # the test database is shared by the whole module run, so put the AI job settings and providers back
+    from sqlalchemy import delete
+    from app.db.models import AIProviderConfig
+    from app.db.session import SessionLocal
+    from app.services.common import set_setting
+    with SessionLocal() as db:
+        set_setting(db, "ai_tasks", {})
+        db.execute(delete(AIProviderConfig).where(AIProviderConfig.name == "Groq"))
+        db.commit()
 
 
 def test_groq_quick_setup_assigns_tasks_and_never_returns_the_key(client, admin, monkeypatch):  # noqa: F811

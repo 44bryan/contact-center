@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import has_permission
 from app.db.models import User
 from app.db.session import get_db
@@ -32,7 +33,7 @@ def patient_scope(user):
         return "assigned"
     if role == "Contact Centre Supervisor" and user.department_id:
         return "department"
-    if role == "Super Administrator":
+    if role == "Super Administrator" and (os.getenv("PILOT_BREAK_GLASS_USER") == user.id or get_settings().app_mode == "sandbox"):  # sandbox rehearsals only, never production
         return "all"
     return "aggregate"
 

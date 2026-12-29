@@ -358,7 +358,9 @@ def contacts(q: str | None = Query(None, max_length=100), tag: str | None = Quer
         stmt = stmt.where(func.lower(func.cast(Contact.tags, String)).like(f'%"{tag.strip().lower()}"%'))
     if q:
         like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like)))
+        from app.db.models import ContactPoint
+        extra = select(ContactPoint.contact_id).where(func.lower(ContactPoint.value).like(like))
+        stmt = stmt.where(or_(func.lower(Contact.display_name).like(like), Contact.phone.like(like), func.lower(Contact.email).like(like), Contact.id.in_(extra)))
     rows = db.scalars(stmt.order_by(Contact.created_at.desc()).limit(page.limit).offset(page.offset)).all()
     return {"items": [{**contact_out(c), "created_at": c.created_at.isoformat()} for c in rows]}
 

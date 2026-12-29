@@ -3156,6 +3156,71 @@ Saved, but GROQ_API_KEY was not found on the server yet. Add it and restart the 
 Chosen for: {x}|Choisi pour : {x}
 Text sent to an outside provider leaves this server. In test or live mode the hospital's safety limits still apply, so patient chat answers stay restricted. Use synthetic data only while testing.|Le texte envoyé à un fournisseur externe quitte ce serveur. En mode test ou réel, les limites de sécurité de l'hôpital s'appliquent toujours : les réponses du chat patient restent restreintes. N'utilisez que des données synthétiques pendant les tests.
 Add another provider|Ajouter un autre fournisseur
+Other phone numbers and emails|Autres numéros et courriels
+The phone and email above are the main ones. Messages and reminders use them. A number can belong to one patient only.|Le téléphone et le courriel ci-dessus sont les principaux. Les messages et rappels les utilisent. Un numéro ne peut appartenir qu'à un seul patient.
+No other numbers or emails.|Aucun autre numéro ni courriel.
+Make main|Rendre principal
+Main number changed|Numéro principal changé
+Label (optional)|Libellé (facultatif)
+work, spouse…|travail, conjoint…
+Number|Numéro
+Import patients|Importer des patients
+Import|Importer
+Use a CSV or Excel (.xlsx) file. The first row names the columns: Name, Phone, Email, and optionally Phone 2, Email 2, Language, Tags, Patient number, Notes. French column names work too.|Utilisez un fichier CSV ou Excel (.xlsx). La première ligne nomme les colonnes : Nom, Téléphone, Courriel, et en option Téléphone 2, Courriel 2, Langue, Étiquettes, Numéro de patient, Notes. Les noms de colonnes en anglais fonctionnent aussi.
+Numbers without a country code are read as Cameroon (+237).|Les numéros sans indicatif pays sont lus comme camerounais (+237).
+A phone number that already exists is never saved twice. The existing patient gets the new numbers and emails.|Un numéro déjà existant n'est jamais enregistré deux fois. Le patient existant reçoit les nouveaux numéros et courriels.
+Imported patients are marked “consent not recorded”. Nothing is sent to anyone.|Les patients importés sont marqués « consentement non enregistré ». Rien n'est envoyé à personne.
+Choose a file|Choisir un fichier
+Example file|Fichier d'exemple
+Check the file|Vérifier le fichier
+Preview. Nothing has been saved yet.|Aperçu. Rien n'a encore été enregistré.
+Done.|Terminé.
+Unchanged|Inchangés
+Rows that were skipped|Lignes ignorées
+Row {n}|Ligne {n}
+Import {n} patients|Importer {n} patients
+Name is missing|Le nom est manquant
+Phone or email is not valid|Téléphone ou courriel non valide
+No phone or email|Ni téléphone ni courriel
+Same phone number appears twice in the file|Le même numéro apparaît deux fois dans le fichier
+These numbers belong to two different patients. Merge them first|Ces numéros appartiennent à deux patients différents. Fusionnez-les d'abord
+This number belongs to a demonstration record|Ce numéro appartient à une fiche de démonstration
+Surveys|Questionnaires
+Your own questions, answered on a link|Vos propres questions, avec réponse via un lien
+New survey|Nouveau questionnaire
+Edit survey|Modifier le questionnaire
+Survey saved|Questionnaire enregistré
+Rating from 1 to 5|Note de 1 à 5
+Yes or no|Oui ou non
+Choose one answer|Choisir une réponse
+Free text|Texte libre
+Write questions about the visit or the service. Do not ask for medical details. Answers are anonymous: no name or number is kept with them.|Écrivez des questions sur la visite ou le service. Ne demandez pas de détails médicaux. Les réponses sont anonymes : aucun nom ni numéro n'est conservé avec elles.
+Title (French)|Titre (français)
+Introduction|Introduction
+Introduction (French)|Introduction (français)
+Question {n}|Question {n}
+Must be answered|Réponse obligatoire
+Question (French)|Question (français)
+Answer {n}|Réponse {n}
+Answer {n} (French)|Réponse {n} (français)
+Add an answer|Ajouter une réponse
+Remove this question|Supprimer cette question
+Add a question|Ajouter une question
+Thank-you message|Message de remerciement
+Thank-you message (French)|Message de remerciement (français)
+No answers yet.|Aucune réponse pour le moment.
+{n} answers|{n} réponses
+{n} answered|{n} réponses à cette question
+Average|Moyenne
+Survey|Questionnaire
+Copy link|Copier le lien
+Link copied|Lien copié
+Copy the link from the list|Copiez le lien depuis la liste
+No surveys yet|Aucun questionnaire
+Write your own questions, open the survey, then send its link to patients.|Écrivez vos propres questions, ouvrez le questionnaire, puis envoyez son lien aux patients.
+Delete this survey?|Supprimer ce questionnaire ?
+It has no answers.|Il n'a aucune réponse.
+How to send it: open the survey, copy its link, and put the link in a campaign, a newsletter or a WhatsApp broadcast. Those already respect consent and approval, and they say “simulated” until real sending is switched on. The link works for anyone who has it, so share it only with patients.|Comment l'envoyer : ouvrez le questionnaire, copiez son lien et placez-le dans une campagne, une newsletter ou une diffusion WhatsApp. Celles-ci respectent déjà le consentement et l'approbation, et indiquent « simulé » tant que l'envoi réel n'est pas activé. Le lien fonctionne pour toute personne qui l'a : ne le partagez qu'avec des patients.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

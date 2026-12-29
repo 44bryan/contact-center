@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ClipboardCheck, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  Activity, ClipboardCheck, ClipboardList, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LogOut, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle, FileText,
@@ -49,6 +49,7 @@ const WhatsAppBroadcastPage=lazy(()=> import("./pages/Extras").then(m => ({ defa
 const Appointments       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Appointments })));
 const Services           = lazy(() => import("./pages/Operations").then(m => ({ default: m.Services })));
 const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ default: m.Tickets })));
+const SurveysPage = lazy(() => import("./pages/Surveys").then(m => ({ default: m.Surveys })));
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
@@ -81,6 +82,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"], also: ["dashboard.view","settings.manage"],           element: <OutreachPage /> }] },
   { section: "Marketing", items: [
     { path: "/campaigns",      label: "Campaigns",           icon: Megaphone,       perms: ["settings.manage"],             element: <CampaignsPage /> },
+    { path: "/surveys",        label: "Surveys",             icon: ClipboardList,   perms: ["campaigns.view","campaigns.manage","settings.manage"], element: <SurveysPage /> },
     { path: "/newsletters/email",label:"Newsletters",        icon: Mail,            perms: ["settings.manage"],             element: <EmailNewsletterPage /> },
     { path: "/newsletters/whatsapp",label:"WhatsApp",        icon:Send,             perms: ["settings.manage"],             element: <WhatsAppBroadcastPage /> },
     { path: "/whatsapp-templates", label: "WhatsApp Templates", icon: FileText, perms: ["whatsapp_templates.view","whatsapp_templates.manage","settings.manage"], element: <WhatsAppTemplatesPage /> },

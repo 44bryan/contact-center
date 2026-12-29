@@ -11,7 +11,7 @@ import re
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, synonym
 
 from app.core.security import utcnow
@@ -95,6 +95,22 @@ class Contact(Base):
     merged_phone: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)  # the number it had, so new messages find the survivor
     merge_snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = created()
+
+
+class ContactPoint(Base):
+    """An extra phone number or email address for a patient. The first of each stays on the contact itself; any others live here.
+    A phone number can belong to only one patient (checked here and in the application); an email only once per patient."""
+    __tablename__ = "contact_points"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # phone | email
+    value: Mapped[str] = mapped_column(String(200))
+    label: Mapped[str] = mapped_column(String(40), default="", server_default="")  # for example "work", "spouse"
+    created_at: Mapped[datetime] = created()
+    __table_args__ = (
+        Index("uq_contact_point_phone", "value", unique=True, sqlite_where=text("kind = 'phone'"), postgresql_where=text("kind = 'phone'")),
+        Index("uq_contact_point_email", "contact_id", "value", unique=True, sqlite_where=text("kind = 'email'"), postgresql_where=text("kind = 'email'")),
+    )
 
 
 class Conversation(Base):
@@ -430,6 +446,51 @@ class SurveyResponse(Base):
     rating: Mapped[int] = mapped_column(Integer)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = created()
+
+
+class Survey(Base):
+    """A questionnaire written by staff. Patients answer on a public page reached by a link, without signing in. Answers are anonymous."""
+    __tablename__ = "surveys"
+    id: Mapped[str] = pk()
+    slug: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    title_fr: Mapped[str] = mapped_column(String(200), default="")
+    intro: Mapped[str] = mapped_column(Text, default="")
+    intro_fr: Mapped[str] = mapped_column(Text, default="")
+    thanks: Mapped[str] = mapped_column(Text, default="")
+    thanks_fr: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(10), default="draft", index=True)  # draft | open | closed
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class SurveyQuestion(Base):
+    __tablename__ = "survey_questions"
+    id: Mapped[str] = pk()
+    survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    kind: Mapped[str] = mapped_column(String(10))  # rating (1-5) | yesno | choice | text
+    text: Mapped[str] = mapped_column(String(300))
+    text_fr: Mapped[str] = mapped_column(String(300), default="")
+    options: Mapped[list] = mapped_column(JSON, default=list)  # choice: [{"en": "...", "fr": "..."}]
+    required: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class SurveySubmission(Base):
+    __tablename__ = "survey_submissions"
+    id: Mapped[str] = pk()
+    survey_id: Mapped[str] = mapped_column(ForeignKey("surveys.id"), index=True)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    created_at: Mapped[datetime] = created()
+
+
+class SurveyAnswer(Base):
+    __tablename__ = "survey_answers"
+    id: Mapped[str] = pk()
+    submission_id: Mapped[str] = mapped_column(ForeignKey("survey_submissions.id"), index=True)
+    question_id: Mapped[str] = mapped_column(ForeignKey("survey_questions.id"), index=True)
+    number: Mapped[int | None] = mapped_column(Integer, nullable=True)  # rating 1-5, yes=1/no=0, or the chosen option's index
+    text: Mapped[str] = mapped_column(Text, default="")
 
 
 class BackupRecord(Base):

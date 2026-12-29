@@ -13,7 +13,7 @@ export function QuickGroq() {
   const r = go.data as any;
   return (
     <Panel title="Connect Groq" sub="Free to try. Three steps.">
-      <ol className="stack g8 small" style={{ margin: 0, paddingLeft: 18 }}>
+      <ol className="stack g8 small" style={{ margin: 0, paddingLeft: 18, listStyleType: "decimal" }}>
         <li>{t("Create a free key at console.groq.com.")}</li>
         <li>{t("Put it in the server settings (Render, Environment) as GROQ_API_KEY. Never type it here or send it in a message.")}</li>
         <li>{t("Choose the model below and press Connect. The address and type are filled in for you.")}</li>

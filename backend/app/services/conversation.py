@@ -163,6 +163,10 @@ def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) 
     if contact is None:  # a number that belonged to a record merged into another finds the surviving one
         old = db.scalar(select(Contact).where(Contact.merged_phone == sender, Contact.merged_into_id.is_not(None)))
         contact = db.get(Contact, old.merged_into_id) if old else None
+    if contact is None:  # an extra number of a patient (a second phone, a spouse's number) finds the same patient
+        from app.db.models import ContactPoint
+        pid = db.scalar(select(ContactPoint.contact_id).where(ContactPoint.kind == "phone", ContactPoint.value.in_({sender, "+" + sender.lstrip("+")})).limit(1))
+        contact = db.get(Contact, pid) if pid else None
     if contact is None:
         contact = Contact(phone=sender, display_name=name or "", is_synthetic=synthetic)
         db.add(contact)
