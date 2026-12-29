@@ -9,7 +9,7 @@ import { Button, failed, Field, KV, LoadError, Sect, Select, Skeleton, toast } f
 
 const AVAILABILITY: Record<string, string> = { available: "Available", busy: "Busy", away: "Away", offline: "Offline", in_call: "In a call" };
 const PRIORITY: [string, string][] = [["low", "Low"], ["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]];
-const useAssist = (id: string, on: boolean) => useQuery({ queryKey: ["assist", id], queryFn: () => api(`/conversations/${id}/assist`), enabled: on, staleTime: 0 });
+export const useAssist = (id: string, on: boolean) => useQuery({ queryKey: ["assist", id], queryFn: () => api(`/conversations/${id}/assist`), enabled: on, staleTime: 0 });
 
 /** Who handles the conversation, how urgent it is, and what happened so far. */
 export function Handover({ c }: { c: any }) {

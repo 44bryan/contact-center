@@ -32,10 +32,10 @@ try {
 
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   fs.writeFileSync('e2e/shots/_tiny.png', png);
-  await p.locator('input[type=file]').setInputFiles('e2e/shots/_tiny.png');
+  await p.locator('input[type=file][accept^="image/png"]').setInputFiles('e2e/shots/_tiny.png');
   await p.waitForSelector('.msg.out img', { timeout: 8000 });
   ok(await p.locator('.msg.out img').first().evaluate((i) => i.complete && i.naturalWidth > 0), 'an attached image is shown, fetched with the sign-in');
-  await p.locator('input[type=file]').setInputFiles({ name: 'terms.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ\x90\x00\x00\x00') });
+  await p.locator('input[type=file][accept*="pdf"]').setInputFiles({ name: 'terms.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ\x90\x00\x00\x00') });
   await p.getByText(/Only images/).waitFor();
   ok(true, 'a file type that is not allowed is refused with a plain message');
 

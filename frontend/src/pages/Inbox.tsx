@@ -1,12 +1,13 @@
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
 import { SavedSummary } from "../components/summary";
 import { Handover, SuggestedReplies } from "../components/workspace";
 import { deptName, patientName, SlaChip, useDepartments, useOpenConversation, useStaff } from "../components/records";
-import { MediaTools, MediaView } from "../components/media";
+import { AttachMenu, EmojiButton, useVoice, VoiceBar } from "../components/composer";
+import { MediaView } from "../components/media";
 import { TemplateSender, WindowBadge } from "../components/whatsappTemplates";
 import { Duplicates, PatientForm, ProfileExtras } from "./Patients";
 import { TaskDrawer, TaskList } from "./Tasks";
@@ -146,6 +147,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
   };
   const send = useMutation({ mutationKey: ["reply", id], mutationFn: (m: { body: string; note: boolean; key?: string }) => api(`/conversations/${id}/messages`, { body: { body: m.body, note: m.note, idempotency_key: m.note ? undefined : replyToken(m.body) } }), onSuccess: (_, m) => { if (!m.note) request.current = { id, body: "", token: newKey() }; if (m.key) { drafts.delete(m.key); setBody(""); } }, onSettled: done });
   const [tpl, setTpl] = useState(false);
+  const voice = useVoice(id, note, () => done());
   const retryTpl = useMutation({ mutationFn: (mid: string) => api(`/conversations/${id}/messages/${mid}/template-retry`, { method: "POST" }), onError: failed, onSettled: done });
   const sending = useIsMutating({ mutationKey: ["reply", id] }) > 0; // also true after the user left and came back
   const c = q.data, last = c?.messages?.at(-1)?.id;
@@ -157,6 +159,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
   const mine = c.control === "human" && c.assigned_user_id === user!.id, other = !!c.assigned_user_id && !mine, closed = c.status === "resolved" || c.status === "closed";
   const reply = can("conversations.reply"), canSend = note || (mine && !closed), busy = sending || act.isPending, name = patientName(c.contact);
   const why = closed ? "This conversation is resolved. You can still add an internal note." : other ? "Another member of staff is answering this patient." : "Take over to reply. The AI assistant stops answering when you do.";
+  const addText = (e: string) => { const el = box.current, a = el?.selectionStart ?? body.length, z = el?.selectionEnd ?? body.length; write(body.slice(0, a) + e + body.slice(z)); requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(a + e.length, a + e.length); }); };
   const submit = () => { if (body.trim() && canSend && !busy) send.mutate({ body, note, key }); else box.current?.focus(); };
   let day = ""; const shown = new Set<string>();
   return (
@@ -201,19 +204,19 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
         <form className={`composer stack g8${note ? " isnote" : ""}`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {!canSend && <p className="small sec">{t(why)}</p>}
           <div className="sendrow">
-          <button type="button" className="iconbtn notebtn" aria-pressed={note} disabled={sending} aria-label={t("Internal note")} title={t(note ? "Writing an internal note: only staff see it. Press to reply to the patient again." : "Write an internal note instead of a reply")} onClick={() => mode(!note)}><Lock size={20} strokeWidth={1.75} aria-hidden="true" /></button>
-          <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
-            onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
-            <Button type="submit" kind="primary" className="sendbtn" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}><span className="slabel">{t(note ? "Add note" : SEND[c.channel] ?? "Send reply")}</span></Button>
+            {voice.active ? <VoiceBar v={voice} note={note} /> : <>
+              {canSend && <EmojiButton disabled={sending} onPick={(e) => addText(e)} />}
+              {canSend && <AttachMenu id={id} note={note} canMedia={!!c.can_send_media} french={(c.language || c.contact.preferred_language) === "fr"} disabled={busy || voice.send.isPending} onFile={voice.file} onText={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
+              <button type="button" className="iconbtn notebtn" aria-pressed={note} disabled={sending} aria-label={t("Internal note")} title={t(note ? "Writing an internal note: only staff see it. Press to reply to the patient again." : "Write an internal note instead of a reply")} onClick={() => mode(!note)}><Lock size={20} strokeWidth={1.75} aria-hidden="true" /></button>
+              <Textarea ref={box} rows={1} maxLength={4000} onInput={(e) => { const x = e.currentTarget; x.style.height = "auto"; x.style.height = `${Math.min(x.scrollHeight, 160)}px`; }} value={body} disabled={!canSend || sending} style={note ? { borderStyle: "dashed" } : undefined} aria-label={t(note ? "Internal note" : "Reply to patient")} placeholder={note ? "Only staff can see this note" : "Write a reply"}
+                onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } else if (e.key === "Enter" && slash !== null && !note && found.length) { e.preventDefault(); insert(found[0]); } else if (e.key === "Escape" && slash !== null) { e.preventDefault(); write(""); } }} />
+              {canSend && !body.trim() && (note || c.can_send_media) && !sending
+                ? <IconButton icon={Mic} label="Record a voice note" className="micbtn" disabled={busy} onClick={voice.start} />
+                : <Button type="submit" kind="primary" className="sendbtn" icon={note ? Lock : Send} busy={sending} disabled={!canSend || busy || !body.trim()}><span className="slabel">{t(note ? "Add note" : SEND[c.channel] ?? "Send reply")}</span></Button>}
+            </>}
           </div>
           {slash !== null && !note && canSend && <div className="popbox" role="listbox" aria-label={t("Saved replies")} style={{ position: "static", maxHeight: 220, overflow: "auto" }}>{found.length ? found.map((r) => <button key={r.id} type="button" role="option" aria-selected={false} onClick={() => insert(r)}><b className="b">{r.title}</b>{r.category && <span className="cap mut"> {r.category}</span>}<span className="small sec trunc" style={{ display: "block" }}>{fillReply(pickText(r), c?.contact?.display_name || "", user!.full_name)}</span></button>) : <p className="small sec" style={{ padding: 12 }}>{t(sr.isLoading ? "Loading…" : "No saved reply matches. Press Escape to write freely.")}</p>}<p className="cap mut" style={{ padding: "4px 12px" }}>{t("Enter picks the first one.")}</p></div>}
           <ErrorNote error={send.error} />
-          <div className="row">
-            {canSend && (note || c.can_send_media) && <MediaTools id={id} note={note} disabled={busy} onSent={done} />}
-            {!note && canSend && <SavedReplies french={(c.language || c.contact.preferred_language) === "fr"} onPick={(s) => { const f = fillReply(s, c.contact.display_name || "", user!.full_name); write(body.trim() ? `${body}\n${f}` : f); box.current?.focus(); }} />}
-            {!note && canSend && <SuggestedReplies id={id} onPick={(s) => { write(body.trim() ? `${body}\n${s}` : s); box.current?.focus(); }} />}
-            <span className="end cap mut sendhint">{t("Ctrl + Enter to send")}</span>
-          </div>
         </form>
       )}
     </section>
