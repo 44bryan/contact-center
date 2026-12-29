@@ -3434,6 +3434,11 @@ Neutral Graphite|Graphite neutre
 Clean enterprise greys that let the figures stand out.|Des gris sobres qui mettent les chiffres en valeur.
 Black borders and the strongest text, for low vision.|Bordures noires et texte le plus contrasté, pour la basse vision.
 Device|Appareil
+Automatic sending|Envoi automatique
+Off by default. Only patients who agreed to messages, only within these hours (Cameroon time), each update once.|Désactivé par défaut. Uniquement les patients ayant accepté les messages, uniquement dans ces heures (heure du Cameroun), chaque mise à jour une seule fois.
+Send updates automatically|Envoyer les mises à jour automatiquement
+Until|Jusqu'à
+A surgery message only says that there is an update. The patient replies STATUS and passes the EHR number and date of birth check to see it. Outside the 24-hour chat window an approved template is used: approve surgery_update_notice and optical_ready_notice in WhatsApp templates. Anything that cannot be sent stays in the list below.|Un message de chirurgie indique seulement qu'il y a du nouveau. Le patient répond STATUT et passe la vérification du numéro EHR et de la date de naissance pour le voir. Hors de la fenêtre de 24 heures, un modèle approuvé est utilisé : approuvez surgery_update_notice et optical_ready_notice dans les modèles WhatsApp. Ce qui ne peut pas être envoyé reste dans la liste ci-dessous.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

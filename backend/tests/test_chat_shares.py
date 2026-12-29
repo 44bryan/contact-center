@@ -43,3 +43,19 @@ def test_shares_and_poll_answers(client, admin):  # noqa: F811
     msgs = client.get(f"{API}/conversations/{cid}", headers=admin).json()["messages"]
     votes = [m["meta"]["share"]["votes"] for m in msgs if (m["meta"].get("share") or {}).get("kind") == "poll"][0]
     assert list(votes.values()) == [2]
+
+
+def test_location_and_contact_go_as_real_whatsapp_messages():
+    """A map pin and a contact card are sent with WhatsApp's own message types; anything else stays text."""
+    import json
+    from unittest import mock
+    from app.channels.whatsapp import WhatsAppCloudSender
+    s = WhatsAppCloudSender("t", "123", "v20.0")
+    sent = []
+    with mock.patch.object(WhatsAppCloudSender, "_post", lambda self, p: sent.append(p) or {"ok": True, "status": "sent", "external_id": "x"}):
+        s.send_native("+237677000000", {"kind": "location", "lat": 3.85, "lng": 11.5, "name": "Hospital", "address": "Yaoundé"}, "txt")
+        s.send_native("+237677000000", {"kind": "contact", "name": "Reception", "phone": "+237677000001"}, "txt")
+        s.send_native("+237677000000", {"kind": "poll"}, "poll text")
+    assert sent[0]["type"] == "location" and sent[0]["location"]["latitude"] == 3.85
+    assert sent[1]["type"] == "contacts" and sent[1]["contacts"][0]["phones"][0]["phone"] == "+237677000001"
+    assert sent[2]["type"] == "text"

@@ -302,11 +302,11 @@ def test_paused_template_is_flagged_warned_and_blocks_sending(client, admin, tea
 def test_seed_is_idempotent_neutral_and_never_approved(client, admin, team):  # noqa: F811
     from app.services import whatsapp_templates as wt
     r1 = client.post(f"{API}/whatsapp-templates/seed", headers=admin).json()
-    assert r1["created"] == 18 and r1["existing"] == 0
+    assert r1["created"] == 22 and r1["existing"] == 0
     r2 = client.post(f"{API}/whatsapp-templates/seed", headers=admin).json()
-    assert r2["created"] == 0 and r2["existing"] == 18
+    assert r2["created"] == 0 and r2["existing"] == 22
     seeded = [t for t in client.get(f"{API}/whatsapp-templates", headers=admin).json()["items"] if t["seed_key"]]
-    assert len(seeded) == 18
+    assert len(seeded) == 22
     assert {t["origin_status"] for t in seeded} == {"LOCAL_DRAFT"} and not any(t["wording_approved"] or t["usable"] for t in seeded)
     names = {t["name"] for t in seeded}
     assert names == {"appointment_confirmation", "appointment_reminder", "appointment_rescheduling", "missed_appointment_followup", "optical_order_collection",

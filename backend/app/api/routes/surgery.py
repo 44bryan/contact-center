@@ -151,6 +151,30 @@ def notice_out(n: UpdateNotice, c: Contact | None) -> dict:
             "language": (c.preferred_language if c else None) or "fr"}
 
 
+class AutoIn(BaseModel):
+    enabled: bool
+    start_hour: int = Field(ge=0, le=23)
+    end_hour: int = Field(ge=1, le=24)
+
+
+@router.get("/updates/auto")
+def auto_get(_: User = Depends(VIEW), db: Session = Depends(get_db)):
+    from app.services.updates import config
+    c = config(db)
+    return {k: c[k] for k in ("enabled", "start_hour", "end_hour")}
+
+
+@router.put("/updates/auto")
+def auto_set(body: AutoIn, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    from app.services.common import set_setting
+    from app.services.updates import config
+    c = {**config(db), **body.model_dump()}
+    set_setting(db, "auto_updates", c)
+    audit(db, user, "updates.auto", "setting", "auto_updates", body.model_dump())
+    db.commit()
+    return {k: c[k] for k in ("enabled", "start_hour", "end_hour")}
+
+
 @router.get("/updates")
 def updates(status: str = "pending", page: Page = Depends(), _: User = Depends(VIEW), db: Session = Depends(get_db)):
     rows = db.execute(select(UpdateNotice, Contact).outerjoin(Contact, Contact.id == UpdateNotice.contact_id).where(UpdateNotice.status == status)

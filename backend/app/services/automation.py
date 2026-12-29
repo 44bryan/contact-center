@@ -97,13 +97,14 @@ def run_all(db: Session) -> None:
     from app.services.briefing import run_briefing
     from app.services.mail import run_incoming, run_scheduled
     from app.services.outbound import run_outbound
+    from app.services.updates import run_updates
     from app.services.routing import run_routing
     from app.services.sla import run_sla
     from app.services.tasks import run_tasks
     from app.services.workflows import run_workflows
     from app.services.governance import run_governance
     failed_jobs: list[str] = []
-    for name, job in (("automation", run_automation), ("reply targets", run_sla), ("bulk messages", run_outbound),
+    for name, job in (("automation", run_automation), ("reply targets", run_sla), ("bulk messages", run_outbound), ("patient updates", run_updates),
                       ("routing", run_routing),
                       ("scheduled email", run_scheduled), ("incoming email", run_incoming),
                       ("AI limits", run_limit_alert), ("AI budget", run_budget_alert), ("morning briefing", run_briefing), ("follow-up tasks", run_tasks), ("workflows", run_workflows), ("data governance notices", run_governance)):

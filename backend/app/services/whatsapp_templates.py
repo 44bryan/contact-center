@@ -746,6 +746,12 @@ SEEDS: list[dict] = [
         "vars": _v(("patient_first_name", "Amina"), ("order_reference", "OPT-1042"), ("location", "the optical shop"))},
      "fr": {"body": "Bonjour {{1}}, votre commande d'optique {{2}} est prête à être retirée à {{3}}. Merci de vous munir de votre reçu de commande.",
             "vars": _v(("patient_first_name", "Amina"), ("order_reference", "OPT-1042"), ("location", "la boutique d'optique"))}},
+    {"key": "surgery_update_notice", "category": "UTILITY", "en": {
+        "body": "Hello, there is an update on your surgery file at the " + HOSPITAL + ". Reply STATUS to see it securely.", "vars": []},
+     "fr": {"body": "Bonjour, il y a du nouveau sur votre dossier d'intervention à l'" + HOSPITAL + ". Répondez STATUT pour le voir en toute sécurité.", "vars": []}},
+    {"key": "optical_ready_notice", "category": "UTILITY", "en": {
+        "body": "Hello, your glasses are ready for collection at the optical shop of the " + HOSPITAL + ". Please bring your order receipt.", "vars": []},
+     "fr": {"body": "Bonjour, vos lunettes sont prêtes à être retirées à la boutique d'optique de l'" + HOSPITAL + ". Merci de vous munir de votre reçu de commande.", "vars": []}},
     {"key": "administrative_followup", "category": "UTILITY", "en": {
         "body": "Hello {{1}}, the administration of the " + HOSPITAL + " would like to speak with you about a pending administrative matter. Please call us or reply to this message at a convenient time.",
         "vars": _v(("patient_first_name", "Amina"))},

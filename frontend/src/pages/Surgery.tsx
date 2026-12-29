@@ -5,7 +5,7 @@ import { ClipboardList, Copy, MessageCircle, Plus, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ContactPicker } from "../components/records";
-import { Badge, Button, Dialog, Field, FormDrawer, Input, Note, PageHead, Panel, Select, Status, Table, Tabs, Textarea, failed, toast } from "../components/ui";
+import { Badge, Button, Dialog, Field, FormDrawer, Input, Note, PageHead, Panel, Select, Status, Table, Tabs, Textarea, Toggle, failed, toast } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { date, utc, when } from "../lib/format";
@@ -33,6 +33,20 @@ function ImportCases({ onClose }: { onClose: () => void }) {
   );
 }
 
+function AutoSend() {
+  const { t, can } = useApp(); const qc = useQueryClient(); const q = useQuery<any>({ queryKey: ["updates", "auto"], queryFn: () => api("/updates/auto") }); const c = q.data;
+  const save = useMutation({ mutationFn: (b: any) => api("/updates/auto", { method: "PUT", body: b }), onSuccess: () => toast("Saved"), onError: failed, onSettled: () => qc.invalidateQueries({ queryKey: ["updates", "auto"] }) });
+  if (!c) return null; const hours = Array.from({ length: 24 }, (_, i): [string, string] => [String(i), `${String(i).padStart(2, "0")}:00`]); const mg = can("settings.manage");
+  return (
+    <Panel title="Automatic sending" sub="Off by default. Only patients who agreed to messages, only within these hours (Cameroon time), each update once.">
+      <div className="row wrap"><Toggle label="Send updates automatically" checked={c.enabled} disabled={!mg || save.isPending} onChange={(e) => save.mutate({ ...c, enabled: e.target.checked })} />
+        <Select fit label="From" value={String(c.start_hour)} disabled={!mg} opts={hours} onChange={(e) => save.mutate({ ...c, start_hour: Number(e.target.value) })} />
+        <Select fit label="Until" value={String(c.end_hour)} disabled={!mg} opts={[...hours.slice(1), ["24", "24:00"]]} onChange={(e) => save.mutate({ ...c, end_hour: Number(e.target.value) })} /></div>
+      <p className="small sec">{t("A surgery message only says that there is an update. The patient replies STATUS and passes the EHR number and date of birth check to see it. Outside the 24-hour chat window an approved template is used: approve surgery_update_notice and optical_ready_notice in WhatsApp templates. Anything that cannot be sent stays in the list below.")}</p>
+    </Panel>
+  );
+}
+
 function Updates() {
   const { t, can } = useApp(); const qc = useQueryClient(); const go = useNavigate();
   const q = useQuery<any>({ queryKey: ["updates"], queryFn: () => api("/updates?status=pending&limit=100") }); const items: any[] = q.data?.items ?? [];
@@ -41,6 +55,7 @@ function Updates() {
   const text = (n: any) => (n.language === "en" ? n.text_en : n.text_fr);
   return (
     <>
+      <AutoSend />
       <Note>{t("A change of stage or date, or glasses becoming ready, appears here. Open the patient's chat and send the approved message (or this text within 24 hours of their last message), then press Sent. Nothing is sent from this list.")}</Note>
       <Panel title="Updates to send" flush q={q} empty={!!q.data && !items.length && { icon: ClipboardList, title: "Nothing waiting", text: "When a surgery stage, a date or a glasses order changes, the update to tell the patient appears here." }}>
         <Table caption="Updates to send" rows={items} rowKey={(n) => n.id} cols={[

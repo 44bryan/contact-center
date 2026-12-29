@@ -93,6 +93,10 @@ class MockWhatsAppSender:
         self.sent.append({"to": to, "body": body})
         return {"ok": True, "external_id": None, "status": "simulated"}
 
+    def send_native(self, to: str, share: dict, fallback: str) -> dict:
+        self.sent.append({"to": to, "native": share.get("kind"), "body": fallback})
+        return {"ok": True, "external_id": None, "status": "simulated"}
+
     def send_template(self, to: str, name: str, language_code: str, components: list | None = None) -> dict:
         self.sent.append({"to": to, "template": name, "language": language_code, "components": components or []})
         return {"ok": True, "external_id": None, "status": "simulated"}
@@ -134,6 +138,21 @@ class WhatsAppCloudSender:
 
     def send_text(self, to: str, body: str) -> dict:
         return self._post({"messaging_product": "whatsapp", "to": to, "type": "text", "text": {"body": body[:4096]}})
+
+    def send_native(self, to: str, share: dict, fallback: str) -> dict:
+        """A real WhatsApp map pin or contact card. Anything else goes as text."""
+        if share.get("kind") == "location":
+            loc = {"latitude": share["lat"], "longitude": share["lng"]}
+            if share.get("name"):
+                loc["name"] = share["name"][:100]
+            if share.get("address"):
+                loc["address"] = share["address"][:200]
+            return self._post({"messaging_product": "whatsapp", "to": to, "type": "location", "location": loc})
+        if share.get("kind") == "contact":
+            n = share["name"][:100]
+            return self._post({"messaging_product": "whatsapp", "to": to, "type": "contacts",
+                               "contacts": [{"name": {"formatted_name": n, "first_name": n}, "phones": [{"phone": share["phone"], "type": "CELL"}]}]})
+        return self.send_text(to, fallback)
 
     def send_template(self, to: str, name: str, language_code: str, components: list | None = None) -> dict:
         template = {"name": name, "language": {"code": language_code}}

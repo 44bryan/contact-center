@@ -691,7 +691,11 @@ def share(conv_id: str, body: ShareIn, user: User = Depends(require("conversatio
     the 24-hour window, blocked contacts, take-over and delivery status. Meta has no native poll or event message, so those are text."""
     from app.services import chat_state
     text, details = chat_state.share_text(body.kind, body.data)
-    out = send_message(conv_id, MessageIn(body=text, idempotency_key=body.idempotency_key, note=body.note), user, db)
+    token = svc.NATIVE_SHARE.set(details if details.get("kind") in ("location", "contact") and not body.note else None)  # a real map pin or contact card
+    try:
+        out = send_message(conv_id, MessageIn(body=text, idempotency_key=body.idempotency_key, note=body.note), user, db)
+    finally:
+        svc.NATIVE_SHARE.reset(token)
     m = db.get(Message, out["id"])
     m.meta = {**(m.meta or {}), "share": details}
     db.commit()

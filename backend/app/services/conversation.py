@@ -9,6 +9,7 @@ Guarantees:
 from __future__ import annotations
 
 import logging
+import contextvars
 import os
 from urllib.parse import urlsplit
 import re
@@ -111,6 +112,9 @@ def _sender(channel: str):
     return MockWhatsAppSender()
 
 
+NATIVE_SHARE: contextvars.ContextVar = contextvars.ContextVar("native_share", default=None)  # a location or contact card being sent as a real WhatsApp message
+
+
 def deliver(conv: Conversation, body: str) -> dict:
     """Send an outbound message through the conversation's channel. Non-live channels are marked 'simulated'."""
     if conv.is_synthetic or conv.is_test or conv.channel == "playground":
@@ -127,7 +131,10 @@ def deliver(conv: Conversation, body: str) -> dict:
         return HttpSmsSender(s.sms_api_url, s.sms_api_token, s.sms_field_to, s.sms_field_text, s.sms_sender_id).send_text(
             conv.contact.phone or "", body)
     try:
-        return _sender(conv.channel).send_text(conv.contact.phone or "", body)
+        sender, share = _sender(conv.channel), NATIVE_SHARE.get()
+        if share and conv.channel == "whatsapp":
+            return sender.send_native(conv.contact.phone or "", share, body)
+        return sender.send_text(conv.contact.phone or "", body)
     except Exception as exc:  # noqa: BLE001 - delivery problems are recorded on the message, not raised
         log.exception("delivery failed")
         return {"ok": False, "external_id": None, "status": "unknown", "error": "Delivery outcome unknown"}
