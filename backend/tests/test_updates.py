@@ -9,7 +9,8 @@ from tests.test_api import API, admin, client  # noqa: F401
 def test_auto_updates(client, admin, monkeypatch):  # noqa: F811
     from app.db.models import Contact, Message, UpdateNotice
     from app.db.session import SessionLocal
-    from app.services import updates
+    from app.services import updates, whatsapp_templates as wat
+    monkeypatch.setattr(wat, "blocked_reason", lambda *a, **k: None)  # the template check has its own tests
     with SessionLocal() as db:
         yes = Contact(display_name="Auto Yes", phone="+237677811001", consent_status="opted_in", is_synthetic=True)
         no = Contact(display_name="Auto No", phone="+237677811002", consent_status="unknown", is_synthetic=True)
