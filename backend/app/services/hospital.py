@@ -225,6 +225,13 @@ class DbHospitalBackend:
         return {"ref": t.ref}
 
 
+    def get_surgery_status(self, contact_id: str, ehr_number: str, date_of_birth: str, language: str) -> dict:
+        """The status of this patient's surgery, only when the EHR number and date of birth both match the registration. Returns ready-to-send text."""
+        from app.services import surgery
+        res = surgery.lookup(self.db, contact_id, ehr_number, date_of_birth)
+        return {"ok": res["ok"], "locked": res["locked"], "text": "\n\n".join(surgery.patient_text(c, language if language in ("en", "fr") else "en") for c in res["cases"])}
+
+
 class DbIdentity:
     """OTP verification. Demo mode: the code goes to the mock SMS outbox. Other modes: the code is sent through the
     configured HTTP SMS gateway (SMS_API_URL); without one, verification is unavailable and a human takes over.

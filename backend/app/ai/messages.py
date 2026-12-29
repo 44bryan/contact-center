@@ -148,6 +148,19 @@ M["clarify"] = {"en": "I'm not sure I understand. Could you give me a few more d
                 "fr": "Je ne suis pas sûr de bien comprendre. Pouvez-vous me donner un peu plus de détails ? Vous pouvez aussi écrire « agent » et un membre de notre équipe prendra le relais."}
 
 
+M.update({
+    "status_ask_ehr": {"en": "I can tell you where your surgery file stands. First, for your safety, please send your EHR number (the patient number on your registration card).",
+                       "fr": "Je peux vous dire où en est votre dossier d'intervention. D'abord, pour votre sécurité, merci de m'envoyer votre numéro de dossier EHR (le numéro patient de votre carte d'enregistrement)."},
+    "status_ask_dob": {"en": "Thank you. Now your date of birth, for example 14/03/1985.", "fr": "Merci. Maintenant votre date de naissance, par exemple 14/03/1985."},
+    "status_found": {"en": "Thank you, I found your file. Here is where it stands:\n{text}\nFor costs or any medical question, our team will answer you directly. Is there anything else I can help with?",
+                     "fr": "Merci, j'ai trouvé votre dossier. Voici où il en est :\n{text}\nPour les coûts ou toute question médicale, notre équipe vous répondra directement. Puis-je vous aider pour autre chose ?"},
+    "status_not_found": {"en": "I could not match those details to a file. Please check them and try again, or write \"agent\" and the admissions team will help you.",
+                         "fr": "Je n'ai pas pu associer ces informations à un dossier. Vérifiez-les et réessayez, ou écrivez « agent » et le service des admissions vous aidera."},
+    "status_locked": {"en": "For your safety I cannot check more details here right now. I am passing you to the admissions team, who will help you.",
+                      "fr": "Pour votre sécurité, je ne peux pas vérifier d'autres informations ici pour le moment. Je vous passe le service des admissions, qui vous aidera."},
+})
+
+
 def msg(key: str, lang: str, **kw) -> str:
     text = M[key].get(lang) or M[key]["en"]
     return text.format(**kw) if kw else text

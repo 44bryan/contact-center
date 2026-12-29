@@ -36,14 +36,14 @@ Rules you must always follow:
 
 LANG_NAMES = {"en": "English", "fr": "French"}
 INFO_INTENTS = {"price", "services", "optical"}  # answered in the middle of a request without losing it
-ADVANCED_INTENTS = {"knowledge", "optical", "admission", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
+ADVANCED_INTENTS = {"knowledge", "surgery_status", "optical", "admission", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
 FLOW_INTENT = {"book": "appointment_book", "cancel": "appointment_cancel", "reschedule": "appointment_reschedule", "verify": "identity_verification", "complaint": "complaint"}
-STRONG_INTENTS = {"optical", "admission", "price", "services", "complaint", "appointment_book", "appointment_view", "appointment_cancel",
+STRONG_INTENTS = {"surgery_status", "optical", "admission", "price", "services", "complaint", "appointment_book", "appointment_view", "appointment_cancel",
                   "appointment_reschedule"}
 INTENT_AGENT = {
     "appointment_book": "appointments", "appointment_view": "appointments", "appointment_cancel": "appointments",
     "appointment_reschedule": "appointments",
-    "price": "pricing", "services": "services", "optical": "services", "admission": "general", "complaint": "complaints", "human": "escalation",
+    "price": "pricing", "services": "services", "optical": "services", "admission": "general", "surgery_status": "general", "complaint": "complaints", "human": "escalation",
 }
 
 
@@ -60,7 +60,7 @@ class AgentProfile:
 
 
 DEFAULT_AGENTS: dict[str, AgentProfile] = {
-    "general": AgentProfile("general", "General hospital assistant", allowed_tools={"get_departments", "get_hospital_services", "get_optical_orders", "create_admission_inquiry"}),
+    "general": AgentProfile("general", "General hospital assistant", allowed_tools={"get_departments", "get_hospital_services", "get_optical_orders", "create_admission_inquiry", "get_surgery_status"}),
     "appointments": AgentProfile("appointments", "Appointment management agent", allowed_tools={
         "get_departments", "get_available_appointments", "book_appointment", "get_appointment",
         "get_patient_appointments", "cancel_appointment", "reschedule_appointment"}),
@@ -68,7 +68,7 @@ DEFAULT_AGENTS: dict[str, AgentProfile] = {
     "services": AgentProfile("services", "Hospital services information agent", allowed_tools={"get_departments", "get_hospital_services"}),
     "complaints": AgentProfile("complaints", "Patient complaint management agent", allowed_tools={"create_complaint"}),
     "escalation": AgentProfile("escalation", "Human escalation coordinator"),
-    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price", "get_available_appointments", "book_appointment", "get_appointment", "get_patient_appointments", "cancel_appointment", "reschedule_appointment", "get_optical_orders", "create_admission_inquiry"}, temperature=0.4, max_tokens=600),
+    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price", "get_available_appointments", "book_appointment", "get_appointment", "get_patient_appointments", "cancel_appointment", "reschedule_appointment", "get_optical_orders", "create_admission_inquiry", "get_surgery_status"}, temperature=0.4, max_tokens=600),
 }
 
 
@@ -270,6 +270,8 @@ class Orchestrator:
             self._escalate(r, "clinical_question", "high", msg("clinical", lang))
         elif intent == "optical":
             self._optical(ctx, r)
+        elif intent == "surgery_status":
+            self._start_status(ctx, r)
         elif intent == "admission":
             self._start_admission(ctx, r)
         elif intent == "price":
@@ -452,7 +454,7 @@ class Orchestrator:
     # ------------------------------------------------------------------ flows
     def _continue_flow(self, ctx: TurnContext, r: TurnResult, flow: dict, intent: str) -> bool:
         handler = {"book": self._flow_book, "verify": self._flow_verify, "cancel": self._flow_cancel,
-                   "reschedule": self._flow_reschedule, "admission": self._flow_admission,
+                   "reschedule": self._flow_reschedule, "admission": self._flow_admission, "status": self._flow_status,
                    "complaint": self._flow_complaint}.get(flow["name"])
         return bool(handler and handler(ctx, r, flow, intent))
 
@@ -711,6 +713,38 @@ class Orchestrator:
                 when = msg("optical_when", lang, date=o["expected_on"]) if o.get("expected_on") else ""
                 lines.append(msg("optical_pending", lang, who=who, ref=o["ref"], when=when))
         r.reply, r.confidence = "\n".join(lines), 1.0
+
+    # --- where the patient's surgery stands: released only after the EHR number and the date of birth are given and match
+    def _start_status(self, ctx: TurnContext, r: TurnResult) -> None:
+        flow = {"name": "status", "agent": r.agent, "retries": 0, "step": "status_ehr", "tries": 0}
+        r.state["flow"] = flow
+        r.intent = "surgery_status"
+        self._ask(r, flow, msg("status_ask_ehr", r.language))
+
+    def _flow_status(self, ctx: TurnContext, r: TurnResult, flow: dict, intent: str) -> bool:
+        lang, text = r.language, ctx.text.strip()
+        if flow.get("step") == "status_ehr":
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ./\-]{1,38}", text):
+                return False
+            flow["ehr"], flow["step"] = text, "status_dob"
+            self._ask(r, flow, msg("status_ask_dob", lang))
+            return True
+        if flow.get("step") == "status_dob":
+            if not re.search(r"\d", text) or len(text) > 30:
+                return False
+            res = self._call(r, ctx, "get_surgery_status", contact_id=ctx.contact_id, ehr_number=flow["ehr"], date_of_birth=text, language=lang)
+            r.state.pop("flow", None)
+            if res.get("ok"):
+                r.flags.append("surgery_status_released")
+                r.state["asked_more"] = True
+                r.reply, r.confidence = msg("status_found", lang, text=res["text"]), 1.0
+            elif res.get("locked"):
+                r.flags.append("status_check_locked")
+                self._escalate(r, "status_check_locked", "normal", msg("status_locked", lang))
+            else:
+                r.reply = msg("status_not_found", lang)
+            return True
+        return False
 
     # --- surgery and admission enquiries: the AI takes the details and the admissions team calls back
     PROCEDURES = ("cataract", "cataracte", "glaucoma", "glaucome", "retina", "retine", "squint", "strabisme", "pterygium", "ptérygion", "corneal", "cornee", "transplant", "greffe", "laser", "vitrectomy", "vitrectomie")

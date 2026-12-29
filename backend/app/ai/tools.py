@@ -35,6 +35,7 @@ class HospitalBackend(Protocol):
     def create_complaint(self, contact_id: str, conversation_id: str, description: str) -> dict: ...
     def get_optical_orders(self, contact_id: str) -> list[dict]: ...
     def create_admission_inquiry(self, contact_id: str, conversation_id: str, patient_name: str, procedure: str, period: str) -> dict: ...
+    def get_surgery_status(self, contact_id: str, ehr_number: str, date_of_birth: str, language: str) -> dict: ...
 
 
 class NoArgs(BaseModel):
@@ -96,6 +97,13 @@ class AdmissionArgs(BaseModel):
     period: str = Field(default="", max_length=120)
 
 
+class SurgeryStatusArgs(BaseModel):
+    contact_id: str = Field(min_length=1, max_length=64)
+    ehr_number: str = Field(min_length=1, max_length=60)
+    date_of_birth: str = Field(min_length=1, max_length=40)
+    language: str = Field(default="en", max_length=5)
+
+
 TOOL_SCHEMAS: dict[str, type[BaseModel]] = {
     "get_departments": NoArgs,
     "get_hospital_services": ServicesArgs,
@@ -109,6 +117,7 @@ TOOL_SCHEMAS: dict[str, type[BaseModel]] = {
     "create_complaint": ComplaintArgs,
     "get_optical_orders": ContactArgs,
     "create_admission_inquiry": AdmissionArgs,
+    "get_surgery_status": SurgeryStatusArgs,
 }
 
 # Tools that expose or change a patient's own data: the orchestrator must have a verified identity.

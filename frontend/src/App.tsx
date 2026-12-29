@@ -52,6 +52,7 @@ const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ 
 const SurveysPage = lazy(() => import("./pages/Surveys").then(m => ({ default: m.Surveys })));
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
+const SurgeryPage        = lazy(() => import("./pages/Surgery").then(m => ({ default: m.Surgery })));
 const OpticalPage        = lazy(() => import("./pages/Optical").then(m => ({ default: m.Optical })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
@@ -79,6 +80,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },
     { path: "/appointments",   label: "Appointments",        icon: CalendarDays,    perms: ["appointments.view"],           element: <Appointments /> },
     { path: "/feedback",       label: "Feedback",            icon: Star,            perms: ["dashboard.view","tickets.view"],element: <PatientFeedbackPage /> },
+    { path: "/surgery",        label: "Surgery status",      icon: ClipboardList,   perms: ["appointments.view"],           element: <SurgeryPage /> },
     { path: "/optical",        label: "Optical shop",        icon: Glasses,         perms: ["appointments.view"],           element: <OpticalPage /> },
     { path: "/referrals",      label: "Referrals",           icon: ArrowRightLeft,  perms: ["appointments.view"],           element: <ReferralsPage /> },
     { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"], also: ["dashboard.view","settings.manage"],           element: <OutreachPage /> }] },

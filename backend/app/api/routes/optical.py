@@ -65,11 +65,15 @@ def set_status(order_id: str, body: StatusIn, user: User = Depends(require("appo
     if body.status not in STATUSES:
         raise HTTPException(422, "Unknown status")
     o = get_or_404(db, OpticalOrder, order_id)
+    was = o.status
     o.status = body.status
     if body.status == "ready" and not o.ready_at:
         o.ready_at = utcnow()
     if body.status == "collected":
         o.collected_at = utcnow()
+    if body.status == "ready" and was != "ready":
+        from app.services import surgery
+        surgery.raise_optical_notice(db, o, db.get(Contact, o.contact_id))  # staff see "tell the patient" in the updates list
     audit(db, user, "optical.status", "optical_order", o.id, {"ref": o.ref, "status": body.status})
     db.commit()
     return order_out(o, db.get(Contact, o.contact_id))

@@ -497,6 +497,53 @@ class OpticalOrder(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
+class SurgeryCase(Base):
+    """Where a patient's surgery stands. Kept up to date by call-centre and admissions staff; the AI only reads it, after the patient is checked.
+    Surgery is never booked here or by the AI: this is information for the patient."""
+    __tablename__ = "surgery_cases"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    ehr_number: Mapped[str] = mapped_column(String(40), index=True)  # as registered; the patient is asked for it
+    date_of_birth: Mapped[date] = mapped_column(Date)  # as registered; the second check
+    patient_name: Mapped[str] = mapped_column(String(160))
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True, index=True)  # who to inform
+    procedure: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(15), default="enquiry", index=True)  # enquiry|assessment|scheduled|admitted|done|followup|cancelled
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # hospital local time
+    patient_note: Mapped[str] = mapped_column(Text, default="")  # safe to tell the patient: what to bring, fasting, where to go
+    staff_note: Mapped[str] = mapped_column(Text, default="")  # never shown to the patient
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class StatusLookup(Base):
+    """Every time someone asked for a status: who, whether the checks passed, and which case was shown. Failed tries lock the chat after three."""
+    __tablename__ = "status_lookups"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    case_ids: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = created()
+
+
+class UpdateNotice(Base):
+    """A change the patient should be told about (a surgery date or status, glasses ready). Staff review it, then send it from the patient's chat."""
+    __tablename__ = "update_notices"
+    id: Mapped[str] = pk()
+    kind: Mapped[str] = mapped_column(String(12))  # surgery | optical
+    entity_id: Mapped[str] = mapped_column(String(32), index=True)
+    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.id"), nullable=True, index=True)
+    patient_name: Mapped[str] = mapped_column(String(160), default="")
+    text_en: Mapped[str] = mapped_column(Text, default="")
+    text_fr: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | sent | dismissed
+    decided_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 class ConversationArchive(Base):
     """A conversation put away from the main inbox. It comes back by itself when the patient writes again (unless blocked)."""
     __tablename__ = "conversation_archives"

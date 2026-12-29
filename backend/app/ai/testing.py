@@ -118,6 +118,15 @@ class InMemoryBackend:
         self.complaints.append({"ref": ref, "contact_id": contact_id, "description": f"{patient_name} / {procedure} / {period}", "kind": "admission"})
         return {"ref": ref}
 
+    def get_surgery_status(self, contact_id, ehr_number, date_of_birth, language):
+        self._check()
+        cases = getattr(self, "surgery", {})
+        hit = cases.get((ehr_number.strip().upper(), date_of_birth.strip()))
+        self.surgery_tries = getattr(self, "surgery_tries", 0) + (0 if hit else 1)
+        if not hit and self.surgery_tries >= 3:
+            return {"ok": False, "locked": True, "text": ""}
+        return {"ok": bool(hit), "locked": False, "text": hit or ""}
+
     def create_complaint(self, contact_id, conversation_id, description):
         self._check()
         ref = f"TCK-{len(self.complaints) + 1:04d}"

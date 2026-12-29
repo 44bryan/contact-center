@@ -61,6 +61,11 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
         r"\b(price|prices|cost|costs|how much|fee|fees|tarif|tarifs|prix|combien|coute|coutent|frais)\b")),
     ("optical", re.compile(
         r"\b(lunettes?|glasses|spectacles?|eyeglasses?|montures?|verres? (correcteurs?|progressifs?|de lunettes)|lentilles|contact lenses?|optical order|commande (d.?optique|de lunettes))\b")),
+    ("surgery_status", re.compile(
+        r"\b(status|update|updates|news|progress|follow ?up|statut|suivi|nouvelles?|avancement|ou en est|ou en sont)\b.{0,50}\b(surgery|operation|admission|chirurgie|intervention|dossier)\b"
+        r"|\b(surgery|operation|admission|chirurgie|intervention|dossier)\b.{0,50}\b(status|update|updates|news|progress|statut|suivi|avancement|date|quand|when)\b"
+        r"|\b(quand|when|date)\b.{0,30}\b(surgery|operation|chirurgie|intervention)\b"
+        r"|^\W*(status|statut)\W*$")),
     ("admission", re.compile(
         r"\b(admission|admissions|admit\w*|admis|hospitali[sz]\w*)\b"
         r"|\b(surgery|surgical|operation|operations|operer|operation|chirurgie|chirurgical\w*|intervention)\b.{0,50}\b(book|schedule|date|arrange|plan|programm\w*|prevoir|fixer|inscri\w*|want|need|veux|voudrais|besoin|souhait\w*|inquir\w*|enquir\w*|renseign\w*|information|informations)\b"

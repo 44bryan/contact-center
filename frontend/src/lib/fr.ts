@@ -3322,6 +3322,51 @@ Search the patients. The glasses status is told to this phone number.|Cherchez l
 The name of the person who will wear them, for example a child.|Le nom de la personne qui les portera, par exemple un enfant.
 What was ordered|Ce qui a été commandé
 Expected on (optional)|Prévue le (facultatif)
+Surgery status|État des interventions
+Cases|Dossiers
+Updates to send|Mises à jour à envoyer
+Import from Excel|Importer depuis Excel
+New case|Nouveau dossier
+Edit surgery case|Modifier le dossier d'intervention
+New surgery case|Nouveau dossier d'intervention
+Import surgery cases|Importer des dossiers d'intervention
+Use a CSV or Excel (.xlsx) file. The first row names the columns: EHR number, Name, Date of birth and Procedure are needed. Phone, Status, Date and Note are optional. A second upload updates the same cases instead of adding them twice.|Utilisez un fichier CSV ou Excel (.xlsx). La première ligne nomme les colonnes : numéro EHR, nom, date de naissance et intervention sont requis. Téléphone, statut, date et note sont facultatifs. Un second envoi met à jour les mêmes dossiers au lieu de les ajouter deux fois.
+Save {n} cases|Enregistrer {n} dossiers
+Cases imported|Dossiers importés
+Saved. An update for the patient is waiting in Updates to send.|Enregistré. Une mise à jour pour le patient attend dans « Mises à jour à envoyer ».
+A change of stage or date, or glasses becoming ready, appears here. Open the patient's chat and send the approved message (or this text within 24 hours of their last message), then press Sent. Nothing is sent from this list.|Un changement d'étape ou de date, ou des lunettes prêtes, apparaît ici. Ouvrez la conversation du patient et envoyez le message approuvé (ou ce texte dans les 24 heures suivant son dernier message), puis appuyez sur Envoyé. Rien n'est envoyé depuis cette liste.
+Surgery is not booked here. This list lets the AI assistant and staff tell patients where their surgery stands. The assistant gives it only after the patient sends the EHR number and date of birth that match the registration. Costs and clinical details are never given by the assistant.|La chirurgie n'est pas réservée ici. Cette liste permet à l'assistant IA et au personnel d'informer les patients de l'avancement de leur intervention. L'assistant ne le donne qu'après que le patient a envoyé le numéro EHR et la date de naissance correspondant à l'enregistrement. Les coûts et les détails cliniques ne sont jamais donnés par l'assistant.
+Surgery cases|Dossiers d'intervention
+All stages|Toutes les étapes
+Stage|Étape
+Request registered|Demande enregistrée
+Pre-operative assessment|Bilan pré-opératoire
+Admitted|Admis(e)
+Surgery done|Intervention réalisée
+Procedure|Intervention
+No surgery cases yet|Aucun dossier d'intervention
+Add a case, or import the list from Excel.|Ajoutez un dossier, ou importez la liste depuis Excel.
+EHR number|Numéro EHR
+As registered. The patient will be asked for it.|Tel qu'enregistré. Le patient devra le fournir.
+Date of birth|Date de naissance
+As registered. The second check.|Tel qu'enregistré. Deuxième vérification.
+Patient name|Nom du patient
+Patient to inform|Patient à informer
+Needed to tell the patient about changes. Search the patients.|Nécessaire pour informer le patient des changements. Cherchez le patient.
+Surgery date and time (if set)|Date et heure de l'intervention (si fixées)
+Message for the patient|Message pour le patient
+Shown to the patient: what to bring, fasting, where to go. No costs, no clinical details.|Montré au patient : quoi apporter, jeûne, où se rendre. Ni coûts, ni détails cliniques.
+Staff note (never shown to the patient)|Note du personnel (jamais montrée au patient)
+Nothing waiting|Rien en attente
+When a surgery stage, a date or a glasses order changes, the update to tell the patient appears here.|Quand une étape, une date ou une commande de lunettes change, la mise à jour à communiquer au patient apparaît ici.
+Agreed|Accepté
+Not agreed|Non accepté
+Glasses|Lunettes
+Copy text|Copier le texte
+Text copied|Texte copié
+Open chat|Ouvrir la conversation
+Dismiss|Ignorer
+Update recorded|Mise à jour enregistrée
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

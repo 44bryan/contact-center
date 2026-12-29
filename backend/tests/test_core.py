@@ -604,3 +604,21 @@ def test_glasses_questions_admission_enquiries_side_questions_and_goodbye():
     c4 = Chat(orch, "conv4", "ct1")
     c4.say("thanks")
     assert "take care" in c4.say("no").reply
+
+
+def test_surgery_status_needs_both_checks_and_locks_after_three_failures():
+    backend, _, orch = make()
+    backend.surgery = {("EHR1001", "14/03/1985"): "• Procedure: Cataract surgery\n• Status: Your surgery is scheduled"}
+    c = Chat(orch)
+    r = c.say("I want an update on my surgery")
+    assert "EHR number" in r.reply
+    assert "date of birth" in c.say("EHR1001").reply
+    r = c.say("14/03/1985")
+    assert "Cataract surgery" in r.reply and "surgery_status_released" in r.flags
+    c2 = Chat(orch, "conv2", "ct2")
+    for _ in range(2):
+        c2.say("status of my surgery"); c2.say("EHR9999")
+        assert "could not match" in c2.say("01/01/1990").reply
+    c2.say("status of my surgery"); c2.say("EHR9999")
+    r = c2.say("01/01/1990")
+    assert r.escalate and r.escalation_reason == "status_check_locked"
