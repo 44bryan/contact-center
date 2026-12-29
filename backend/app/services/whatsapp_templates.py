@@ -594,6 +594,9 @@ def send_problems(db: Session, conv: Conversation, user: User, t: WhatsAppTempla
         p.append(err("contact", "phone_invalid", "The contact has no valid WhatsApp number."))
     if contact.consent_status == "opted_out":
         p.append(err("contact", "opted_out", "The patient has opted out. Nothing may be sent."))
+    from app.services import chat_state
+    if chat_state.is_blocked(db, contact.id):
+        p.append(err("contact", "blocked", "This contact is blocked. Unblock them before writing."))
     elif contact.consent_status != "opted_in":
         p.append(err("contact", "no_consent", "No WhatsApp consent is recorded for this patient."))
     if t is None:

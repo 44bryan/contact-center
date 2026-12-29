@@ -6,6 +6,8 @@ alternative. The unsubscribe link is always added, and cannot be removed from a 
 from __future__ import annotations
 
 import re
+
+from app.services import newsletter_images as pictures
 from html import escape
 from urllib.parse import urlparse
 
@@ -62,8 +64,8 @@ def validate(blocks: list, design: dict | None = None, subject: str = "") -> dic
             errors.append(f"Block {i}: unknown kind of block.")
             continue
         if t == "image":
-            if not safe_url(b.get("url", ""), allow=("https",)):
-                errors.append(f"Block {i} (image): the address must start with https://")
+            if not pictures.picture_url(b.get("url", "")):
+                errors.append(f"Block {i} (image): upload a picture, choose a sample, or give an address that starts with https://")
             if not str(b.get("alt", "")).strip():
                 errors.append(f"Block {i} (image): describe the picture for people who cannot see it.")
         if t == "button":
@@ -127,8 +129,8 @@ def render(blocks: list, design: dict | None, ctx: dict, *, subject: str = "", p
         elif t == "text":
             rows.append(f'<tr><td style="padding:20px 32px 4px">{_paragraphs(b.get("text", ""), ctx, d)}</td></tr>')
             plain.append(_fill(b.get("text", ""), ctx))
-        elif t == "image" and safe_url(b.get("url", ""), allow=("https",)):
-            img = f'<img src="{escape(b["url"], quote=True)}" alt="{escape(str(b.get("alt", "")))}" width="{d["width"] - 64}" style="display:block;width:100%;max-width:{d["width"] - 64}px;height:auto;border:0;border-radius:6px">'
+        elif t == "image" and pictures.picture_url(b.get("url", "")):
+            img = f'<img src="{escape(pictures.picture_url(b["url"]), quote=True)}" alt="{escape(str(b.get("alt", "")))}" width="{d["width"] - 64}" style="display:block;width:100%;max-width:{d["width"] - 64}px;height:auto;border:0;border-radius:6px">'
             if safe_url(b.get("link", "")):
                 img = f'<a href="{escape(b["link"], quote=True)}">{img}</a>'
             rows.append(f'<tr><td style="padding:12px 32px">{img}</td></tr>')
@@ -208,9 +210,21 @@ LAYOUTS = [
     ("reminder", "Check-up reminder", "Remind patients it is time for a visit.", _t("Time for your eye check-up", "A friendly reminder", "Hello {{first_name}},\n\nIt has been a while since your last visit. A regular examination finds problems early.", ("Book an appointment", "https://example.org/book"))),
     ("thanks", "Thank you and feedback", "Thank patients and ask how the visit went.", _t("Thank you for visiting us", "We would like to hear from you", "Hello {{first_name}},\n\nThank you for trusting us with your eyes. Tell us how your visit went so we can improve.", ("Share your feedback", "https://example.org/feedback"))),
 ]
+HERO = {"news": ("news", "A speech bubble"), "tips": ("eyecare", "An eye with a protective shield"), "event": ("screening", "A magnifying glass over an eye"),
+        "announce": ("news", "A speech bubble"), "reminder": ("checkup", "A calendar with a tick"), "thanks": ("thanks", "A heart")}
+
+
+def with_hero(blocks: list, key: str) -> list:
+    """A sample picture under the header. Staff replace it with their own."""
+    pic, alt = HERO[key]
+    return [blocks[0], {"type": "image", "url": f"sample:{pic}", "alt": alt, "link": ""}, *blocks[1:]]
+
+
+for _t in SYSTEM_TEMPLATES:  # the first five templates
+    _t["blocks"] = with_hero(_t["blocks"], {"health-update": "news", "eye-health-tips": "tips", "clinic-announcement": "announce", "campaign-invitation": "event"}[_t["key"]]) if _t["key"] != "blank" else _t["blocks"]
 for _lk, _ln, _ld, _lb in LAYOUTS:
     for _pk, _pn, _pd in PALETTES:
-        SYSTEM_TEMPLATES.append({"key": f"{_lk}-{_pk}", "name": f"{_ln}, {_pn}", "description": _ld, "blocks": [dict(b) for b in _lb], "design": dict(_pd), "layout": _lk, "palette": _pk})
+        SYSTEM_TEMPLATES.append({"key": f"{_lk}-{_pk}", "name": f"{_ln}, {_pn}", "description": _ld, "blocks": [dict(b) for b in with_hero(_lb, _lk)], "design": dict(_pd), "layout": _lk, "palette": _pk})
 
 
 # ---- Drafting with an AI model. The model sees only the description staff type. It never sees patient records. ----

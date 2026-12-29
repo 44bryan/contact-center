@@ -231,6 +231,11 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     conv.last_inbound_at, conv.updated_at, conv.unread = utcnow(), utcnow(), (conv.unread or 0) + 1
     db.commit()
     base = {"conversation_id": conv.id, "duplicate": False}
+    from app.services import chat_state
+    if chat_state.on_inbound(db, conv, contact):  # blocked: kept, put away quietly, no reply and no alert
+        db.commit()
+        return {**base, "handled_by": "blocked", "reply": None}
+    db.commit()
     if files and not media.readable(inbound):
         # A file or a voice note the assistant cannot read: a person answers. It is never guessed at.
         conv.control, conv.status = "human", "awaiting_human"
@@ -396,6 +401,8 @@ def release_to_ai(db: Session, conv: Conversation, user: User) -> None:
 def agent_reply(db: Session, conv: Conversation, user: User, body: str) -> Message:
     if conv.control != "human" or conv.assigned_user_id != user.id:
         raise HTTPException(409, "Take over the conversation before replying (the AI assistant is currently in control)")
+    from app.services import chat_state
+    chat_state.refuse_if_blocked(db, conv.contact_id)
     from app.services import whatsapp_templates as wat  # the window rule and its error code live with the templates
     refusal = wat.free_text_refusal(conv)
     if refusal:  # `code` lets the Inbox switch to the template flow; the window applies to real contacts even when not live

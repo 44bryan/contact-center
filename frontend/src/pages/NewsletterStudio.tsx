@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Columns2, GripVertical, Heading1, Image as ImageIcon, Minus, MousePointerClick, PanelBottom, Rows3, Sparkles, Trash2, Type } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Badge, Button, Dialog, ErrorNote, Field, Input, Note, Select, Textarea, toast, useDebounced } from "../components/ui";
+import { Badge, Button, Dialog, ErrorNote, failed, Field, Input, Note, Select, Textarea, toast, useDebounced } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { when, utc } from "../lib/format";
@@ -12,12 +12,27 @@ const KINDS: [string, string, any][] = [["header", "Header", Heading1], ["text",
 const FRESH: Record<string, Block> = { header: { type: "header", text: "Title", sub: "" }, text: { type: "text", text: "Write here. Use **bold**, *italic*, [a link](https://example.org) and lines starting with - for a list." }, image: { type: "image", url: "", alt: "", link: "" }, button: { type: "button", label: "Learn more", url: "https://" }, columns: { type: "columns", columns: ["Left column", "Right column"] }, divider: { type: "divider" }, spacer: { type: "spacer", height: 24 }, footer: { type: "footer", text: "" } };
 const summary = (b: Block) => b.type === "header" ? b.text : b.type === "text" ? String(b.text).slice(0, 60) : b.type === "image" ? b.alt || b.url : b.type === "button" ? b.label : b.type === "columns" ? (b.columns ?? []).join(" | ").slice(0, 60) : b.type === "footer" ? "Hospital address and unsubscribe link" : "";
 
+function PicturePicker({ b, set }: { b: Block; set: (p: Partial<Block>) => void }) {
+  const { t } = useApp();
+  const samples = useQuery<any>({ queryKey: ["studio", "samples"], queryFn: () => api("/newsletter-studio/samples"), staleTime: 600000 });
+  const up = useMutation({ mutationFn: (f: File) => { const form = new FormData(); form.append("file", f); return api("/newsletter-studio/images", { method: "POST", form }); }, onSuccess: (r) => { set({ url: r.url }); toast("Picture added"); }, onError: failed });
+  return (
+    <div className="stack g8">
+      <Field label="Upload your own picture" hint="JPEG, PNG or WebP, up to 4 MB. It is resized and stored on this server. Do not use pictures that show identifiable patients without their written consent."><input className="in" type="file" accept="image/jpeg,image/png,image/webp" disabled={up.isPending} aria-label={t("Upload your own picture")} onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ""; }} /></Field>
+      <fieldset className="stack g4" style={{ border: 0, padding: 0, margin: 0 }}><legend className="b small">{t("Or choose a sample picture")}</legend>
+        <div className="row wrap" role="group" aria-label={t("Sample pictures")}>{(samples.data?.items ?? []).map((x: any) => (
+          <button key={x.key} type="button" className="btn sm" aria-pressed={b.url === x.url || b.url === `sample:${x.key}`} onClick={() => set({ url: `sample:${x.key}`, alt: b.alt || x.alt })} title={x.alt}><img src={x.url} alt="" width={64} height={26} style={{ display: "block", borderRadius: 4 }} /><span className="sr">{x.alt}</span></button>))}</div>
+        <p className="small sec">{t("The samples are drawings, not photographs. Replace them with the hospital's own pictures when you have them.")}</p></fieldset>
+    </div>
+  );
+}
+
 function Props({ b, set }: { b: Block; set: (p: Partial<Block>) => void }) {
   const f = (k: string, label: string, hint?: string, area = false) => <Field label={label} hint={hint}>{area ? <Textarea rows={6} value={b[k] ?? ""} maxLength={3000} onChange={(e) => set({ [k]: e.target.value })} /> : <Input value={b[k] ?? ""} maxLength={1000} onChange={(e) => set({ [k]: e.target.value })} />}</Field>;
   switch (b.type) {
     case "header": return <>{f("text", "Title")}{f("sub", "Line under the title")}</>;
     case "text": return f("text", "Text", "Placeholders: {{first_name}}, {{name}}, {{hospital}}", true);
-    case "image": return <>{f("url", "Picture address", "Must start with https://")}{f("alt", "Describe the picture", "For people who cannot see it. Required.")}{f("link", "Link when tapped (optional)")}</>;
+    case "image": return <><PicturePicker b={b} set={set} />{f("url", "Picture address", "Filled in when you upload or choose a sample. Or paste an https:// address.")}{f("alt", "Describe the picture", "For people who cannot see it. Required.")}{f("link", "Link when tapped (optional)")}</>;
     case "button": return <>{f("label", "Button text")}{f("url", "Link", "https://, mailto: or tel:")}</>;
     case "columns": return <>{[0, 1].map((i) => <Field key={i} label={i ? "Right column" : "Left column"}><Textarea rows={4} maxLength={3000} value={b.columns?.[i] ?? ""} onChange={(e) => { const c = [...(b.columns ?? ["", ""])]; c[i] = e.target.value; set({ columns: c }); }} /></Field>)}</>;
     case "spacer": return <Field label="Height (pixels)"><Input type="number" min={8} max={80} value={b.height ?? 24} onChange={(e) => set({ height: Number(e.target.value) })} /></Field>;

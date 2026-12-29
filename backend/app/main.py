@@ -62,6 +62,7 @@ async def security_headers(request: Request, call_next):
 for module in (auth_users, patients, newsletter_studio, conversations, ai, knowledge, operations, admin, extras, sla, quality, referrals, campaigns, subscriptions, workspace, attendance, email, wallboard, tasks, workflows, workforce, governance, costs_usage, whatsapp_templates, surveys):
     app.include_router(module.router, prefix="/api/v1")
 app.include_router(extras.public_router, prefix="/api/v1")
+app.include_router(newsletter_studio.public_router, prefix="/api/v1")  # newsletter pictures for email programs (random names only)
 app.include_router(surveys.public_router, prefix="/api/v1")  # survey answers (no staff login, one answer page per link, rate-limited)  # website chat (no staff login, rate-limited)
 app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws
 

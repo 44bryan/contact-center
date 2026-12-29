@@ -223,3 +223,38 @@ def test_ai_draft_endpoint_with_a_provider(client, admin, monkeypatch):  # noqa:
     j = r.json()
     assert j["subject"] == "Eye health in March" and j["external"] is True and j["blocks"][0]["type"] == "header"
     assert "French" in sent["system"] and sent["text"].startswith("A newsletter")
+
+
+def test_pictures_upload_samples_and_templates(client, admin, monkeypatch):  # noqa: F811
+    import io
+
+    from PIL import Image
+
+    from app.core.config import get_settings
+    from app.services import newsletter_studio as studio
+
+    monkeypatch.setattr(get_settings(), "public_base_url", "https://hospital.example")
+    # a sample picture is served without login, from its fixed name; anything else is not
+    r = client.get(f"{API}/public/newsletter-images/sample-eyecare.jpg")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:2] == b"\xff\xd8"
+    for bad in ("../secret.jpg", "sample-nope.jpg", "x.jpg", "0" * 32 + ".png", "0" * 32 + ".jpg"):
+        assert client.get(f"{API}/public/newsletter-images/{bad}").status_code == 404, bad
+    # upload: a PNG with a transparent corner becomes a plain JPEG; junk and the wrong type are refused; login is required
+    buf = io.BytesIO()
+    Image.new("RGBA", (2400, 800), (255, 0, 0, 0)).save(buf, "PNG")
+    up = client.post(f"{API}/newsletter-studio/images", headers=admin, files={"file": ("p.png", buf.getvalue(), "image/png")})
+    assert up.status_code == 201, up.text
+    url = up.json()["url"]
+    assert url.startswith("https://hospital.example/api/v1/public/newsletter-images/") and url.endswith(".jpg")
+    got = client.get(f"{API}/public/newsletter-images/{url.rsplit('/', 1)[1]}")
+    assert got.status_code == 200 and Image.open(io.BytesIO(got.content)).size == (1200, 400)
+    assert client.post(f"{API}/newsletter-studio/images", headers=admin, files={"file": ("a.png", b"not a picture", "image/png")}).status_code == 422
+    assert client.post(f"{API}/newsletter-studio/images", files={"file": ("p.png", buf.getvalue(), "image/png")}).status_code in (401, 403)
+    # the picture address is allowed in a newsletter, and a sample name becomes a full address when the email is built
+    blocks = [{"type": "header", "text": "Hi", "sub": ""}, {"type": "image", "url": url, "alt": "Our team"}, {"type": "image", "url": "sample:thanks", "alt": "A heart"}, {"type": "footer", "text": ""}]
+    assert studio.validate(blocks, None, "Subject")["errors"] == []
+    html = studio.render(blocks, None, {}, subject="S")[0]
+    assert url in html and "https://hospital.example/api/v1/public/newsletter-images/sample-thanks.jpg" in html
+    assert studio.validate([{"type": "image", "url": "http://x.example/a.jpg", "alt": "x"}], None, "S")["errors"]
+    # every ready-made design except the blank one now has a picture
+    assert all(any(b["type"] == "image" for b in t["blocks"]) for t in studio.SYSTEM_TEMPLATES if t["key"] != "blank")

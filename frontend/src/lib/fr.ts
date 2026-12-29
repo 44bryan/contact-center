@@ -3234,6 +3234,30 @@ Or write an email address|Ou saisissez une adresse e-mail
 Use this address|Utiliser cette adresse
 This address is not from the patient directory. The email is recorded in the audit log, and it is simulated until real sending is switched on.|Cette adresse ne vient pas du répertoire des patients. L'e-mail est consigné dans le journal d'audit, et il est simulé tant que l'envoi réel n'est pas activé.
 Any email address, separated by commas.|N'importe quelle adresse e-mail, séparées par des virgules.
+Upload your own picture|Téléversez votre propre image
+JPEG, PNG or WebP, up to 4 MB. It is resized and stored on this server. Do not use pictures that show identifiable patients without their written consent.|JPEG, PNG ou WebP, jusqu'à 4 Mo. Elle est redimensionnée et conservée sur ce serveur. N'utilisez pas d'images où des patients sont identifiables sans leur consentement écrit.
+Or choose a sample picture|Ou choisissez une image d'exemple
+Sample pictures|Images d'exemple
+The samples are drawings, not photographs. Replace them with the hospital's own pictures when you have them.|Les exemples sont des dessins, pas des photographies. Remplacez-les par les images de l'hôpital dès que vous les avez.
+Picture added|Image ajoutée
+Filled in when you upload or choose a sample. Or paste an https:// address.|Rempli quand vous téléversez ou choisissez un exemple. Ou collez une adresse https://.
+Start a WhatsApp chat|Démarrer une conversation WhatsApp
+WhatsApp lets a hospital start a chat only with an approved message template, and only with patients who agreed to receive WhatsApp messages. After you send the template, the patient's reply opens a 24-hour window for normal messages.|WhatsApp n'autorise un hôpital à démarrer une conversation qu'avec un modèle de message approuvé, et seulement avec des patients ayant accepté de recevoir des messages WhatsApp. Après l'envoi du modèle, la réponse du patient ouvre une fenêtre de 24 heures pour les messages normaux.
+Find a patient who agreed to WhatsApp messages|Chercher un patient ayant accepté les messages WhatsApp
+No patient matches. A patient must have a phone number and have agreed to WhatsApp messages (see their record).|Aucun patient ne correspond. Un patient doit avoir un numéro de téléphone et avoir accepté les messages WhatsApp (voir sa fiche).
+Start chat|Démarrer
+New chat|Nouvelle conversation
+Unarchive|Désarchiver
+Block|Bloquer
+Unblock|Débloquer
+Moved back to the inbox|Remise dans la boîte de réception
+Unblocked|Débloqué
+Unblock this contact?|Débloquer ce contact ?
+You will be able to write to them again.|Vous pourrez de nouveau lui écrire.
+Block this contact?|Bloquer ce contact ?
+Nothing will be sent to them, they get no automatic reply, and what they write is kept quietly in the archive without alerts. You can unblock them at any time. This is written to the audit log.|Rien ne lui sera envoyé, il ne reçoit aucune réponse automatique, et ce qu'il écrit est conservé discrètement dans les archives, sans alerte. Vous pouvez le débloquer à tout moment. Ceci est consigné dans le journal d'audit.
+This contact is blocked. Nothing can be sent to them. Unblock them above to write again.|Ce contact est bloqué. Rien ne peut lui être envoyé. Débloquez-le ci-dessus pour lui écrire à nouveau.
+Chat|Conversation
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

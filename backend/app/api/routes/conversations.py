@@ -61,12 +61,15 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
                        assigned: str | None = Query(None, max_length=40, description="me | none | a user id"),
                        control: Literal["ai", "human"] | None = None, unread: bool = False, handover: bool = False,
                        priority: Literal["low", "normal", "high", "urgent"] | None = None, tag: str | None = Query(None, max_length=40),
-                       in_messages: bool = False, page: Page = Depends(),
+                       in_messages: bool = False, archived: bool = False, page: Page = Depends(),
                        user: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     from app.api.deps import visible_threads
     stmt = select(Conversation).join(Contact).where(visible_threads(user))
     if not include_test:
         stmt = stmt.where(Conversation.is_test.is_(False))
+    from app.db.models import ConversationArchive
+    away = select(ConversationArchive.conversation_id)
+    stmt = stmt.where(Conversation.id.in_(away) if archived else Conversation.id.notin_(away))
     if status == "open":
         stmt = stmt.where(Conversation.status.in_(svc.OPEN_STATUSES))
     elif status == "needs_human":
@@ -106,7 +109,9 @@ def list_conversations(status: str | None = None, channel: str | None = None, q:
                       .order_by(Conversation.updated_at.desc(), Conversation.id).limit(page.limit).offset(page.offset))
     rows = rows.all()
     targets = sla.evaluate_many(db, [c for c, _ in rows])
-    items = [{**conv_out(c), "last_message": (last or "")[:140], "sla": sla.sla_out(targets.get(c.id))} for c, last in rows]
+    from app.services import chat_state
+    blocked = chat_state.blocked_contact_ids(db, [c.contact_id for c, _ in rows])
+    items = [{**conv_out(c), "last_message": (last or "")[:140], "sla": sla.sla_out(targets.get(c.id)), "archived": archived, "blocked": c.contact_id in blocked} for c, last in rows]
     return {"total": total, "items": items}
 
 
@@ -116,9 +121,78 @@ def get_conversation(conv_id: str, _: User = Depends(require("conversations.view
     msgs = db.scalars(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()).limit(501)).all()
     escs = db.scalars(select(Escalation).where(Escalation.conversation_id == c.id).order_by(Escalation.created_at.desc())).all()
     from app.services import whatsapp_templates as wat
-    return {**conv_out(c), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
+    from app.services import chat_state
+    return {**conv_out(c), "archived": c.id in chat_state.archived_ids(db, [c.id]), "blocked": chat_state.is_blocked(db, c.contact_id), "whatsapp_window": wat.window_info(c), "can_send_media": _media_ok(c), "sla": sla.sla_out(sla.evaluate_many(db, [c]).get(c.id)), "messages": with_media(db, [msg_out(m) for m in reversed(msgs[:500])]), "has_older": len(msgs) > 500,
             "escalations": [{"id": e.id, "reason": e.reason, "priority": e.priority, "status": e.status,
                              "created_at": e.created_at.isoformat()} for e in escs]}
+
+
+class StartIn(BaseModel):
+    contact_id: str
+
+
+@router.post("/conversations/start", status_code=201)
+def start_chat(body: StartIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """Open a WhatsApp chat with a patient who has not written. Only an approved template can be sent first, as WhatsApp requires."""
+    from app.services import chat_state
+    contact = get_or_404(db, Contact, body.contact_id)
+    conv = chat_state.start_whatsapp_chat(db, contact, user)
+    audit(db, user, "conversation.start", "conversation", conv.id, {"channel": "whatsapp"})
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": conv.id})
+    return conv_out(conv)
+
+
+@router.post("/conversations/{conv_id}/archive")
+def archive_conversation(conv_id: str, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    from app.services import chat_state
+    c = get_or_404(db, Conversation, conv_id)
+    chat_state.archive(db, c, user)
+    audit(db, user, "conversation.archive", "conversation", c.id)
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return {"archived": True}
+
+
+@router.post("/conversations/{conv_id}/unarchive")
+def unarchive_conversation(conv_id: str, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    from app.services import chat_state
+    c = get_or_404(db, Conversation, conv_id)
+    chat_state.unarchive(db, c)
+    audit(db, user, "conversation.unarchive", "conversation", c.id)
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return {"archived": False}
+
+
+class BlockIn(BaseModel):
+    reason: str = Field(default="", max_length=300)
+
+
+@router.post("/contacts/{contact_id}/block")
+def block_contact(contact_id: str, body: BlockIn, user: User = Depends(require("contacts.manage", "sla.supervise")), db: Session = Depends(get_db)):
+    from app.db.models import ContactBlock
+    from app.services import chat_state
+    c = get_or_404(db, Contact, contact_id)
+    if not chat_state.is_blocked(db, c.id):
+        db.add(ContactBlock(contact_id=c.id, reason=body.reason.strip(), blocked_by=user.id))
+        for conv in db.scalars(select(Conversation).where(Conversation.contact_id == c.id)):
+            chat_state.archive(db, conv, user)
+    audit(db, user, "contact.block", "contact", c.id, {"has_reason": bool(body.reason.strip())})
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return {"blocked": True}
+
+
+@router.post("/contacts/{contact_id}/unblock")
+def unblock_contact(contact_id: str, user: User = Depends(require("contacts.manage", "sla.supervise")), db: Session = Depends(get_db)):
+    from app.db.models import ContactBlock
+    c = get_or_404(db, Contact, contact_id)
+    for b in db.scalars(select(ContactBlock).where(ContactBlock.contact_id == c.id)):
+        db.delete(b)
+    audit(db, user, "contact.unblock", "contact", c.id)
+    db.commit()
+    return {"blocked": False}
 
 
 def _lock_thread(db: Session, conv_id: str) -> Conversation:

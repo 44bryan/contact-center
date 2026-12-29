@@ -2,7 +2,7 @@
 from datetime import timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -287,3 +287,38 @@ def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(
     audit(db, user, "newsletter.ai_draft", "newsletter", "", {"provider": result.provider, "model": result.model, "characters": len(body.description)})
     db.commit()
     return {**draft, "provider": result.provider, "model": result.model, "external": not ai_tasks.is_local(provider.used)}
+
+
+# ---- pictures ----
+public_router = APIRouter()
+
+
+@router.post("/newsletter-studio/images", status_code=201)
+async def upload_image(file: UploadFile = File(...), user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    """A picture for a newsletter. It is shrunk and re-saved as a plain JPEG, then served from a random public address (email programs need one)."""
+    from app.services import newsletter_images as pictures
+    data = await file.read(pictures.MAX_UPLOAD + 1)
+    try:
+        name = pictures.save_upload(data)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    audit(db, user, "newsletter.image.upload", "newsletter_image", name, {})
+    db.commit()
+    return {"url": pictures.base_url() + name}
+
+
+@router.get("/newsletter-studio/samples")
+def sample_pictures(_: User = Depends(VIEW)):
+    from app.services import newsletter_images as pictures
+    return {"items": [{"key": k, "alt": v[0], "url": f"{pictures.base_url()}sample-{k}.jpg"} for k, v in pictures.SAMPLES.items()]}
+
+
+@public_router.get("/public/newsletter-images/{name}")
+def public_image(name: str):
+    """Served to email programs without a login. Only pictures made by this application, by random name; nothing else can be asked for."""
+    from fastapi.responses import FileResponse
+    from app.services import newsletter_images as pictures
+    path = pictures.file_for(name)
+    if path is None:
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=86400"})

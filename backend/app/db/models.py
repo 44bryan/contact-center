@@ -448,6 +448,25 @@ class SurveyResponse(Base):
     created_at: Mapped[datetime] = created()
 
 
+class ContactBlock(Base):
+    """A blocked contact: nothing is sent to them and what they write is kept quietly in the archive, with no automatic reply or alert."""
+    __tablename__ = "contact_blocks"
+    id: Mapped[str] = pk()
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), unique=True, index=True)
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    blocked_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
+class ConversationArchive(Base):
+    """A conversation put away from the main inbox. It comes back by itself when the patient writes again (unless blocked)."""
+    __tablename__ = "conversation_archives"
+    id: Mapped[str] = pk()
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), unique=True, index=True)
+    archived_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = created()
+
+
 class Survey(Base):
     """A questionnaire written by staff. Patients answer on a public page reached by a link, without signing in. Answers are anonymous."""
     __tablename__ = "surveys"

@@ -63,7 +63,12 @@ def _refusal(contact: Contact, channel: str, suppressed: set | frozenset = froze
 def audience(db: Session, channel: str, filters: dict) -> tuple[list[Contact], Counter]:
     eligible, excluded = [], Counter()
     suppressed = frozenset(db.scalars(select(EmailSuppression.email))) if channel == "email" else frozenset()
+    from app.db.models import ContactBlock
+    blocked = frozenset(db.scalars(select(ContactBlock.contact_id)))
     for contact in db.scalars(select(Contact).where(Contact.merged_into_id.is_(None)).order_by(Contact.created_at, Contact.id)):
+        if contact.id in blocked:
+            excluded["blocked"] += 1
+            continue
         if filters.get("language") and contact.preferred_language != filters["language"]:
             continue
         if filters.get("tag") and filters["tag"] not in (contact.tags or []):

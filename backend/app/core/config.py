@@ -103,7 +103,7 @@ def get_settings() -> Settings:
         smtp_from=os.getenv("SMTP_FROM", ""), smtp_security=os.getenv("SMTP_SECURITY", "starttls").lower(),
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         skip_send_approval=_bool("SKIP_SEND_APPROVAL", False),
-        public_base_url=os.getenv("PUBLIC_BASE_URL", "http://localhost:8000"),
+        public_base_url=os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000",
         imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),
         imap_password=os.getenv("IMAP_PASSWORD", ""), imap_address=os.getenv("IMAP_ADDRESS", ""),
         sms_api_url=os.getenv("SMS_API_URL", ""), sms_api_token=os.getenv("SMS_API_TOKEN", ""),

@@ -1,6 +1,7 @@
 import { ImportDialog } from "../components/contactTools";
+import { ChatActions, NewChat } from "../components/chatActions";
 import { keepPreviousData, useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
+import { Mic, PanelRightClose, PanelRightOpen, AlertTriangle, ShieldAlert, BookOpen, Bot, CalendarDays, ChevronDown, ChevronLeft, ChevronUp, FlaskConical, History, Inbox as InboxIcon, Lock, MessageCircle, MessageSquarePlus, Plus, Search, Send, SlidersHorizontal, Smartphone, Ticket, User, Users, X } from "lucide-react";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Subscription } from "../components/outbound";
@@ -168,13 +169,14 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
       <header className={`phd row wrap thead${headOpen ? " open" : ""}`}>
         <span className="only-m"><IconButton icon={ChevronLeft} label="Back to conversations" onClick={back} /></span>
         <span className="hide-s"><Avatar name={name} channel={c.channel} size={40} /></span>
-        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
+        <div className="grow" style={{ minWidth: 170 }}><h2 className="trunc">{name}</h2><div className="row wrap g4 chips">{c.priority !== "normal" && !closed && <Badge tone="bad">{words(c.priority)}</Badge>}<Holder c={c} me={user!.id} /><SlaChip sla={c.sla} /><WindowBadge w={c.whatsapp_window} />{c.blocked && <Badge tone="bad">Blocked</Badge>}{c.archived && <Badge>Archived</Badge>}{c.is_synthetic && <Badge>Demo patient</Badge>}{c.contact.identity_verified && <Badge tone="ok">Verified</Badge>}</div></div>
         <span className="only-m headtoggle"><IconButton icon={headOpen ? ChevronUp : ChevronDown} label={headOpen ? "Hide details and actions" : "Show details and actions"} aria-expanded={headOpen} onClick={flipHead} /></span>
         <div className="row wrap tactions">
           {reply && !other && !closed && <>
             {mine ? <Button disabled={busy} onClick={async () => { if (await ask({ title: "Return this patient to the AI assistant?", text: "The AI assistant will answer the next message.", yes: "Return to AI" })) act.mutate("release"); }}>Return to AI</Button> : <Button kind="primary" busy={act.isPending} disabled={busy} onClick={() => act.mutate("takeover")}>Take over</Button>}
             <Button disabled={busy} onClick={async () => { if (await ask({ title: "Mark this conversation as resolved?", text: "The patient may receive a satisfaction survey.", yes: "Resolve" })) act.mutate("resolve"); }}>Resolve</Button>
           </>}
+          <span className="only-wide row g4"><ChatActions c={c} done={done} /></span>
           <span className="only-t"><Button onClick={details}>Details</Button></span><span className="only-wide"><IconButton icon={wide.hidden ? PanelRightOpen : PanelRightClose} label={wide.hidden ? "Show patient details" : "Hide patient details"} onClick={wide.toggle} /></span>
         </div>
       </header>
@@ -194,7 +196,7 @@ function Thread({ id, back, details, wide }: { id: string; back: () => void; det
         {closed && <p className="event">{t("Resolved")}</p>}
       </div>
       {tpl && <TemplateSender id={id} onClose={() => setTpl(false)} onSent={done} />}
-      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : !note && !closed && c.whatsapp_window?.applies && c.whatsapp_window.enforced && c.whatsapp_window.state === "closed" ? (
+      {!reply ? <div className="composer small sec">{t("Your role can read conversations but not reply.")}</div> : c.blocked ? <div className="composer"><Note tone="warn" icon={AlertTriangle}>{t("This contact is blocked. Nothing can be sent to them. Unblock them above to write again.")}</Note></div> : !note && !closed && c.whatsapp_window?.applies && c.whatsapp_window.enforced && c.whatsapp_window.state === "closed" ? (
         <div className="composer stack g8">
           <div className="tabs" role="group" aria-label={t("Message type")}>{[false, true].map((n) => <button key={String(n)} type="button" className="tab" aria-pressed={note === n} onClick={() => mode(n)}>{t(n ? "Internal note" : "Reply to patient")}</button>)}</div>
           <Note tone="warn" icon={AlertTriangle}>{t("The 24-hour WhatsApp window is closed. You cannot type a free message. Send an approved template instead.")}</Note>
@@ -268,7 +270,7 @@ function ConversationTasks({ id, contactId }: { id: string; contactId: string })
 }
 
 function Details({ id, back }: { id: string; back: () => void }) {
-  const { t, can } = useApp();
+  const { t, can } = useApp(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ["conversation", id], queryFn: ({ signal }) => api(`/conversations/${id}`, { signal }) });
   const c = q.data, seeContact = can("contacts.view");
   const rec = useQuery({ queryKey: ["contact", c?.contact.id], queryFn: () => api(`/contacts/${c.contact.id}`), enabled: !!c && seeContact });
@@ -278,6 +280,7 @@ function Details({ id, back }: { id: string; back: () => void }) {
       <header className="phd row only-m"><IconButton icon={ChevronLeft} label="Back to conversation" onClick={back} /><h2>{t("Patient details")}</h2></header>
       <div className="scroll">{!c ? (q.error ? <LoadError q={q} /> : <Skeleton n={8} />) : <>
         <SavedSummary id={id} />
+        <Sect title={t("Chat")}><div className="row wrap"><ChatActions c={c} done={() => qc.invalidateQueries({ queryKey: ["conversation", id] })} full /></div></Sect>
         <Sect title={t("Patient")}>
           <KV rows={[["Phone", <span className="num">{c.contact.phone}</span>], ["Language", t(LANG[c.language || c.contact.preferred_language] ?? "Not known")], ["Identity", c.contact.identity_verified ? <Badge tone="ok">Verified</Badge> : t("Not verified")], seeContact && ["Consent", <Consent value={c.contact.consent_status} />],
             ["Channel", t(channelLabel(c.channel))], ["Subject", c.last_intent ? t(words(c.last_intent)) : "–"], ["Started", when(utc(c.created_at))], ["Last message", when(utc(c.updated_at))], seeContact && !!c.contact.tags?.length && ["Patient tags", c.contact.tags.join(", ")]]} />
@@ -294,8 +297,8 @@ function Details({ id, back }: { id: string; back: () => void }) {
 }
 
 /* ---------- Inbox ---------- */
-type View = "open" | "waiting" | "mine" | "resolved" | "all";
-const FILTER: Record<View, string> = { open: "status=open", waiting: "status=needs_human", mine: "status=open&mine=true", resolved: "status=resolved", all: "" };
+type View = "open" | "waiting" | "mine" | "resolved" | "archived" | "all";
+const FILTER: Record<View, string> = { open: "status=open", waiting: "status=needs_human", mine: "status=open&mine=true", resolved: "status=resolved", archived: "archived=true", all: "" };
 export function Inbox() {
   const { user, can, t } = useApp(); const [params, setParams] = useSearchParams(); const id = params.get("id");
   const [view, setView] = useState<View>(() => (params.get("view") === "waiting" ? "waiting" : "open")); const [channel, setChannel] = useState(""); const [raw, setRaw] = useState(""); const find = useDebounced(raw.trim());
@@ -303,7 +306,7 @@ export function Inbox() {
   const [more, setMore] = useState<Record<string, string>>({}); const setOne = (k: string, v: string) => reset(() => setMore((m) => { const n = { ...m }; if (v) n[k] = v; else delete n[k]; return n; }));
   const reset = (f: () => void) => { f(); setPage(0); };
   const [noDet, setNoDet] = useState(() => { try { return localStorage.getItem("micei_inbox_details") === "0"; } catch { return false; } }); const toggleDet = () => setNoDet((v) => { try { localStorage.setItem("micei_inbox_details", v ? "1" : "0"); } catch { /* not remembered */ } return !v; });
-  const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
+  const [newChat, setNewChat] = useState(false); const [fopen, setFopen] = useState(false); const nfilters = Object.keys(more).length + (channel ? 1 : 0);
   const pick = (x: string | null) => { setDetails(false); setParams(x ? { id: x } : {}); };
   const url = `/conversations?limit=30&offset=${page * 30}&${FILTER[view]}${channel ? `&channel=${channel}` : ""}${find ? `&q=${encodeURIComponent(find)}` : ""}${Object.entries(more).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
   const q = useQuery<any>({ queryKey: ["conversations", url], queryFn: ({ signal }) => api(url, { signal }), refetchInterval: 15000, placeholderData: keepPreviousData });
@@ -325,11 +328,12 @@ export function Inbox() {
     );
   };
   return (
+    <>{newChat && <NewChat onClose={() => setNewChat(false)} onOpen={(x) => pick(x)} />}
     <div className={cx("inbox", details && "show-details", noDet && "nodet")} data-pane={!id ? "queue" : details && window.innerWidth <= 720 ? "details" : "thread"}>
       <section className="pane queue" aria-label={t("Conversations")}>
         <div className="phd stack g8">
-          <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["all", "All"]]} />
-          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} /><button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
+          <Tabs label="Conversations" value={view} onChange={(v) => reset(() => setView(v))} items={[["open", "Open", counts[0]], ["waiting", "Waiting", counts[1]], ["mine", "Mine", counts[2]], ["resolved", "Resolved"], ["archived", "Archived"], ["all", "All"]]} />
+          <div className="row"><SearchBox label="Name or phone" value={raw} onChange={(v) => reset(() => setRaw(v))} />{can("conversations.reply") && <button type="button" className="btn fbtn iconf" aria-label={t("New chat")} title={t("New chat")} onClick={() => setNewChat(true)}><MessageSquarePlus size={16} aria-hidden="true" /></button>}<button type="button" className="btn fbtn iconf" aria-expanded={fopen} aria-label={t("Filters")} title={t("Filters")} onClick={() => setFopen(true)}><SlidersHorizontal size={16} aria-hidden="true" />{nfilters > 0 && <span className="fcount" aria-label={t("{n} active", { n: nfilters })}>{nfilters}</span>}</button></div>
           {fopen && <div className="fback" onClick={() => setFopen(false)} aria-hidden="true" />}
           <div className={cx("row wrap fpanel", fopen && "open")} style={{ gap: 6 }} role={fopen ? "dialog" : undefined} aria-label={t("Filters")}>
             <div className="fhead"><b>{t("Filters")}</b><button type="button" className="btn sm" onClick={() => reset(() => { setMore({}); setChannel(""); })} disabled={!nfilters}>{t("Clear")}</button><button type="button" className="btn sm primary" onClick={() => setFopen(false)}>{t("Done")}</button></div>
@@ -352,7 +356,7 @@ export function Inbox() {
       </section>
       {id ? <><Thread key={id} id={id} back={() => pick(null)} details={() => setDetails(!details)} wide={{ hidden: noDet, toggle: toggleDet }} /><Details key={`d${id}`} id={id} back={() => setDetails(false)} /></> : <><section className="pane thread"><State icon={MessageCircle} title="Choose a conversation" text="Select a patient in the list to read and reply." /></section><aside className="pane details" /></>}
       {simulate && <Simulator onClose={() => setSimulate(false)} onDone={(x) => { setSimulate(false); reset(() => setView("open")); if (x) pick(x); }} />}
-    </div>
+    </div></>
   );
 }
 

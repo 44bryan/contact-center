@@ -38,6 +38,7 @@ stop() {
 }
 trap stop EXIT
 
+export PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-http://127.0.0.1:$API_PORT}"
 (cd "$ROOT/backend" && "$PY" -m alembic upgrade head > "$WORK/logs/migrate.log" 2>&1) || { echo "migration failed:"; tail -5 "$WORK/logs/migrate.log"; exit 2; }
 (cd "$ROOT/backend" && exec "$PY" -m uvicorn app.main:app --port "$API_PORT" > "$WORK/logs/api.log" 2>&1) &
 (cd "$ROOT/backend" && exec "$PY" -c "import runpy; runpy.run_module('app.worker', run_name='__main__')  # $MARK" > "$WORK/logs/worker.log" 2>&1) &
