@@ -543,3 +543,24 @@ def test_pilot_handoff_before_tools_or_generation(monkeypatch, text):
     result = bot.handle(TurnContext("a", "b", text, state={"flow": {"name": "booking"}}))
     assert result.escalate and result.escalation_reason == "pilot_human_review"
     assert not result.tool_calls and "flow" not in result.state
+
+
+def test_no_document_match_answers_from_hospital_facts_only_with_a_real_model():
+    """With no approved document, a connected model answers in its own words from the hospital's departments and services; the example model does not."""
+    from types import SimpleNamespace
+    seen = {}
+
+    class Real:
+        def chat(self, system, messages, **kw):
+            seen["prompt"] = messages[-1].content
+            return SimpleNamespace(text="We are an eye hospital, and I can only speak for MICEI. Write agent to reach staff.", provider="groq", model="m", input_tokens=1, output_tokens=1, latency_ms=1)
+
+    backend = InMemoryBackend(TODAY)
+    bot = Orchestrator(Real(), ToolRegistry(backend), make_retriever(), InMemoryIdentity(), OrchestratorConfig(), None, today=lambda: TODAY)
+    r = bot.handle(TurnContext("c", "p", "Recommend me an eye hospital", state={}, first_turn=False))
+    assert r.reply.startswith("We are an eye hospital") and not r.escalate and "facts:ok" in r.steps
+    assert "Departments:" in seen["prompt"]
+    _, _, orch = make()
+    r2 = orch().handle(TurnContext("c", "p", "Recommend me an eye hospital", state={}, first_turn=False))
+    assert "approved information" in r2.reply  # the example model never improvises
+
