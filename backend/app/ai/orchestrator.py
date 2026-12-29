@@ -35,13 +35,13 @@ Rules you must always follow:
 """
 
 LANG_NAMES = {"en": "English", "fr": "French"}
+ADVANCED_INTENTS = {"knowledge", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
 FLOW_INTENT = {"book": "appointment_book", "cancel": "appointment_cancel", "reschedule": "appointment_reschedule", "verify": "identity_verification", "complaint": "complaint"}
 STRONG_INTENTS = {"price", "services", "complaint", "appointment_book", "appointment_view", "appointment_cancel",
                   "appointment_reschedule"}
 INTENT_AGENT = {
     "appointment_book": "appointments", "appointment_view": "appointments", "appointment_cancel": "appointments",
     "appointment_reschedule": "appointments",
-    "knowledge": "advanced",  # open questions go to the Advanced AI Agent (it falls back to the general agent when switched off)
     "price": "pricing", "services": "services", "complaint": "complaints", "human": "escalation",
 }
 
@@ -67,7 +67,7 @@ DEFAULT_AGENTS: dict[str, AgentProfile] = {
     "services": AgentProfile("services", "Hospital services information agent", allowed_tools={"get_departments", "get_hospital_services"}),
     "complaints": AgentProfile("complaints", "Patient complaint management agent", allowed_tools={"create_complaint"}),
     "escalation": AgentProfile("escalation", "Human escalation coordinator"),
-    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price"}, temperature=0.4, max_tokens=600),
+    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price", "get_available_appointments", "book_appointment", "get_appointment", "get_patient_appointments", "cancel_appointment", "reschedule_appointment"}, temperature=0.4, max_tokens=600),
 }
 
 
@@ -218,6 +218,10 @@ class Orchestrator:
             intent = "clinical"
         r.intent = intent
         r.agent = INTENT_AGENT.get(intent, "general")
+        # The Advanced AI Agent takes open questions and appointment requests. Booking is still the same confirmed, identity-checked flow.
+        # When it is switched off the specialist agents (or the general one) handle them as before.
+        if intent in ADVANCED_INTENTS and self.agents.get("advanced") and self.agents["advanced"].active:
+            r.agent = "advanced"
         if not self._profile(r.agent).active:
             r.agent = "general"
         r.steps.append(f"agent:{r.agent}")

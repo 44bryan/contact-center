@@ -438,7 +438,8 @@ def test_complaint_is_registered_without_promises():
 
 def test_inactive_or_unauthorised_agent_cannot_use_tools():
     agents = dict(DEFAULT_AGENTS)
-    agents["appointments"] = AgentProfile("appointments", "Appointments", allowed_tools={"get_departments"})
+    for key in ("appointments", "advanced"):  # whichever agent handles booking is held to its tool list
+        agents[key] = AgentProfile(key, key, allowed_tools={"get_departments"})
     backend, _, orch = make(agents=agents)
     r = Chat(orch).say("book retina appointment")
     assert r.escalate and r.escalation_reason == "tool_not_authorised" and not backend.appointments
@@ -564,3 +565,15 @@ def test_no_document_match_answers_from_hospital_facts_only_with_a_real_model():
     r2 = orch().handle(TurnContext("c", "p", "Recommend me an eye hospital", state={}, first_turn=False))
     assert "approved information" in r2.reply  # the example model never improvises
 
+
+
+def test_advanced_agent_books_and_the_specialist_takes_over_when_it_is_off():
+    from dataclasses import replace
+    backend, _, orch = make()
+    r = Chat(orch).say("I'd like to book an appointment")
+    assert r.agent == "advanced" and "Which service" in r.reply
+    agents = dict(DEFAULT_AGENTS)
+    agents["advanced"] = replace(agents["advanced"], active=False)
+    _, _, off = make(agents=agents)
+    r2 = Chat(off).say("I'd like to book an appointment")
+    assert r2.agent == "appointments" and "Which service" in r2.reply

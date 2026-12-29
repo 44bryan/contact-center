@@ -143,7 +143,10 @@ def seed_reference(db: Session) -> None:
     if not db.scalar(select(func.count()).select_from(AIProviderConfig)):
         db.add(AIProviderConfig(name="Mock (demonstration)", kind="mock", model="mock-extractive-1", is_default=True))
     for key, profile in DEFAULT_AGENTS.items():
-        if not db.scalar(select(AIAgent).where(AIAgent.key == key)):
+        old = db.scalar(select(AIAgent).where(AIAgent.key == key))
+        if old and key == "advanced" and sorted(old.tools or []) == ["get_consultation_price", "get_departments", "get_hospital_services"]:
+            old.tools = sorted(profile.allowed_tools)  # it now also handles appointments (an edited tool list is left alone)
+        if not old:
             text = ADVANCED_INSTRUCTIONS if key == "advanced" else ""
             agent = AIAgent(key=key, name=profile.name, description=AGENT_DESCRIPTIONS.get(key, ""), system_instructions=text,
                             tools=sorted(profile.allowed_tools), channels=["whatsapp", "webchat"], temperature=profile.temperature, max_tokens=profile.max_tokens)
