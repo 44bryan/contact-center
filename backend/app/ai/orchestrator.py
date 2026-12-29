@@ -165,7 +165,7 @@ class Orchestrator:
             return self._escalate(r, "medical_emergency", "urgent", text)
         # The pilot has no approved autonomous patient-facing scope.
         from app.core import pilot
-        if pilot.enabled():
+        if pilot.enabled() and not getattr(self, "free", False):  # `free` is set only for the Playground and listed staff test phones
             state.pop("flow", None)
             r.intent, r.agent = "human", "escalation"
             return self._escalate(r, "pilot_human_review", "normal", msg("handoff", lang))

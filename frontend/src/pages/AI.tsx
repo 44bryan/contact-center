@@ -56,6 +56,7 @@ export function Playground() {
   const step = (s: string) => { const [k, v] = s.split(":"); return t(STEP[k] ?? words(k)) + (v && k !== "retrieval" ? ` (${t(words(v))})` : v ? ` (${v})` : ""); };
   return (
     <div className="grid main-side">
+      <div className="stack g8"><Note>{t("The Playground uses the AI provider chosen for the chatbot (for example Groq). What you type here is sent to that provider, so write test text only, never real patient details. Real patient messages are different: while the hospital safety setting is on, a person answers them.")}</Note>
       <Panel title="Test conversation" sub="Nothing here reaches a patient or counts in the reports." acts={!!turns.length && <Button sm icon={RefreshCw} disabled={send.isPending} onClick={reset}>New session</Button>}><div className="stack">
         <div ref={log} className="log" role="log" aria-label={t("Test conversation")} tabIndex={0} style={{ borderRadius: 8, height: 380, overflow: "auto" }}>
           {!turns.length && <div style={{ margin: "auto 0" }} className="stack"><p className="sec">{t("Write as a patient, or try one of these.")}</p><div className="stack g8" style={{ alignItems: "flex-start" }}>{EXAMPLES.map((e) => <Button key={e} sm style={{ whiteSpace: "normal", height: "auto", textAlign: "left" }} onClick={() => go(e)}><>{e}</></Button>)}</div></div>}
@@ -63,7 +64,7 @@ export function Playground() {
           {send.isPending && <p className="small sec" role="status">{t("The AI assistant is writing.")}</p>}
         </div>
         <form className="row" onSubmit={(e) => { e.preventDefault(); go(text); }}><input ref={box} className="in" value={text} maxLength={2000} disabled={send.isPending} autoComplete="off" aria-label={t("Patient message")} placeholder={t("Write in English or French")} onChange={(e) => setText(e.target.value)} /><Button type="submit" kind="primary" icon={Send} busy={send.isPending} disabled={!text.trim()}>Send</Button></form><ErrorNote error={send.error} />
-      </div></Panel>
+      </div></Panel></div>
       <div className="stack g16">
         <Panel title="How the last reply was made">{!x ? <p className="sec">{t("Send a message to see each step.")}</p> : <div className="stack g16">
           {x.escalated && <Note tone="bad"><>{t("Passed to staff: {x}.", { x: t(words(x.escalation_reason)).toLowerCase() })}{x.priority && ` ${t("Priority")}: ${t(words(x.priority)).toLowerCase()}.`}</></Note>}

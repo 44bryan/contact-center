@@ -3258,6 +3258,13 @@ Block this contact?|Bloquer ce contact ?
 Nothing will be sent to them, they get no automatic reply, and what they write is kept quietly in the archive without alerts. You can unblock them at any time. This is written to the audit log.|Rien ne lui sera envoyé, il ne reçoit aucune réponse automatique, et ce qu'il écrit est conservé discrètement dans les archives, sans alerte. Vous pouvez le débloquer à tout moment. Ceci est consigné dans le journal d'audit.
 This contact is blocked. Nothing can be sent to them. Unblock them above to write again.|Ce contact est bloqué. Rien ne peut lui être envoyé. Débloquez-le ci-dessus pour lui écrire à nouveau.
 Chat|Conversation
+The Playground uses the AI provider chosen for the chatbot (for example Groq). What you type here is sent to that provider, so write test text only, never real patient details. Real patient messages are different: while the hospital safety setting is on, a person answers them.|Le Terrain d'essai utilise le fournisseur d'IA choisi pour l'assistant (par exemple Groq). Ce que vous saisissez ici lui est envoyé : écrivez uniquement du texte de test, jamais de vrais détails de patients. Les vrais messages de patients sont traités autrement : tant que le réglage de sécurité de l'hôpital est actif, une personne y répond.
+Safety setting, a person answers every patient message|Réglage de sécurité : une personne répond à chaque message de patient
+AI replies are switched off|Les réponses de l'IA sont désactivées
+The AI had a problem|L'IA a rencontré un problème
+The patient asked for a person|Le patient a demandé une personne
+Possible medical emergency|Urgence médicale possible
+A file or voice note arrived|Un fichier ou une note vocale est arrivé
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

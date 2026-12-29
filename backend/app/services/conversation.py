@@ -80,14 +80,14 @@ def default_provider_row(db: Session) -> AIProviderConfig | None:
     return db.scalar(select(AIProviderConfig).where(AIProviderConfig.is_default.is_(True)))
 
 
-def build_orchestrator(db: Session, synthetic: bool = False, preview: bool = False) -> Orchestrator:
+def build_orchestrator(db: Session, synthetic: bool = False, preview: bool = False, external: bool = False) -> Orchestrator:
     settings = get_settings()
     agents = dict(DEFAULT_AGENTS)
     for a in db.scalars(select(AIAgent)).all():
         agents[a.key] = AgentProfile(a.key, a.name, a.system_instructions or "", set(a.tools or []), a.model or "",
                                      a.temperature, a.max_tokens, a.is_active)
     emergency = get_setting(db, "emergency_message") or {}
-    chat_provider = ai_tasks.provider_for(db, "chatbot")
+    chat_provider = ai_tasks.provider_for(db, "chatbot", allow_external=external)
     cfg = OrchestratorConfig(
         hospital_name=settings.hospital_name,
         default_language=get_setting(db, "default_language") or "en",
@@ -97,6 +97,7 @@ def build_orchestrator(db: Session, synthetic: bool = False, preview: bool = Fal
     orch = Orchestrator(LimitedProvider(db, chat_provider), ToolRegistry(hospital_backend(db, synthetic, preview)),
                         load_retriever(db), DbIdentity(db), cfg, agents, today=lambda: local_now().date())
     orch.task_provider = chat_provider  # the provider that answered, for pricing the call
+    orch.free = external
     return orch
 
 
@@ -264,7 +265,9 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
 
     from app.core import pilot
     mode = pilot.ai_mode()
-    if mode != "demo":
+    # The Playground and listed staff test phones get the full assistant (text typed by staff for testing). Real patients never do in controlled mode.
+    ai_free = bool(is_test or channel == "playground" or pilot.ai_test_phone(contact.phone or ""))
+    if mode != "demo" and not ai_free:
         from app.ai.guardrails import screen_input
         screen = screen_input(text)
         reason = "medical_emergency" if screen.emergency else "pilot_human_review"
@@ -305,7 +308,7 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
                       identity_verified=verified, first_turn=first_turn,
                       names=(contact.display_name or "", sender_name or ""))
     try:
-        orchestrator = build_orchestrator(db, synthetic or is_test, preview=is_test)
+        orchestrator = build_orchestrator(db, synthetic or is_test, preview=is_test, external=ai_free)
         r = orchestrator.handle(ctx)
     except Exception:  # noqa: BLE001 - never lose a patient message because the AI failed
         log.exception("orchestrator failure")

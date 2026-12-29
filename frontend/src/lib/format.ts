@@ -29,7 +29,8 @@ export const pct = (n?: number | null) => (n == null ? "–" : `${num(n, { maxim
 export const xaf = (n?: number | null) => (n == null ? "–" : `${n.toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0")}\u00a0FCFA`);
 /** Small AI costs need more digits than ordinary money. */
 export const usd = (n?: number | null) => (n == null ? "–" : `$${num(n, { minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 1 ? 4 : 2 })}`);
-export const words = (s?: string | null) => { const w = String(s ?? "").replace(/_/g, " ").trim().replace(/\bai\b/gi, "AI"); return w ? w[0].toUpperCase() + w.slice(1) : ""; };
+const SAYS: Record<string, string> = { pilot_human_review: "safety setting, a person answers every patient message", ai_disabled: "AI replies are switched off", ai_error: "the AI had a problem", requested_human: "the patient asked for a person", medical_emergency: "possible medical emergency", media_received: "a file or voice note arrived" };
+export const words = (s?: string | null) => { if (s && SAYS[s]) return SAYS[s][0].toUpperCase() + SAYS[s].slice(1); const w = String(s ?? "").replace(/_/g, " ").trim().replace(/\bai\b/gi, "AI"); return w ? w[0].toUpperCase() + w.slice(1) : ""; };
 /** "24 min", "3 h", "2 d" */
 export const span = (min: number) => (min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / 1440)} ${locale === "fr-FR" ? "j" : "d"}`);
 

@@ -30,6 +30,13 @@ def phone_ok(phone: str) -> bool:
     return not enabled() or _digits(phone) in {_digits(p) for p in _list("PILOT_ALLOWED_PHONES")} - {""}
 
 
+def ai_test_phone(phone: str) -> bool:
+    """A phone on PILOT_AI_TEST_PHONES: staff test phones whose chats get the full AI assistant even in controlled mode.
+    Everyone else is still handled as the controlled mode says (a person answers). Set by whoever deploys, never from a screen."""
+    listed = {_digits(p) for p in _list("PILOT_AI_TEST_PHONES")} - {""}
+    return bool(listed) and _digits(phone) in listed
+
+
 def email_ok(email: str) -> bool:
     return not enabled() or (email or "").strip().lower() in _list("PILOT_ALLOWED_EMAILS")
 
