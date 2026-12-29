@@ -57,14 +57,12 @@ class DbHospitalBackend:
     def get_consultation_price(self, query: str) -> list[dict]:
         """Approved, currently effective prices whose service best matches the question. Never estimates."""
         q_tokens = set(content_tokens(query)) - PRICE_WORDS
-        if not q_tokens:
-            return []
         today = local_now().date()
         scored: list[tuple[int, HospitalService]] = []
         for s in self.db.scalars(select(HospitalService).where(HospitalService.is_available.is_(True))).all():
             words = set(content_tokens(f"{s.name_en} {s.name_fr} {s.department.name_en} {s.department.name_fr} "
                                        + " ".join(DEPARTMENT_SYNONYMS.get(s.department.code, []))))
-            overlap = len(q_tokens & words)
+            overlap = len(q_tokens & words) if q_tokens else 1  # a general question ("your prices") lists every approved price
             if overlap:
                 scored.append((overlap, s))
         if not scored:

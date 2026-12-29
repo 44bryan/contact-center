@@ -322,6 +322,8 @@ class Orchestrator:
         r.steps.append(f"retrieval:{len(hits)}")
         if not hits:
             r.confidence = 0.0
+            if self._from_facts(ctx, r):
+                return
             return self._miss(r, msg("clarify", lang))
         r.state["misses"] = 0
         r.confidence = hits[0].score
@@ -353,6 +355,42 @@ class Orchestrator:
         except ProviderError:
             r.flags.append("provider_unavailable")  # degrade gracefully to the approved text itself
             r.reply = extractive
+
+    def _from_facts(self, ctx: TurnContext, r: TurnResult) -> bool:
+        """No approved document matches. Answer in a natural voice from what the system itself knows: the hospital's departments and
+        services (and, for prices, only approved prices). Never from the model's own knowledge. False when a real AI model is not connected."""
+        lang = r.language
+        try:
+            deps = [d.get(f"name_{lang}") or d.get("name_en") for d in self._call(r, ctx, "get_departments")]
+            svcs = [s.get(f"name_{lang}") or s.get("name_en") for s in self._call(r, ctx, "get_hospital_services", department=None)]
+        except Exception:  # noqa: BLE001 - a tool problem is a miss, not a crash
+            return False
+        facts = [f"{self.cfg.hospital_name} is an eye hospital."]
+        if deps:
+            facts.append("Departments: " + ", ".join(deps) + ".")
+        if svcs:
+            facts.append("Services: " + ", ".join(svcs[:40]) + ".")
+        sources_text = "[1] About the hospital\n" + "\n".join(facts) + "\n---"
+        profile = self._profile(r.agent)
+        system = (profile.system_instructions + "\n" + POLICY.format(hospital=self.cfg.hospital_name, language=LANG_NAMES.get(lang, "English"))
+                  + "\nIf asked to recommend a hospital, say you can only speak for " + self.cfg.hospital_name + " and describe what it offers from the sources."
+                  + "\nIf the sources do not answer the question, say so in one friendly sentence and tell the patient they can write \"agent\" to reach staff.").strip()
+        user = f"<sources>\n{sources_text}\n</sources>\n<patient_message>\n{guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n</patient_message>"
+        try:
+            res = self.provider.chat(system, self._history(ctx) + [ChatMessage("user", user)], model=profile.model or None,
+                                     temperature=profile.temperature, max_tokens=profile.max_tokens)
+        except ProviderError:
+            return False
+        if res.provider == "mock":
+            return False
+        ok, reason = guardrails.validate_response(res.text, sources_text)
+        r.steps.append(f"facts:{reason}")
+        if not ok:
+            return False
+        r.usage = {"provider": res.provider, "model": res.model, "input_tokens": res.input_tokens, "output_tokens": res.output_tokens, "latency_ms": res.latency_ms}
+        r.reply = res.text.strip()
+        r.confidence = 0.5
+        return True
 
     def _history(self, ctx: TurnContext) -> list[ChatMessage]:
         out: list[ChatMessage] = []
