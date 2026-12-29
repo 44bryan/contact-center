@@ -310,7 +310,7 @@ def test_seed_is_idempotent_neutral_and_never_approved(client, admin, team):  # 
     assert {t["origin_status"] for t in seeded} == {"LOCAL_DRAFT"} and not any(t["wording_approved"] or t["usable"] for t in seeded)
     names = {t["name"] for t in seeded}
     assert names == {"appointment_confirmation", "appointment_reminder", "appointment_rescheduling", "missed_appointment_followup", "optical_order_collection",
-                     "administrative_followup", "hospital_announcement", "callback_notification", "patient_satisfaction_survey"}
+                     "administrative_followup", "hospital_announcement", "callback_notification", "patient_satisfaction_survey", "surgery_update_notice", "optical_ready_notice"}
     assert {t["language"] for t in seeded} == {"en", "fr"}
     for t in seeded:
         assert wt.validate(t)["ok"] and all(v["example"] for v in t["variables"])
