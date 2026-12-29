@@ -121,6 +121,33 @@ DAYS = {"en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "fr": ["lun.", 
 AT = {"en": "at", "fr": "à"}
 
 
+M.update({
+    "closing": {"en": "Alright. Thank you for contacting us, and take care. You can write to us again at any time.",
+                "fr": "Très bien. Merci de nous avoir contactés, et prenez soin de vous. N'hésitez pas à nous réécrire à tout moment."},
+    "name_retry": {"en": "I need the patient's first name and surname, for example \"Marie Ngono\".",
+                   "fr": "Il me faut le prénom et le nom du patient, par exemple « Marie Ngono »."},
+    "flow_resume": {"en": "Now, back to your request:", "fr": "Revenons maintenant à votre demande :"},
+    "optical_none": {"en": "I cannot see any glasses order under this phone number. If the order was placed with another number, or you have your receipt, write \"agent\" and our optical shop team will check for you.",
+                     "fr": "Je ne vois aucune commande de lunettes associée à ce numéro. Si la commande a été faite avec un autre numéro, ou si vous avez votre reçu, écrivez « agent » et notre équipe de la boutique d'optique vérifiera pour vous."},
+    "optical_ready": {"en": "Good news: the glasses for {who} are ready. You can collect them at the optical shop (reference {ref}). Please bring your receipt.",
+                      "fr": "Bonne nouvelle : les lunettes de {who} sont prêtes. Vous pouvez venir les retirer à la boutique d'optique (référence {ref}). Pensez à apporter votre reçu."},
+    "optical_pending": {"en": "The glasses for {who} (reference {ref}) are not ready yet; they are being prepared.{when} We will let you know as soon as they are ready.",
+                        "fr": "Les lunettes de {who} (référence {ref}) ne sont pas encore prêtes ; elles sont en préparation.{when} Nous vous préviendrons dès qu'elles seront prêtes."},
+    "optical_when": {"en": " Expected around {date}.", "fr": " Prévues vers le {date}."},
+    "admission_name": {"en": "I can pass your request to our admissions team. What is the full name of the patient who needs the procedure?",
+                       "fr": "Je peux transmettre votre demande à notre service des admissions. Quel est le nom complet du patient concerné ?"},
+    "admission_procedure": {"en": "Which operation or procedure is it for (for example cataract surgery)?",
+                            "fr": "De quelle opération ou intervention s'agit-il (par exemple la chirurgie de la cataracte) ?"},
+    "admission_period": {"en": "When would the patient like to come (a date, a week or a month)? If you do not know yet, just say \"not sure\".",
+                         "fr": "Quand le patient souhaiterait-il venir (une date, une semaine ou un mois) ? Si vous ne savez pas encore, répondez « je ne sais pas »."},
+    "admission_ack": {"en": "Thank you. I have passed your request to our admissions team (reference {ref}). They will contact you on this number to explain the next steps, the date and the costs. I cannot give a date or confirm the admission myself.",
+                      "fr": "Merci. J'ai transmis votre demande à notre service des admissions (référence {ref}). Ils vous contacteront sur ce numéro pour vous expliquer les prochaines étapes, la date et les coûts. Je ne peux pas fixer de date ni confirmer l'admission moi-même."},
+})
+M["flow_retry"] = {"en": "I didn't quite catch that.", "fr": "Je n'ai pas bien saisi."}
+M["clarify"] = {"en": "I'm not sure I understand. Could you give me a few more details? You can also write \"agent\" and one of our team will take over.",
+                "fr": "Je ne suis pas sûr de bien comprendre. Pouvez-vous me donner un peu plus de détails ? Vous pouvez aussi écrire « agent » et un membre de notre équipe prendra le relais."}
+
+
 def msg(key: str, lang: str, **kw) -> str:
     text = M[key].get(lang) or M[key]["en"]
     return text.format(**kw) if kw else text

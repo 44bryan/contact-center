@@ -478,6 +478,25 @@ class MessageStar(Base):
     created_at: Mapped[datetime] = created()
 
 
+class OpticalOrder(Base):
+    """A pair of glasses (or lenses) ordered at the optical shop, followed until the patient collects it."""
+    __tablename__ = "optical_orders"
+    id: Mapped[str] = pk()
+    ref: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    contact_id: Mapped[str] = mapped_column(ForeignKey("contacts.id"), index=True)  # who to tell: the number on file
+    patient_name: Mapped[str] = mapped_column(String(120))  # who the glasses are for (a child, a parent...)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(15), default="received", index=True)  # received | in_lab | ready | collected | cancelled
+    expected_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    collected_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class ConversationArchive(Base):
     """A conversation put away from the main inbox. It comes back by itself when the patient writes again (unless blocked)."""
     __tablename__ = "conversation_archives"

@@ -13,7 +13,7 @@ delivery and audit are the caller's job (app/services/conversation.py).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Callable, Protocol
 
@@ -35,14 +35,15 @@ Rules you must always follow:
 """
 
 LANG_NAMES = {"en": "English", "fr": "French"}
-ADVANCED_INTENTS = {"knowledge", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
+INFO_INTENTS = {"price", "services", "optical"}  # answered in the middle of a request without losing it
+ADVANCED_INTENTS = {"knowledge", "optical", "admission", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
 FLOW_INTENT = {"book": "appointment_book", "cancel": "appointment_cancel", "reschedule": "appointment_reschedule", "verify": "identity_verification", "complaint": "complaint"}
-STRONG_INTENTS = {"price", "services", "complaint", "appointment_book", "appointment_view", "appointment_cancel",
+STRONG_INTENTS = {"optical", "admission", "price", "services", "complaint", "appointment_book", "appointment_view", "appointment_cancel",
                   "appointment_reschedule"}
 INTENT_AGENT = {
     "appointment_book": "appointments", "appointment_view": "appointments", "appointment_cancel": "appointments",
     "appointment_reschedule": "appointments",
-    "price": "pricing", "services": "services", "complaint": "complaints", "human": "escalation",
+    "price": "pricing", "services": "services", "optical": "services", "admission": "general", "complaint": "complaints", "human": "escalation",
 }
 
 
@@ -59,7 +60,7 @@ class AgentProfile:
 
 
 DEFAULT_AGENTS: dict[str, AgentProfile] = {
-    "general": AgentProfile("general", "General hospital assistant", allowed_tools={"get_departments", "get_hospital_services"}),
+    "general": AgentProfile("general", "General hospital assistant", allowed_tools={"get_departments", "get_hospital_services", "get_optical_orders", "create_admission_inquiry"}),
     "appointments": AgentProfile("appointments", "Appointment management agent", allowed_tools={
         "get_departments", "get_available_appointments", "book_appointment", "get_appointment",
         "get_patient_appointments", "cancel_appointment", "reschedule_appointment"}),
@@ -67,7 +68,7 @@ DEFAULT_AGENTS: dict[str, AgentProfile] = {
     "services": AgentProfile("services", "Hospital services information agent", allowed_tools={"get_departments", "get_hospital_services"}),
     "complaints": AgentProfile("complaints", "Patient complaint management agent", allowed_tools={"create_complaint"}),
     "escalation": AgentProfile("escalation", "Human escalation coordinator"),
-    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price", "get_available_appointments", "book_appointment", "get_appointment", "get_patient_appointments", "cancel_appointment", "reschedule_appointment"}, temperature=0.4, max_tokens=600),
+    "advanced": AgentProfile("advanced", "Advanced AI Agent", allowed_tools={"get_departments", "get_hospital_services", "get_consultation_price", "get_available_appointments", "book_appointment", "get_appointment", "get_patient_appointments", "cancel_appointment", "reschedule_appointment", "get_optical_orders", "create_admission_inquiry"}, temperature=0.4, max_tokens=600),
 }
 
 
@@ -194,6 +195,11 @@ class Orchestrator:
             state.pop("flow", None)
             return self._escalate(r, "patient_requested_human", "normal", msg("handoff", lang))
 
+        if state.pop("asked_more", None) and is_no(ctx.text) and len(tokens(ctx.text)) <= 3:
+            r.intent = "closing"
+            r.reply = msg("closing", lang)
+            return
+
         flow = state.get("flow")
         if flow:
             r.intent = FLOW_INTENT.get(flow["name"], flow["name"])
@@ -202,7 +208,31 @@ class Orchestrator:
                 state.pop("flow", None)
                 r.reply = msg("flow_cancelled", lang)
                 return
+            # "Yes, and could you also tell me ...": confirm first, then answer the rest in the same reply.
+            both = re.match(r"^\s*(oui|yes|ok|okay|d'accord)\b[\s,.!;:\-]*(.{8,})$", ctx.text, re.I | re.S) if flow.get("step") == "confirm" else None
+            if both:
+                if self._continue_flow(replace(ctx, text=both.group(1)), r, flow, "unknown"):
+                    if not r.escalate:
+                        sub = TurnResult(state=r.state)
+                        sub.language = r.language
+                        self._handle(replace(ctx, text=both.group(2).strip(), first_turn=False), sub)
+                        if sub.reply:
+                            r.reply = f"{r.reply}\n\n{sub.reply}" if r.reply else sub.reply
+                        r.flags += sub.flags
+                        r.sources += sub.sources
+                        r.steps += sub.steps
+                        if sub.escalate:
+                            r.escalate, r.escalation_reason, r.priority = True, sub.escalation_reason, sub.priority
+                    return
             if self._continue_flow(ctx, r, flow, intent):
+                return
+            if intent in INFO_INTENTS and flow.get("prompt"):
+                # A side question (glasses, prices, services): answer it and keep the request going.
+                r.intent, r.agent = intent, self._agent_for(intent)
+                self._dispatch(intent, ctx, r)
+                if r.reply and not r.escalate:
+                    r.reply = f"{r.reply}\n\n{msg('flow_resume', lang)}\n{flow['prompt']}"
+                    r.state["flow"] = flow
                 return
             if intent in STRONG_INTENTS:
                 state.pop("flow", None)  # the patient moved on to something else
@@ -211,21 +241,23 @@ class Orchestrator:
                 if flow["retries"] >= 3:
                     state.pop("flow", None)
                     return self._escalate(r, "repeated_misunderstanding", "normal", msg("handoff", lang))
-                r.reply = f"{msg('flow_retry', lang)} {flow.get('prompt', '')}".strip()
+                r.reply = msg("name_retry", lang) if flow.get("step") in ("patient_name", "admission_name") else f"{msg('flow_retry', lang)} {flow.get('prompt', '')}".strip()
                 return
 
         if screen.clinical and intent not in STRONG_INTENTS:
             intent = "clinical"
         r.intent = intent
-        r.agent = INTENT_AGENT.get(intent, "general")
-        # The Advanced AI Agent takes open questions and appointment requests. Booking is still the same confirmed, identity-checked flow.
-        # When it is switched off the specialist agents (or the general one) handle them as before.
-        if intent in ADVANCED_INTENTS and self.agents.get("advanced") and self.agents["advanced"].active:
-            r.agent = "advanced"
-        if not self._profile(r.agent).active:
-            r.agent = "general"
+        r.agent = self._agent_for(intent)
         r.steps.append(f"agent:{r.agent}")
         self._dispatch(intent, ctx, r)
+
+    def _agent_for(self, intent: str) -> str:
+        """The Advanced AI Agent takes open questions, glasses, admissions and appointment requests. Booking is still the same confirmed,
+        identity-checked flow. When it is switched off the specialist agents (or the general one) handle them as before."""
+        agent = INTENT_AGENT.get(intent, "general")
+        if intent in ADVANCED_INTENTS and self.agents.get("advanced") and self.agents["advanced"].active:
+            agent = "advanced"
+        return agent if self._profile(agent).active else "general"
 
     def _dispatch(self, intent: str, ctx: TurnContext, r: TurnResult) -> None:
         lang = r.language
@@ -233,8 +265,13 @@ class Orchestrator:
             r.reply = msg("greeting", lang)
         elif intent == "thanks":
             r.reply = msg("thanks", lang)
+            r.state["asked_more"] = True
         elif intent == "clinical":
             self._escalate(r, "clinical_question", "high", msg("clinical", lang))
+        elif intent == "optical":
+            self._optical(ctx, r)
+        elif intent == "admission":
+            self._start_admission(ctx, r)
         elif intent == "price":
             self._prices(ctx, r)
         elif intent == "services":
@@ -415,7 +452,7 @@ class Orchestrator:
     # ------------------------------------------------------------------ flows
     def _continue_flow(self, ctx: TurnContext, r: TurnResult, flow: dict, intent: str) -> bool:
         handler = {"book": self._flow_book, "verify": self._flow_verify, "cancel": self._flow_cancel,
-                   "reschedule": self._flow_reschedule,
+                   "reschedule": self._flow_reschedule, "admission": self._flow_admission,
                    "complaint": self._flow_complaint}.get(flow["name"])
         return bool(handler and handler(ctx, r, flow, intent))
 
@@ -652,6 +689,71 @@ class Orchestrator:
                 self._resched_offer(ctx, r, flow, prefix=msg("slot_taken", lang))
                 return True
             raise ToolError(f"rescheduling rejected: {res.get('reason')}")
+        return False
+
+    # --- glasses ready for collection
+    def _optical(self, ctx: TurnContext, r: TurnResult) -> None:
+        lang = r.language
+        orders = self._call(r, ctx, "get_optical_orders", contact_id=ctx.contact_id)
+        if not orders:
+            return self._miss(r, msg("optical_none", lang))
+        r.state["misses"] = 0
+        asked = {t for t in tokens(ctx.text) if len(t) >= 3}
+        score = {o["ref"]: len(asked & {t for t in tokens(o.get("full_name", "")) if len(t) >= 3}) for o in orders}
+        best = max(score.values())
+        named = [o for o in orders if best and score[o["ref"]] == best]  # the person asked about; a shared surname does not pull in the family
+        lines = []
+        for o in (named or orders)[:4]:
+            who = o.get("for") or ("la personne concernée" if lang == "fr" else "the patient")
+            if o["status"] == "ready":
+                lines.append(msg("optical_ready", lang, who=who, ref=o["ref"]))
+            else:
+                when = msg("optical_when", lang, date=o["expected_on"]) if o.get("expected_on") else ""
+                lines.append(msg("optical_pending", lang, who=who, ref=o["ref"], when=when))
+        r.reply, r.confidence = "\n".join(lines), 1.0
+
+    # --- surgery and admission enquiries: the AI takes the details and the admissions team calls back
+    PROCEDURES = ("cataract", "cataracte", "glaucoma", "glaucome", "retina", "retine", "squint", "strabisme", "pterygium", "ptérygion", "corneal", "cornee", "transplant", "greffe", "laser", "vitrectomy", "vitrectomie")
+
+    def _start_admission(self, ctx: TurnContext, r: TurnResult) -> None:
+        t = ctx.text.lower()
+        proc = next((p for p in self.PROCEDURES if p in t), "")
+        flow = {"name": "admission", "agent": r.agent, "retries": 0, "step": "admission_name", "procedure": proc, "period": ""}
+        r.state["flow"] = flow
+        r.intent = "admission"
+        self._ask(r, flow, msg("admission_name", r.language))
+
+    def _flow_admission(self, ctx: TurnContext, r: TurnResult, flow: dict, intent: str) -> bool:
+        lang, text = r.language, ctx.text.strip()
+        step = flow.get("step")
+        if step == "admission_name":
+            if not re.fullmatch(r"[^\d@<>]{3,80}", text) or len(tokens(text)) < 2 or intent in STRONG_INTENTS:
+                return False
+            flow["patient_name"] = " ".join(text.split())
+            if flow.get("procedure"):
+                flow["step"] = "admission_period"
+                self._ask(r, flow, msg("admission_period", lang))
+            else:
+                flow["step"] = "admission_procedure"
+                self._ask(r, flow, msg("admission_procedure", lang))
+            return True
+        if step == "admission_procedure":
+            if len(text) < 3 or len(text) > 200:
+                return False
+            flow["procedure"] = text
+            flow["step"] = "admission_period"
+            self._ask(r, flow, msg("admission_period", lang))
+            return True
+        if step == "admission_period":
+            if len(text) < 2 or len(text) > 120:
+                return False
+            flow["period"] = "" if re.search(r"(not sure|ne sais pas|aucune idee|pas encore)", text.lower()) else text
+            res = self._call(r, ctx, "create_admission_inquiry", contact_id=ctx.contact_id, conversation_id=ctx.conversation_id,
+                             patient_name=flow["patient_name"], procedure=flow["procedure"], period=flow["period"])
+            r.state.pop("flow", None)
+            r.flags.append("admission_inquiry_created")
+            self._escalate(r, "admission_inquiry", "high", msg("admission_ack", lang, ref=res["ref"]))
+            return True
         return False
 
     # --- complaints

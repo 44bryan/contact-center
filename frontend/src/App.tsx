@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ClipboardCheck, ClipboardList, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff,
+  Activity, ClipboardCheck, ClipboardList, Palette, RadioTower, ArrowRightLeft, Award, BarChart3, Bell, BookOpen, Bot, Briefcase, CalendarDays, Check, ChevronDown, Cloud, DatabaseBackup, Eye, EyeOff, Glasses,
   FlaskConical, GitBranch, Globe, HeartPulse, Inbox as InboxIcon, LayoutDashboard, Link2, Lock, LogOut, LucideIcon, Mail, Megaphone, Menu, MessageCircle, Moon,
   PanelLeft, Phone, RefreshCw, FileLock2, ScrollText, Search, Send, Settings as SettingsIcon, ShieldCheck, Sparkles, Star, Stethoscope, Sun, Ticket, Timer, User, UserCircle,
   UserCog, Users as UsersIcon, Wallet, WifiOff, Workflow, AlertTriangle, FileText,
@@ -52,6 +52,7 @@ const Tickets            = lazy(() => import("./pages/Operations").then(m => ({ 
 const SurveysPage = lazy(() => import("./pages/Surveys").then(m => ({ default: m.Surveys })));
 const PatientFeedbackPage= lazy(() => import("./pages/Operations").then(m => ({ default: m.PatientFeedback })));
 const OutreachPage       = lazy(() => import("./pages/Operations").then(m => ({ default: m.Outreach })));
+const OpticalPage        = lazy(() => import("./pages/Optical").then(m => ({ default: m.Optical })));
 const ReferralsPage      = lazy(() => import("./pages/Engagement").then(m => ({ default: m.Referrals })));
 const QAScorecardsPage   = lazy(() => import("./pages/Quality").then(m => ({ default: m.QAScorecardsPage })));
 const MySchedulePage    = lazy(() => import("./pages/Workforce").then(m => ({ default: m.MySchedule })));
@@ -78,6 +79,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { path: "/contacts",       label: "Contacts",            icon: UsersIcon,       perms: ["contacts.view"],               element: <Contacts /> },
     { path: "/appointments",   label: "Appointments",        icon: CalendarDays,    perms: ["appointments.view"],           element: <Appointments /> },
     { path: "/feedback",       label: "Feedback",            icon: Star,            perms: ["dashboard.view","tickets.view"],element: <PatientFeedbackPage /> },
+    { path: "/optical",        label: "Optical shop",        icon: Glasses,         perms: ["appointments.view"],           element: <OpticalPage /> },
     { path: "/referrals",      label: "Referrals",           icon: ArrowRightLeft,  perms: ["appointments.view"],           element: <ReferralsPage /> },
     { path: "/outreach",       label: "Outreach",            icon: Globe,           perms: ["appointments.view"], also: ["dashboard.view","settings.manage"],           element: <OutreachPage /> }] },
   { section: "Marketing", items: [

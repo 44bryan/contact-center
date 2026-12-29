@@ -108,6 +108,16 @@ class InMemoryBackend:
         a.update(slot_id=new_slot_id, start_at=new["start_at"], specialist=new["specialist"], category=new["category"])
         return {"ok": True}
 
+    def get_optical_orders(self, contact_id):
+        self._check()
+        return [o for o in getattr(self, "optical", []) if o["contact_id"] == contact_id]
+
+    def create_admission_inquiry(self, contact_id, conversation_id, patient_name, procedure, period):
+        self._check()
+        ref = f"TCK-A{len(self.complaints) + 1:03d}"
+        self.complaints.append({"ref": ref, "contact_id": contact_id, "description": f"{patient_name} / {procedure} / {period}", "kind": "admission"})
+        return {"ref": ref}
+
     def create_complaint(self, contact_id, conversation_id, description):
         self._check()
         ref = f"TCK-{len(self.complaints) + 1:04d}"

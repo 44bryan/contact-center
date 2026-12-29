@@ -241,7 +241,7 @@ def test_unsupported_question_clarifies_then_escalates():
     _, _, orch = make()
     c = Chat(orch)
     r1 = c.say("Do you sell bicycles?")
-    assert not r1.escalate and "approved information" in r1.reply
+    assert not r1.escalate and "more details" in r1.reply
     r2 = c.say("And motorbikes, lorries, tractors?")
     assert r2.escalate and r2.escalation_reason == "insufficient_knowledge"
 
@@ -563,7 +563,7 @@ def test_no_document_match_answers_from_hospital_facts_only_with_a_real_model():
     assert "Departments:" in seen["prompt"]
     _, _, orch = make()
     r2 = orch().handle(TurnContext("c", "p", "Recommend me an eye hospital", state={}, first_turn=False))
-    assert "approved information" in r2.reply  # the example model never improvises
+    assert "more details" in r2.reply  # the example model never improvises
 
 
 
@@ -577,3 +577,30 @@ def test_advanced_agent_books_and_the_specialist_takes_over_when_it_is_off():
     _, _, off = make(agents=agents)
     r2 = Chat(off).say("I'd like to book an appointment")
     assert r2.agent == "appointments" and "Which service" in r2.reply
+
+
+def test_glasses_questions_admission_enquiries_side_questions_and_goodbye():
+    backend, _, orch = make()
+    backend.optical = [{"contact_id": "ct1", "ref": "OPT-AAA111", "for": "Mikarla", "full_name": "Mikarla Eva", "status": "ready", "expected_on": None},
+                       {"contact_id": "ct1", "ref": "OPT-BBB222", "for": "Paul", "full_name": "Paul Eva", "status": "in_lab", "expected_on": "2026-12-31"}]
+    c = Chat(orch)
+    r = c.say("Je voudrais savoir si les lunettes de ma fille Mikarla Eva sont disponibles")
+    assert r.intent == "optical" and "Mikarla" in r.reply and "prêtes" in r.reply and "Paul" not in r.reply
+    # a glasses question in the middle of a booking is answered and the booking is kept
+    c2 = Chat(orch, "conv2", "ct1")
+    c2.say("I'd like to book an appointment"); c2.say("retina"); c2.say("1")
+    r = c2.say("Amina Test Patient")
+    assert "Reply YES" in r.reply
+    r = c2.say("yes, and are the glasses of Paul ready?")  # confirm and answer in one reply
+    assert "APT-0001" in r.reply and "Paul" in r.reply and "flow" not in r.state
+    # admission enquiry: details are collected and a ticket is made for the admissions team
+    c3 = Chat(orch, "conv3", "ct1")
+    r = c3.say("I want to book my father's cataract surgery")
+    assert "full name" in r.reply
+    c3.say("Joseph Mbarga")
+    r = c3.say("next month")
+    assert r.escalate and r.escalation_reason == "admission_inquiry" and "admissions team" in r.reply and any(x["kind"] == "admission" for x in backend.complaints)
+    # "no" after "anything else?" ends politely
+    c4 = Chat(orch, "conv4", "ct1")
+    c4.say("thanks")
+    assert "take care" in c4.say("no").reply

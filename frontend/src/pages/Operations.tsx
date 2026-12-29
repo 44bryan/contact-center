@@ -22,7 +22,7 @@ function useSlots(from: string, days: number, dep: string) {
 export function Appointments() {
   const attendanceLine = useAttendanceLine();
   const { t, can, lang } = useApp(); const qc = useQueryClient(); const man = can("appointments.manage"); const deps = useDepartments();
-  const [tab, setTab] = useState<"slots" | "list" | "waiting">("slots"); const [dep, setDep] = useState(""); const [week, setWeek] = useState(0);
+  const [tab, setTab] = useState<"slots" | "list" | "waiting">("list"); const [dep, setDep] = useState(""); const [week, setWeek] = useState(0);
   const [status, setStatus] = useState("booked"); const [from, setFrom] = useState(hospitalToday()); const [page, setPage] = useState(0);
   const [form, setForm] = useState<null | { kind: "book"; slot: any } | { kind: "move"; appt: any } | { kind: "add" }>(null);
   const today = hospitalToday(), now = hospitalNow(), start = addDays(today, week * 7), days = Array.from({ length: 7 }, (_, i) => addDays(start, i));

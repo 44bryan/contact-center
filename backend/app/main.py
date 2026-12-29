@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, newsletter_studio, quality, patients, referrals, sla, subscriptions, surveys, tasks, workspace, wallboard, workflows, workforce, governance, costs_usage, whatsapp_templates
+from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, newsletter_studio, optical, quality, patients, referrals, sla, subscriptions, surveys, tasks, workspace, wallboard, workflows, workforce, governance, costs_usage, whatsapp_templates
 from app.core.config import get_settings
 from app.core.ratelimit import RateLimitMiddleware
 from app.db.models import Base
@@ -59,7 +59,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for module in (auth_users, patients, newsletter_studio, conversations, ai, knowledge, operations, admin, extras, sla, quality, referrals, campaigns, subscriptions, workspace, attendance, email, wallboard, tasks, workflows, workforce, governance, costs_usage, whatsapp_templates, surveys):
+for module in (auth_users, patients, newsletter_studio, optical, conversations, ai, knowledge, operations, admin, extras, sla, quality, referrals, campaigns, subscriptions, workspace, attendance, email, wallboard, tasks, workflows, workforce, governance, costs_usage, whatsapp_templates, surveys):
     app.include_router(module.router, prefix="/api/v1")
 app.include_router(extras.public_router, prefix="/api/v1")
 app.include_router(newsletter_studio.public_router, prefix="/api/v1")  # newsletter pictures for email programs (random names only)

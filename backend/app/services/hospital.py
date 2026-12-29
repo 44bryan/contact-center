@@ -118,6 +118,16 @@ class DbHospitalBackend:
             dup = db.scalar(select(Appointment).where(Appointment.idempotency_key == idempotency_key))
             return {"ok": True, "ref": dup.ref, "duplicate": True} if dup else {"ok": False, "reason": "conflict"}
         db.expire_all()
+        if source == "ai" and not self.synthetic:
+            try:  # tell the reception team, so a booking made in the chat is never a surprise
+                from app.services.common import notify, staff_with
+                dep = db.get(AppointmentSlot, slot_id)
+                for uid in staff_with(db, "appointments.manage", dep.department_id)[:10]:
+                    notify(db, uid, "appointment", "New appointment booked by the AI assistant",
+                           f"{patient_name}, {dep.start_at:%d/%m/%Y %H:%M}", link="/appointments", entity_type="appointment", entity_id=appt.ref)
+                db.commit()
+            except Exception:  # noqa: BLE001 - the booking is done; a notification problem must not undo it
+                db.rollback()
         return {"ok": True, "ref": appt.ref}
 
     def get_appointment(self, ref: str) -> dict | None:
@@ -191,6 +201,26 @@ class DbHospitalBackend:
         if not self.synthetic:
             from app.services import workflows
             workflows.emit(self.db, "complaint.opened", {"contact_id": contact_id, "conversation_id": conversation_id, "kind": "complaint"}, t.id)
+        self.db.commit()
+        return {"ref": t.ref}
+
+
+    def get_optical_orders(self, contact_id: str) -> list[dict]:
+        """The glasses ordered under this phone number, newest first. Only the first name of who they are for, and the status."""
+        from app.db.models import OpticalOrder
+        rows = self.db.scalars(select(OpticalOrder).where(OpticalOrder.contact_id == contact_id, OpticalOrder.status.in_(("received", "in_lab", "ready")))
+                               .order_by(OpticalOrder.created_at.desc()).limit(5)).all()
+        return [{"ref": o.ref, "for": (o.patient_name or "").split()[0] if o.patient_name else "", "full_name": o.patient_name, "status": o.status,
+                 "expected_on": o.expected_on.isoformat() if o.expected_on else None} for o in rows]
+
+    def create_admission_inquiry(self, contact_id: str, conversation_id: str, patient_name: str, procedure: str, period: str) -> dict:
+        """A surgery or admission question for the admissions team to answer. It is a ticket; the AI promises nothing beyond a call back."""
+        hours = int(get_setting(self.db, "complaint_sla_hours") or 72)
+        text = f"[Surgery / admission inquiry] Patient: {patient_name}. Procedure asked about: {procedure}." + (f" Preferred period: {period}." if period else "")
+        t = Ticket(ref=new_ref("TCK"), kind="enquiry", contact_id=contact_id, conversation_id=conversation_id, description=text, priority="high",
+                   due_at=utcnow() + timedelta(hours=min(hours, 24)), is_synthetic=self.synthetic,
+                   history=[{"at": utcnow().isoformat(), "status": "open", "by": "AI assistant"}])
+        self.db.add(t)
         self.db.commit()
         return {"ref": t.ref}
 

@@ -35,9 +35,17 @@ AGENT_DESCRIPTIONS = {
     "advanced": "The warm, human-sounding first voice for open questions. Answers from approved documents and the hospital's own services, then suggests a next step.",
 }
 
-ADVANCED_INSTRUCTIONS = """You are the Advanced AI Agent of the hospital: the friendly first voice patients meet.
+ADVANCED_INSTRUCTIONS_V1 = """You are the Advanced AI Agent of the hospital: the friendly first voice patients meet.
 Talk like a kind, well-trained receptionist, not like a form. Use natural, short sentences, address the patient directly, and match their language (English or French) and mood.
 Understand what the person really wants even when the question is vague, and answer that first; then offer one useful next step (for example booking an appointment, or writing "agent" to reach a colleague).
+Use only the approved information you are given. When you do not know, say so warmly and offer a person; never guess, and never invent prices, doctors, dates or medical facts.
+Do not give medical advice, diagnoses or treatment recommendations. For anything urgent about eyesight or pain, tell the patient to come in or call the hospital right away."""
+
+ADVANCED_INSTRUCTIONS = """You are the Advanced AI Agent of the hospital: the friendly first voice patients meet. The hospital is an eye hospital in Yaoundé, Cameroon.
+Write the way a kind, experienced receptionist writes on WhatsApp: short, warm, natural messages. Never sound like a form or a machine, and never say "I did not understand" without helping the person forward.
+Patients write in French or English, often informally, with typing mistakes or both languages mixed. Answer in the language they used. Use "vous" in French. Prices are in FCFA. People may mention mobile money (MTN MoMo, Orange Money) or a relative's glasses or surgery: treat that as normal.
+Understand what the person really wants even when the message is vague, answer that first, then offer one useful next step (book an appointment, check their glasses, or write "agent" to reach a colleague). If the message has two questions, answer both.
+This is a contact centre for: appointments, surgery and admission enquiries (you only take the details; the admissions team calls back and gives dates and costs), the optical shop (glasses ready for collection, prices), announcements, and general information.
 Use only the approved information you are given. When you do not know, say so warmly and offer a person; never guess, and never invent prices, doctors, dates or medical facts.
 Do not give medical advice, diagnoses or treatment recommendations. For anything urgent about eyesight or pain, tell the patient to come in or call the hospital right away."""
 
@@ -144,7 +152,11 @@ def seed_reference(db: Session) -> None:
         db.add(AIProviderConfig(name="Mock (demonstration)", kind="mock", model="mock-extractive-1", is_default=True))
     for key, profile in DEFAULT_AGENTS.items():
         old = db.scalar(select(AIAgent).where(AIAgent.key == key))
-        if old and key == "advanced" and sorted(old.tools or []) == ["get_consultation_price", "get_departments", "get_hospital_services"]:
+        if old and key == "advanced" and (old.system_instructions or "").strip() == ADVANCED_INSTRUCTIONS_V1.strip():
+            old.system_instructions = ADVANCED_INSTRUCTIONS  # an unedited agent gets the improved wording; an edited one is left alone
+            db.add(PromptVersion(agent_id=old.id, version=(old.prompt_version or 1) + 1, instructions=ADVANCED_INSTRUCTIONS))
+            old.prompt_version = (old.prompt_version or 1) + 1
+        if old and key == "advanced" and (sorted(old.tools or []) == ["get_consultation_price", "get_departments", "get_hospital_services"] or sorted(old.tools or []) == sorted(set(profile.allowed_tools) - {"get_optical_orders", "create_admission_inquiry"})):
             old.tools = sorted(profile.allowed_tools)  # it now also handles appointments (an edited tool list is left alone)
         if not old:
             text = ADVANCED_INSTRUCTIONS if key == "advanced" else ""

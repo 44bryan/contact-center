@@ -59,6 +59,12 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
         r"\b(my|mes|mon|ma)\b.{0,15}\b(appoint?ments?|rdv|rendez[- ]?vous|bookings?|reservations?|consultations?|visits?|visites?|slot|creneau\w*)|when is my|quand est mon|(do|did) i have (an? )?(appoint?ment|booking)|\bai-je (un |une )?(rdv|rendez|reservation)|a quelle heure est")),
     ("price", re.compile(
         r"\b(price|prices|cost|costs|how much|fee|fees|tarif|tarifs|prix|combien|coute|coutent|frais)\b")),
+    ("optical", re.compile(
+        r"\b(lunettes?|glasses|spectacles?|eyeglasses?|montures?|verres? (correcteurs?|progressifs?|de lunettes)|lentilles|contact lenses?|optical order|commande (d.?optique|de lunettes))\b")),
+    ("admission", re.compile(
+        r"\b(admission|admissions|admit\w*|admis|hospitali[sz]\w*)\b"
+        r"|\b(surgery|surgical|operation|operations|operer|operation|chirurgie|chirurgical\w*|intervention)\b.{0,50}\b(book|schedule|date|arrange|plan|programm\w*|prevoir|fixer|inscri\w*|want|need|veux|voudrais|besoin|souhait\w*|inquir\w*|enquir\w*|renseign\w*|information|informations)\b"
+        r"|\b(book|schedule|arrange|plan|programm\w*|prevoir|fixer|inscri\w*|want|need|veux|voudrais|besoin|souhait\w*|inquir\w*|enquir\w*|renseign\w*)\b.{0,50}\b(surgery|surgical|operation|operations|operer|chirurgie|intervention)\b")),
     ("appointment_book", re.compile(
         r"\b(appointment|apointment|appointement|booking|book|rdv|rendez[- ]?vous|schedule|reserver|"
         r"see (a|the) doctor|voir (un|le) (docteur|medecin)|consult a doctor|consulter|"

@@ -3298,6 +3298,30 @@ Pin|Épingler
 Unpin|Désépingler
 Unpinned|Désépinglée
 Pinned to the top of your list|Épinglée en haut de votre liste
+Optical orders|Commandes d'optique
+Collected|Retirées
+New order|Nouvelle commande
+New optical order|Nouvelle commande d'optique
+Add order|Ajouter la commande
+Order added|Commande ajoutée
+Order updated|Commande mise à jour
+Marked as ready. Now tell the patient.|Marquée comme prête. Prévenez maintenant le patient.
+Glasses for|Lunettes pour
+Phone on the order|Téléphone de la commande
+Expected|Prévue
+Sent to the lab|Envoyée au laboratoire
+Mark as ready|Marquer comme prête
+Mark as collected|Marquer comme retirée
+Tell the patient|Prévenir le patient
+Tell the patient again|Prévenir de nouveau le patient
+No orders here|Aucune commande ici
+Add an order when a patient orders glasses, so the assistant can answer and you can tell them when it is ready.|Ajoutez une commande lorsqu'un patient commande des lunettes : l'assistant pourra répondre et vous pourrez le prévenir quand elles seront prêtes.
+When a patient asks the AI assistant whether their glasses are ready, it answers from this list, using the phone number on the order. Mark glasses as ready here, then tell the patient with the approved WhatsApp message.|Quand un patient demande à l'assistant IA si ses lunettes sont prêtes, il répond à partir de cette liste, grâce au numéro de téléphone de la commande. Marquez les lunettes comme prêtes ici, puis prévenez le patient avec le message WhatsApp approuvé.
+Patient who will be contacted|Patient à prévenir
+Search the patients. The glasses status is told to this phone number.|Cherchez le patient. L'état des lunettes est communiqué à ce numéro.
+The name of the person who will wear them, for example a child.|Le nom de la personne qui les portera, par exemple un enfant.
+What was ordered|Ce qui a été commandé
+Expected on (optional)|Prévue le (facultatif)
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {
