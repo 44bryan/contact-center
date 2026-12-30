@@ -97,8 +97,10 @@ async def upload_document(file: UploadFile = File(...), title: str = Form(""), c
                           language: str = Form("en"), access_level: str = Form("public"),
                           user: User = Depends(require("knowledge.manage")), db: Session = Depends(get_db)):
     from app.core import pilot
-    if pilot.controlled() and not (file.filename or "").lower().endswith((".txt", ".md")):
-        raise HTTPException(415, "Only plain text knowledge imports are enabled in the controlled environment")
+    import os
+    rich_ok = os.getenv("ALLOW_RICH_UPLOADS", "").lower() in ("1", "true", "yes")  # the hospital opts in to PDF, Word, Excel and scans
+    if pilot.controlled() and not rich_ok and not (file.filename or "").lower().endswith((".txt", ".md")):
+        raise HTTPException(415, "Only plain text knowledge imports are enabled in the controlled environment. The administrator can allow other file types with ALLOW_RICH_UPLOADS=true")
     data = await file.read(MAX_BYTES + 1)
     name = (file.filename or "upload").replace("\\", "/").split("/")[-1][:200]
     try:
