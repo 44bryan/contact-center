@@ -151,3 +151,92 @@ def file_for(name: str) -> Path | None:
             return None
         _sample(key).save(path, "JPEG", quality=88, optimize=True)
     return path if path.is_file() else None
+
+
+# ---- Real pictures chosen for a newsletter: stock photographs, or pictures made by an image model ----
+STOCK_HOSTS = ("images.pexels.com",)
+PEXELS_URL = "https://api.pexels.com/v1/search"
+KEYWORDS = (("screen", "screening"), ("check", "checkup"), ("appoint", "checkup"), ("remind", "checkup"), ("sun", "sunglasses"), ("thank", "thanks"),
+            ("feedback", "thanks"), ("eye", "eyecare"), ("vision", "eyecare"), ("glasses", "eyecare"), ("tip", "eyecare"))
+STYLE = "Soft, friendly, modern flat illustration for a hospital newsletter, wide format, calm colours, no text, no letters, no logos, no faces of real people, nothing graphic or medical-procedure related. Subject: "
+
+
+def sources() -> dict:
+    s = get_settings()
+    return {"stock": bool(s.pexels_api_key), "ai": bool(s.image_api_url and s.image_api_key), "samples": True}
+
+
+def sample_for(text: str) -> str:
+    t = (text or "").lower()
+    return next((k for w, k in KEYWORDS if w in t), "news")
+
+
+def _download(url: str) -> bytes:
+    import httpx
+    from urllib.parse import urlparse
+    if urlparse(url).scheme != "https" or urlparse(url).hostname not in STOCK_HOSTS:
+        raise ValueError("Pictures are only taken from the stock photo service")
+    r = httpx.get(url, timeout=20, follow_redirects=False)
+    if r.status_code != 200 or len(r.content) > MAX_UPLOAD * 2:
+        raise ValueError("The stock photo could not be downloaded")
+    return r.content
+
+
+def stock_photo(query: str, variant: int = 0) -> dict | None:
+    """The Nth photograph that matches the words, copied to this server (re-encoded, metadata removed). None when nothing suitable is found."""
+    import httpx
+    s = get_settings()
+    if not s.pexels_api_key or not query.strip():
+        return None
+    try:
+        r = httpx.get(PEXELS_URL, params={"query": query.strip()[:120], "per_page": 10, "orientation": "landscape"}, headers={"Authorization": s.pexels_api_key}, timeout=15)
+        photos = r.json().get("photos", []) if r.status_code == 200 else []
+        if not photos:
+            return None
+        p = photos[variant % len(photos)]
+        data = _download(p["src"].get("large") or p["src"]["original"])
+        name = save_wide(data)
+    except (ValueError, KeyError, OSError, httpx.HTTPError):
+        return None
+    return {"url": base_url() + name, "source": "stock", "credit": f"Photo by {str(p.get('photographer', ''))[:80]} on Pexels"}
+
+
+def save_wide(data: bytes) -> str:
+    """Save as a cropped wide picture so every newsletter picture has the same shape."""
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    im = ImageOps.exif_transpose(im)
+    im = ImageOps.fit(im, (WIDTH, 560), Image.LANCZOS)
+    name = f"{uuid.uuid4().hex}.jpg"
+    im.save(folder() / name, "JPEG", quality=85, optimize=True)
+    return name
+
+
+def ai_picture(prompt: str) -> dict | None:
+    """A picture made by an image model. Only the description of the picture leaves this server. None when the service is off or fails."""
+    import base64
+    import httpx
+    s = get_settings()
+    if not (s.image_api_url and s.image_api_key and prompt.strip()):
+        return None
+    try:
+        body = {"prompt": STYLE + prompt.strip()[:300], "n": 1, "size": "1536x1024"}
+        if s.image_model:
+            body["model"] = s.image_model
+        r = httpx.post(s.image_api_url, json=body, headers={"Authorization": f"Bearer {s.image_api_key}"}, timeout=90)
+        item = (r.json().get("data") or [{}])[0] if r.status_code == 200 else {}
+        raw = base64.b64decode(item["b64_json"]) if item.get("b64_json") else b""
+        if not raw:
+            return None
+        name = save_wide(raw)
+    except (ValueError, KeyError, OSError, httpx.HTTPError):
+        return None
+    return {"url": base_url() + name, "source": "ai", "credit": "Picture made by an AI image model"}
+
+
+def choose(query: str, alt: str, mode: str, variant: int = 0) -> dict:
+    """A picture for one block. Tries what the editor asked for, then falls back to a drawing, so a block is never left empty."""
+    found = ai_picture(query or alt) if mode == "ai" else stock_photo(query or alt, variant) if mode == "stock" else None
+    if found:
+        return {**found, "alt": alt}
+    key = sample_for(f"{query} {alt}")
+    return {"url": f"{base_url()}sample-{key}.jpg", "source": "sample", "credit": "", "alt": alt or SAMPLES[key][0]}

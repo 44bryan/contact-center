@@ -16,8 +16,18 @@ function PicturePicker({ b, set }: { b: Block; set: (p: Partial<Block>) => void 
   const { t } = useApp();
   const samples = useQuery<any>({ queryKey: ["studio", "samples"], queryFn: () => api("/newsletter-studio/samples"), staleTime: 600000 });
   const up = useMutation({ mutationFn: (f: File) => { const form = new FormData(); form.append("file", f); return api("/newsletter-studio/images", { method: "POST", form }); }, onSuccess: (r) => { set({ url: r.url }); toast("Picture added"); }, onError: failed });
+  const srcs = useQuery<any>({ queryKey: ["studio", "picture-sources"], queryFn: () => api("/newsletter-studio/picture-sources"), staleTime: 600000 });
+  const [words, setWords] = useState(""); const [variant, setVariant] = useState(0); const [credit, setCredit] = useState("");
+  const mode = srcs.data?.stock ? "stock" : srcs.data?.ai ? "ai" : "samples";
+  const find = useMutation({ mutationFn: (v: number) => api("/newsletter-studio/find-picture", { body: { query: (words || b.alt || "").trim(), mode, variant: v } }),
+    onSuccess: (r: any) => { set({ url: r.url, alt: b.alt || r.alt }); setCredit(r.credit || ""); toast(r.source === "sample" ? "No photo found: a drawing was used" : "Picture added"); }, onError: failed });
   return (
     <div className="stack g8">
+      {mode !== "samples" && <Field label={mode === "ai" ? "Make a picture with AI" : "Find a photograph"} hint={mode === "ai" ? "Describe the picture in a few words. Only these words are sent to the image service." : "A few words, for example: optician eye test. Only these words are sent to the photo service."}>
+        <div className="row wrap"><Input value={words} maxLength={200} placeholder={b.alt || t("Words to search")} onChange={(e) => setWords(e.target.value)} />
+          <Button busy={find.isPending} disabled={(words || b.alt || "").trim().length < 2} onClick={() => { setVariant(0); find.mutate(0); }}>{t(mode === "ai" ? "Make picture" : "Find photo")}</Button>
+          {find.data && <Button kind="quiet" busy={find.isPending} onClick={() => { const v = variant + 1; setVariant(v); find.mutate(v); }}>{t("Another one")}</Button>}</div>
+        {credit && <p className="small sec">{credit}</p>}</Field>}
       <Field label="Upload your own picture" hint="JPEG, PNG or WebP, up to 4 MB. It is resized and stored on this server. Do not use pictures that show identifiable patients without their written consent."><input className="in" type="file" accept="image/jpeg,image/png,image/webp" disabled={up.isPending} aria-label={t("Upload your own picture")} onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ""; }} /></Field>
       <fieldset className="stack g4" style={{ border: 0, padding: 0, margin: 0 }}><legend className="b small">{t("Or choose a sample picture")}</legend>
         <div className="row wrap" role="group" aria-label={t("Sample pictures")}>{(samples.data?.items ?? []).map((x: any) => (
@@ -115,7 +125,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           </section>
         </div>
       </>}
-      {aiOpen && <AiDraft onClose={() => setAiOpen(false)} onUse={(d) => { if (blocks.length > 1 && !window.confirm(t("Replace the current design with this draft?"))) return; edit(() => d.blocks); setMeta((m) => ({ ...m, subject: d.subject || m.subject, preheader: d.preheader || m.preheader })); setSel(0); setAiOpen(false); toast("Draft added. Check every detail and add your links."); }} />}
+      {aiOpen && <AiDraft design={design} onClose={() => setAiOpen(false)} onUse={(d) => { if (blocks.length > 1 && !window.confirm(t("Replace the current design with this draft?"))) return; edit(() => d.blocks); setMeta((m) => ({ ...m, subject: d.subject || m.subject, preheader: d.preheader || m.preheader })); setSel(0); setAiOpen(false); toast("Draft added. Check every detail and add your links."); }} />}
       {gallery && <TemplateGallery items={tpl.data?.items ?? []} onClose={() => setGallery(false)} onPick={(k) => { setGallery(false); apply(k); }} />}
     </Dialog>
   );
@@ -171,9 +181,12 @@ function TemplateGallery({ items, onClose, onPick }: { items: any[]; onClose: ()
 
 
 /** Asks the chosen AI provider for a first draft from a description. Only this description is sent: never patient records. Nothing is sent to patients from here. */
-function AiDraft({ onClose, onUse }: { onClose: () => void; onUse: (d: any) => void }) {
+function AiDraft({ onClose, onUse, design }: { onClose: () => void; onUse: (d: any) => void; design: any }) {
   const { t, lang } = useApp(); const [text, setText] = useState(""); const [language, setLanguage] = useState<"en" | "fr">(lang === "fr" ? "fr" : "en");
-  const go = useMutation({ mutationFn: () => api("/newsletter-studio/ai-draft", { body: { description: text.trim(), language } }) });
+  const srcs = useQuery<any>({ queryKey: ["studio", "picture-sources"], queryFn: () => api("/newsletter-studio/picture-sources"), staleTime: 600000 });
+  const [pictures, setPictures] = useState("");
+  const kind = pictures || (srcs.data?.stock ? "stock" : srcs.data?.ai ? "ai" : "samples");
+  const go = useMutation({ mutationFn: () => api("/newsletter-studio/ai-draft", { body: { description: text.trim(), language, pictures: kind, design: { brand: design?.brand, accent: design?.accent, background: design?.background } } }) });
   const d = go.data as any;
   return (
     <Dialog title="Describe your newsletter" onClose={onClose}>
@@ -181,9 +194,11 @@ function AiDraft({ onClose, onUse }: { onClose: () => void; onUse: (d: any) => v
         <Note tone="warn">{t("Only the description below is sent to your AI provider. Do not type patient names, phone numbers or health details. The AI can make mistakes: read every line before you send.")}</Note>
         <Field label="What should it say?" hint="For example: a friendly reminder about a free glaucoma screening day for adults over 40, with two tips to protect your eyes."><Textarea rows={5} maxLength={1500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <Field label="Language"><Select value={language} opts={[["en", "English"], ["fr", "Français"]]} onChange={(e) => setLanguage(e.target.value as "en" | "fr")} /></Field>
+        <Field label="Pictures" hint={srcs.data?.stock || srcs.data?.ai ? "The AI chooses a picture for each section. Your colours are sent with the description." : "Real photographs need a photo service key on the server (PEXELS_API_KEY). Until then the built-in drawings are used."}>
+          <Select value={kind} opts={[...(srcs.data?.stock ? [["stock", "Real photographs"]] : []), ...(srcs.data?.ai ? [["ai", "Pictures made by AI"]] : []), ["samples", "Built-in drawings"], ["none", "No pictures"]] as [string, string][]} onChange={(e) => setPictures(e.target.value)} /></Field>
         {go.error && <ErrorNote error={go.error} />}
         {d && <div className="stack g8"><p className="small sec">{t("Draft by {x}.", { x: `${d.provider} ${d.model}` })}{d.external ? ` ${t("The description left this server.")}` : ""}</p>
-          <p><b>{d.subject}</b></p><ol className="small stack g4" style={{ margin: 0, paddingLeft: 18 }}>{d.blocks.map((b: any, i: number) => <li key={i}><span className="mut">{b.type}</span> {b.text ?? b.label ?? (b.columns ?? []).join(" | ")}</li>)}</ol></div>}
+          <p><b>{d.subject}</b></p><ol className="small stack g4" style={{ margin: 0, paddingLeft: 18 }}>{d.blocks.map((b: any, i: number) => <li key={i}><span className="mut">{b.type}</span> {b.type === "image" ? <img src={b.url} alt={b.alt} width={160} style={{ display: "block", borderRadius: 6, marginTop: 4 }} /> : (b.text ?? b.label ?? (b.columns ?? []).join(" | "))}</li>)}</ol>{!!d.credits?.length && <p className="small sec">{d.credits.join(" · ")}</p>}</div>}
         <div className="row wrap"><Button kind="primary" busy={go.isPending} disabled={text.trim().length < 10} onClick={() => go.mutate()}>{t(d ? "Make another" : "Write a draft")}</Button>{d && <Button onClick={() => onUse(d)}>{t("Use this draft")}</Button>}<Button kind="quiet" onClick={onClose}>{t("Cancel")}</Button></div>
       </div>
     </Dialog>

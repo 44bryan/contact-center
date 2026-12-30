@@ -267,32 +267,92 @@ def remove_suppression(suppression_id: str, body: UnsuppressIn, user: User = Dep
     return {"ok": True}
 
 
+_PERSONAL_WORDS = __import__('re').compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}\d")
+
+
 class AIDraftIn(BaseModel):
     description: str = Field(min_length=1, max_length=1500)
     language: Literal["en", "fr"] = "en"
+    design: dict = Field(default_factory=dict)  # the colours chosen in the studio, so the writing and the pictures match them
+    pictures: Literal["stock", "ai", "samples", "none"] = "stock"
+
+
+def _palette_words(design: dict) -> str:
+    names = {"brand": "main colour", "accent": "soft colour", "background": "page colour"}
+    got = [f"{names[k]} {v}" for k, v in (design or {}).items() if k in names and isinstance(v, str) and studio.HEX.match(v)]
+    return ", ".join(got) or "the hospital's blue and white"
+
+
+def _resolve_pictures(blocks: list[dict], mode: str) -> tuple[list[dict], list[str]]:
+    from app.services import newsletter_images as pics
+    out, credits = [], []
+    for b in blocks:
+        if b["type"] != "image":
+            out.append(b)
+            continue
+        if mode == "none":
+            continue
+        got = pics.choose(b.get("query", ""), b.get("alt", ""), mode)
+        out.append({"type": "image", "url": got["url"], "alt": got["alt"] or "A picture for this newsletter", "link": "", "source": got["source"]})
+        if got["credit"]:
+            credits.append(got["credit"])
+    return out, credits
+
+
+@router.get("/newsletter-studio/picture-sources")
+def picture_sources(_: User = Depends(VIEW)):
+    """Which kinds of pictures the AI can use here, so the screen only offers what works."""
+    from app.services import newsletter_images as pics
+    return pics.sources()
 
 
 @router.post("/newsletter-studio/ai-draft")
 def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
-    """A first draft from a description. Only the description leaves this server, never patient data. Nothing is saved or sent: staff review and edit it in the studio."""
+    """A first draft from a description. Only the description (and the colours) leave this server, never patient data. Nothing is saved or sent: staff review and edit it in the studio."""
     problem = studio.ai_check_description(body.description)
     if problem:
         raise HTTPException(422, problem)
     provider = ai_tasks.provider_for(db, "newsletter", allow_external=True)
     if not provider.rows or provider.kind == "mock":
         raise HTTPException(409, "No AI provider is chosen for newsletters. Add one under AI Providers and pick it for Newsletter drafts under AI tasks.")
+    from app.services import newsletter_images as pics
+    available = pics.sources()
+    mode = body.pictures if body.pictures in ("none", "samples") or available.get(body.pictures) else "samples"
+    wording = {"none": "no image blocks.", "samples": "image blocks for the hero and one more picture; they are filled with built-in drawings.",
+               "stock": "image blocks with a photo-library query for the hero and one or two other sections.", "ai": "image blocks; each query is a short description of the picture to create."}[mode]
     hospital = get_settings().hospital_name
-    system = studio.AI_SYSTEM.format(hospital=hospital, language="French" if body.language == "fr" else "English")
+    system = studio.AI_SYSTEM.format(hospital=hospital, language="French" if body.language == "fr" else "English", pictures=wording, palette=_palette_words(body.design))
     try:
-        result = provider.chat(system, [ChatMessage(role="user", content=body.description.strip())], max_tokens=1500)
+        result = provider.chat(system, [ChatMessage(role="user", content=body.description.strip())], max_tokens=2500)
         draft = studio.ai_parse(result.text)
     except ProviderError as exc:
         raise HTTPException(502, f"The AI provider did not answer: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(502, str(exc)) from exc
-    audit(db, user, "newsletter.ai_draft", "newsletter", "", {"provider": result.provider, "model": result.model, "characters": len(body.description)})
+    draft["blocks"], credits = _resolve_pictures(draft["blocks"], mode)
+    audit(db, user, "newsletter.ai_draft", "newsletter", "", {"provider": result.provider, "model": result.model, "characters": len(body.description), "pictures": mode})
     db.commit()
-    return {**draft, "provider": result.provider, "model": result.model, "external": not ai_tasks.is_local(provider.used)}
+    return {**draft, "provider": result.provider, "model": result.model, "external": not ai_tasks.is_local(provider.used), "pictures": mode, "credits": credits}
+
+
+class PictureIn(BaseModel):
+    query: str = Field(min_length=2, max_length=200)
+    mode: Literal["stock", "ai", "samples"] = "stock"
+    variant: int = Field(default=0, ge=0, le=50)
+
+
+@router.post("/newsletter-studio/find-picture")
+def find_picture(body: PictureIn, user: User = Depends(EDIT), db: Session = Depends(get_db)):
+    """Another picture for one image block. Only the few words typed here go to the photo or image service."""
+    from app.services import newsletter_images as pics
+    if _PERSONAL_WORDS.search(body.query):
+        raise HTTPException(422, "Describe the picture in plain words, without phone numbers or email addresses")
+    available = pics.sources()
+    mode = body.mode if available.get(body.mode) else "samples"
+    got = pics.choose(body.query, "", mode, body.variant)
+    audit(db, user, "newsletter.find_picture", "newsletter_image", "", {"source": got["source"]})
+    db.commit()
+    return {"url": got["url"], "source": got["source"], "credit": got["credit"], "alt": got["alt"]}
 
 
 # ---- pictures ----

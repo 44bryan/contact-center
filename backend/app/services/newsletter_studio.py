@@ -228,13 +228,19 @@ for _lk, _ln, _ld, _lb in LAYOUTS:
 
 
 # ---- Drafting with an AI model. The model sees only the description staff type. It never sees patient records. ----
-AI_SYSTEM = """You write patient newsletters for {hospital}, an eye hospital. Reply with ONE JSON object and nothing else:
+AI_SYSTEM = """You are a senior email designer and copywriter for {hospital}, an eye hospital. You create warm, polished, easy-to-read patient newsletters.
+Reply with ONE JSON object and nothing else:
 {{"subject": "...", "preheader": "...", "blocks": [ ... ]}}
-Each block is one of: {{"type":"header","text":"...","sub":"..."}}, {{"type":"text","text":"..."}}, {{"type":"columns","columns":["...","..."]}}, {{"type":"button","label":"...","url":""}}, {{"type":"divider"}}, {{"type":"footer","text":""}}.
-Rules: write in {language}. Start with one header block and end with a footer block. Use 3 to 7 blocks. Plain, warm, short sentences for patients.
-You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links.
-Never invent facts: no dates, prices, doctor names, phone numbers or medical claims that the description does not give; write a short bracketed gap such as [date] instead.
-Never include patient information. Do not use images."""
+Each block is one of: {{"type":"header","text":"...","sub":"..."}}, {{"type":"text","text":"..."}}, {{"type":"columns","columns":["...","..."]}}, {{"type":"image","query":"2 to 5 plain words to search a photo library","alt":"what the picture shows, for people who cannot see it"}}, {{"type":"button","label":"...","url":""}}, {{"type":"divider"}}, {{"type":"footer","text":""}}.
+Design rules:
+- Write in {language}. Plain, warm, short sentences for patients. Subject under 60 characters, preheader under 100.
+- Structure: header, then a hero image, then a short opening paragraph, then the body in two or three small sections, then one clear button, then the footer.
+- Use {pictures} Use at most 3 image blocks, never two images in a row, and keep each section short. Use "columns" for two tips side by side and a divider between sections.
+- Image "query" words describe a calm, positive scene such as "optician eye test", "family smiling outdoors", "healthy eyes eating vegetables", "sunglasses summer". Never ask for surgery, injuries, children's faces, or sick people.
+- The newsletter uses these colours: {palette}. Match the mood of the colours in your wording (calm for blues and greens, energetic for orange, caring for rose, modern for violet). Do not write colour codes.
+- You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links.
+- Never invent facts: no dates, prices, doctor names, phone numbers or medical claims that the description does not give; write a short bracketed gap such as [date] instead.
+- Never include patient information."""
 _PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}\d")
 
 
@@ -257,11 +263,15 @@ def ai_parse(raw: str) -> dict:
         data = json.loads(m.group(0))
     except ValueError as exc:
         raise ValueError("The AI answer could not be read. Try again.") from exc
-    allowed = {"header": ("text", "sub"), "text": ("text",), "columns": ("columns",), "button": ("label", "url"), "divider": (), "footer": ("text",)}
-    blocks = []
+    allowed = {"header": ("text", "sub"), "text": ("text",), "columns": ("columns",), "image": ("query", "alt"), "button": ("label", "url"), "divider": (), "footer": ("text",)}
+    blocks, pictures_kept = [], 0
     for b in data.get("blocks", [])[:MAX_BLOCKS]:
         if not isinstance(b, dict) or b.get("type") not in allowed:
             continue
+        if b["type"] == "image":
+            pictures_kept += 1
+            if pictures_kept > 3 or (blocks and blocks[-1]["type"] == "image"):
+                continue
         row: dict = {"type": b["type"]}
         for f in allowed[b["type"]]:
             v = b.get(f)

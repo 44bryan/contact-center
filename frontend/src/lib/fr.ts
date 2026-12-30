@@ -3474,6 +3474,22 @@ Make a key|Créer une clé
 Your backup key|Votre clé de sauvegarde
 I have copied it|Je l'ai copiée
 Download failed|Le téléchargement a échoué
+Make a picture with AI|Créer une image avec l’IA
+Find a photograph|Trouver une photographie
+Describe the picture in a few words. Only these words are sent to the image service.|Décrivez l’image en quelques mots. Seuls ces mots sont envoyés au service d’images.
+A few words, for example: optician eye test. Only these words are sent to the photo service.|Quelques mots, par exemple : examen de la vue chez l’opticien. Seuls ces mots sont envoyés au service de photos.
+Words to search|Mots à chercher
+Make picture|Créer l’image
+Find photo|Trouver la photo
+Another one|Une autre
+No photo found: a drawing was used|Aucune photo trouvée : un dessin a été utilisé
+Pictures|Images
+Real photographs|Vraies photographies
+Pictures made by AI|Images créées par l’IA
+Built-in drawings|Dessins intégrés
+No pictures|Aucune image
+The AI chooses a picture for each section. Your colours are sent with the description.|L’IA choisit une image pour chaque section. Vos couleurs sont envoyées avec la description.
+Real photographs need a photo service key on the server (PEXELS_API_KEY). Until then the built-in drawings are used.|Les vraies photographies demandent une clé de service de photos sur le serveur (PEXELS_API_KEY). D’ici là, les dessins intégrés sont utilisés.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

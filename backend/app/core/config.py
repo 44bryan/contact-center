@@ -61,6 +61,10 @@ class Settings(BaseModel):
     sms_api_token: str = ""
     outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
     skip_send_approval: bool = False     # let one person submit + approve + schedule their own bulk messages (sandbox/testing only)
+    pexels_api_key: str = ""           # stock photos for newsletters (free key from pexels.com)
+    image_api_url: str = ""            # an OpenAI-style images endpoint for AI-made pictures
+    image_api_key: str = ""
+    image_model: str = ""
     email_api_key: str = ""            # brevo or resend key, used instead of SMTP when EMAIL_API_PROVIDER is set
     voice_provider: str = ""            # twilio | json | empty = no live calls
     voice_secret: str = ""              # Twilio auth token, or the shared secret of the json provider (server settings only)
@@ -110,6 +114,7 @@ def get_settings() -> Settings:
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         skip_send_approval=_bool("SKIP_SEND_APPROVAL", False),
         email_api_key=os.getenv("EMAIL_API_KEY", ""),
+        pexels_api_key=os.getenv("PEXELS_API_KEY", ""), image_api_url=os.getenv("IMAGE_API_URL", ""), image_api_key=os.getenv("IMAGE_API_KEY", ""), image_model=os.getenv("IMAGE_MODEL", ""),
         voice_provider=os.getenv("VOICE_PROVIDER", "").lower(), voice_secret=os.getenv("VOICE_SECRET") or os.getenv("TWILIO_AUTH_TOKEN", ""), voice_transfer_number=os.getenv("VOICE_TRANSFER_NUMBER", ""),
         public_base_url=os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000",
         imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),

@@ -184,7 +184,8 @@ GOOD_AI = ('Here you go: {"subject": "Eye health in March", "preheader": "Simple
 def test_ai_draft_parsing_keeps_only_known_blocks_and_drops_links():
     from app.services import newsletter_studio as s
     d = s.ai_parse(GOOD_AI)
-    assert [b["type"] for b in d["blocks"]] == ["header", "text", "button", "footer"]
+    assert [b["type"] for b in d["blocks"]] == ["header", "text", "image", "button", "footer"]
+    assert "url" not in [b for b in d["blocks"] if b["type"] == "image"][0]   # a picture address made up by the model is never kept
     assert [b for b in d["blocks"] if b["type"] == "button"][0]["url"] == ""
     with pytest.raises(ValueError):
         s.ai_parse("no json here")
