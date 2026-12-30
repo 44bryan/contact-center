@@ -646,3 +646,15 @@ def test_follow_up_question_uses_the_previous_message():
     history = [ChatMessage("user", "Please where is the hospital located ?"), ChatMessage("assistant", "MICEI is in Obak village.")]
     r = orch.handle(TurnContext("c", "ct", "Yes I need directions where is that ??", history=history, first_turn=False))
     assert "retrieval:follow-up" in r.steps and "Obak" in r.reply
+
+
+def test_please_check_again_repeats_the_earlier_question():
+    from app.ai.providers import ChatMessage
+    emb = HashingEmbedder()
+    kb = [Chunk("c1", "d1", "Where the hospital is", "MICEI is in Obak village, on the road to Okola. Directions: https://maps.app.goo.gl/x", "en", "public", emb.embed("Where the hospital is MICEI is in Obak village, on the road to Okola. Directions"))]
+    orch = Orchestrator(build_provider(ProviderConfig(kind="mock", extra={})), ToolRegistry(InMemoryBackend(TODAY)), HybridRetriever(kb, emb), InMemoryIdentity(),
+                        OrchestratorConfig(), None, today=lambda: TODAY)
+    history = [ChatMessage("user", "Please where is the hospital located ?"), ChatMessage("assistant", "x"), ChatMessage("user", "Yes I need directions where is that ??"),
+               ChatMessage("assistant", "I do not have the address"), ChatMessage("user", "Please check again")]
+    r = orch.handle(TurnContext("c", "ct", "Please check again", history=history, first_turn=False))
+    assert "Obak" in r.reply

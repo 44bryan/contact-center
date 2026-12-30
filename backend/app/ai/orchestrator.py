@@ -372,11 +372,13 @@ class Orchestrator:
         if not hits:
             # A follow-up such as "yes I need directions, where is that?" only makes sense with the question before it
             before = [m.content for m in ctx.history if m.role == "user" and m.content.strip() and m.content.strip() != ctx.text.strip()]
-            if before:
-                hits = [h for h in self.retriever.search(before[-1] + " " + ctx.text, language=lang, allowed_access=("public",), k=3)
+            # the last message with this one, then each of the last few questions on its own ("please check again" repeats the question before it)
+            for query in ([before[-1] + " " + ctx.text] if before else []) + list(reversed(before[-3:])):
+                hits = [h for h in self.retriever.search(query, language=lang, allowed_access=("public",), k=3)
                         if h.score >= self.cfg.confidence_threshold]
                 if hits:
                     r.steps.append("retrieval:follow-up")
+                    break
         r.steps.append(f"retrieval:{len(hits)}")
         if not hits:
             r.confidence = 0.0
