@@ -67,6 +67,10 @@ def test_start_fresh_closes_and_the_next_message_opens_a_new_conversation(client
     r = client.post(f"{API}/conversations/{old}/fresh", headers=admin, json={})
     assert r.status_code == 200 and r.json() == {"closed": True}
     assert client.get(f"{API}/conversations/{old}", headers=admin).json()["status"] == "closed"
+    from app.db.models import Conversation
+    from app.db.session import SessionLocal
+    with SessionLocal() as db:  # PostgreSQL enforces column lengths that SQLite ignores: the value must fit String(10)
+        assert db.get(Conversation, old).resolved_by == "human"
     again = client.post(f"{API}/simulator/inbound", headers=admin, json={"phone": "+237677855501", "name": "Fresh Sim", "text": "Hello again"}).json()
     assert again["conversation_id"] != old  # a new conversation: no earlier messages for the AI
     assert client.post(f"{API}/conversations/{old}/fresh", headers={}, json={}).status_code == 401

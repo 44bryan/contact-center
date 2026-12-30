@@ -181,7 +181,7 @@ def start_fresh(conv_id: str, body: FreshIn, user: User = Depends(require("conve
     c = _lock_thread(db, conv_id)
     if body.forget_memory and not has_permission(user.role.permissions or [], "contacts.manage"):
         raise HTTPException(403, "You are not allowed to erase what the assistant remembers")
-    c.status, c.control, c.resolved_by, c.resolved_at = "closed", "ai", user.id, svc.utcnow()
+    c.status, c.control, c.resolved_by, c.resolved_at = "closed", "ai", "human", svc.utcnow()
     c.state = {}
     for e in db.scalars(select(Escalation).where(Escalation.conversation_id == c.id, Escalation.status == "open")):
         e.status = "resolved"
