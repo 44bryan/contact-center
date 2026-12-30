@@ -136,7 +136,9 @@ class ApiMailSession:
         if r.status_code == 401 and self.provider == "resend" and "restricted" in r.text.lower():
             return 250, b"sending-only key"  # a key that can only send cannot list domains; that is fine
         if r.status_code in (401, 403):
-            raise smtplib.SMTPAuthenticationError(r.status_code, b"The e-mail service did not accept the key")
+            raise smtplib.SMTPAuthenticationError(r.status_code, (f"The {self.provider.title()} service did not accept the key (answer {r.status_code}: {r.text[:140].strip()}). "
+                                                                  "Use an API key, not an SMTP password. In Brevo the key starts with xkeysib-. "
+                                                                  "Brevo can also block unknown server addresses: turn off Authorised IPs in its security settings").encode())
         r.raise_for_status()
         return 250, b"ok"
 

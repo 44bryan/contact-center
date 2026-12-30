@@ -57,3 +57,13 @@ def test_the_key_check_and_open_smtp_choice(monkeypatch):
     assert isinstance(mail.open_smtp(SimpleNamespace(smtp_host="api:brevo"), 5), mail.ApiMailSession)
     with pytest.raises(smtplib.SMTPException):
         mail.ApiMailSession("nobody", "k", 5)
+
+
+def test_a_rejected_key_is_explained_in_the_connection_test(monkeypatch):
+    from app.services.diagnostics import _explain
+    monkeypatch.setattr("httpx.get", lambda url, headers=None, timeout=None: SimpleNamespace(status_code=401, text='{"message":"Key not found"}', raise_for_status=lambda: None))
+    try:
+        mail.ApiMailSession("brevo", "k", 5).ehlo()
+    except smtplib.SMTPAuthenticationError as exc:
+        text = _explain(exc)
+    assert "Key not found" in text and "xkeysib" in text and "Authorised IPs" in text

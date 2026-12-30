@@ -26,6 +26,8 @@ def _step(name: str, ok: bool | None, detail: str = "") -> dict:
 
 
 def _explain(exc: Exception) -> str:
+    if isinstance(exc, smtplib.SMTPAuthenticationError) and isinstance(exc.smtp_error, bytes) and exc.smtp_error.startswith(b"The "):
+        return exc.smtp_error.decode(errors="replace")  # the e-mail web service's own explanation
     if isinstance(exc, smtplib.SMTPAuthenticationError) or isinstance(exc, imaplib.IMAP4.error) and "AUTH" in str(exc).upper():
         return "The server refused the user name or password"
     if isinstance(exc, socket.gaierror):
