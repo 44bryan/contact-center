@@ -55,3 +55,38 @@ def test_the_dashboard_needs_permission(client, admin):  # noqa: F811
     assert client.get(f"{API}/analytics/dashboard", headers=h).status_code == 200
     nobody = make_user(client, admin, "Knowledge Base Manager", "kb@bi.test")
     assert client.get(f"{API}/analytics/dashboard", headers=nobody).status_code == 403
+
+
+def test_dashboard_figures_match_an_independent_sql_recount(client, admin):  # noqa: F811
+    """The figures are recomputed here with plain SQL, not with the application's own query code."""
+    from datetime import datetime
+    from sqlalchemy import text
+    from app.db.session import SessionLocal
+    cid = new_conversation(client, admin, "+237677950777", "Hello, what are your opening hours?")
+    client.post(f"{API}/conversations/{cid}/takeover", headers=admin)
+    client.post(f"{API}/conversations/{cid}/messages", headers=admin, json={"body": "A person here."})
+    today = date.today()
+    d = dash(client, admin, date_from=(today - timedelta(days=300)).isoformat(), date_to=today.isoformat())
+    t = d["totals"]
+    since = datetime.combine(today - timedelta(days=300), datetime.min.time())
+    until = datetime.combine(today + timedelta(days=1), datetime.min.time())
+    p = {"s": since, "u": until}
+    with SessionLocal() as db:
+        one = lambda sql: db.execute(text(sql), p).scalar() or 0  # noqa: E731
+        conv = "FROM conversations WHERE is_test = 0 AND created_at >= :s AND created_at < :u"
+        in_win = "conversation_id IN (SELECT id " + conv + ")"
+        assert t["conversations"] == one("SELECT COUNT(*) " + conv)
+        assert t["messages_in"] == one(f"SELECT COUNT(*) FROM messages WHERE direction = 'in' AND {in_win}")
+        assert t["messages_out"] == one(f"SELECT COUNT(*) FROM messages WHERE direction = 'out' AND {in_win}")
+        assert t["ai_replies"] == one(f"SELECT COUNT(*) FROM messages WHERE direction = 'out' AND sender_type = 'ai' AND {in_win}")
+        assert t["human_handled_conversations"] == one(f"SELECT COUNT(DISTINCT conversation_id) FROM messages WHERE direction = 'out' AND sender_type = 'agent' AND {in_win}")
+        assert t["escalated_conversations"] == one(f"SELECT COUNT(DISTINCT conversation_id) FROM escalations WHERE {in_win}")
+        assert t["active_conversations"] == one("SELECT COUNT(*) " + conv + " AND status IN ('new', 'ai_handling', 'awaiting_patient', 'awaiting_human', 'assigned', 'in_progress', 'escalated')")
+        assert t["appointments_booked"] == one("SELECT COUNT(*) FROM appointments WHERE status = 'booked' AND created_at >= :s AND created_at < :u")
+        assert t["appointments_cancelled"] == one("SELECT COUNT(*) FROM appointments WHERE status = 'cancelled' AND created_at >= :s AND created_at < :u")
+        assert t["tickets_open"] == one("SELECT COUNT(*) FROM tickets WHERE status IN ('open', 'in_progress') AND created_at >= :s AND created_at < :u")
+        assert t["tickets_resolved"] == one("SELECT COUNT(*) FROM tickets WHERE status IN ('resolved', 'closed') AND created_at >= :s AND created_at < :u")
+        cost = db.execute(text("SELECT COALESCE(SUM(est_cost_usd), 0) FROM ai_usage_records WHERE is_test = 0 AND created_at >= :s AND created_at < :u"), p).scalar()
+        assert abs(t["estimated_ai_cost_usd"] - round(float(cost), 4)) < 0.0001
+        assert sum(x["conversations"] for x in d["daily_conversations"]) == t["conversations"]
+        assert sum(d["by_channel"].values()) == sum(d["by_status"].values()) == t["conversations"]

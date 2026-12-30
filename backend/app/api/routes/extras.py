@@ -166,6 +166,16 @@ def backup_verify(backup_id: str, user: User = Depends(require("settings.manage"
     return {**result, "record": backup_out(rec)}
 
 
+@router.post("/backups/{backup_id}/rehearse-restore")
+def backup_rehearse(backup_id: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """Restores the backup into a temporary scratch database and compares counts. The live database is not changed."""
+    rec = get_or_404(db, BackupRecord, backup_id)
+    result = auto.rehearse_restore(db, rec)
+    audit(db, user, "backup.rehearse_restore", "backup", rec.id, {"ok": result["ok"]})
+    db.commit()
+    return {**result, "record": backup_out(rec)}
+
+
 # ---------------------------------------------------------------- simulated voice calls
 def call_out(c: CallRecord) -> dict:
     end = c.ended_at or utcnow()

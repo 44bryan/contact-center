@@ -206,3 +206,48 @@ def test_voice_turn_uses_the_same_engine():
     _, _, orch = make()
     r = Chat(orch).say(MockSpeechToText().transcribe(b"What are your opening hours?"))
     assert "7:30" in to_speech(r.reply) and TODAY.year == 2026
+
+
+def test_restore_rehearsal_matches_the_backup_and_leaves_live_data_alone(tmp_path, monkeypatch):
+    from app.core.config import get_settings
+    from app.db.models import BackupRecord
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.db.models import AppSetting, Base
+    from app.services import automation as auto
+    s = get_settings()
+    eng = create_engine(f"sqlite:///{tmp_path / 'live.db'}")
+    Base.metadata.create_all(eng)
+    SessionLocal = sessionmaker(eng)
+    monkeypatch.setattr(s, "backup_key", new_backup_key())
+    monkeypatch.setattr(s, "backup_dir", str(tmp_path))
+    with SessionLocal() as db:
+        db.add(AppSetting(key="probe", value="1"))
+        db.commit()
+        rec = auto.create_backup(db, None)
+        result = auto.rehearse_restore(db, rec)
+        assert result["ok"] and result["rows"] > 0 and result["mismatched_tables"] == []
+        assert rec.status == "verified" and "restore rehearsal ok" in rec.detail
+        # a damaged file is refused, not half-restored
+        path = tmp_path / rec.filename
+        path.write_bytes(path.read_bytes()[:-5] + b"xxxxx")
+        bad = auto.rehearse_restore(db, rec)
+        assert bad["ok"] is False and rec.status == "failed"
+        db.delete(rec)
+        db.commit()
+
+
+def test_restore_refuses_a_target_that_already_has_data():
+    import json
+    import pytest
+    from sqlalchemy import create_engine
+    from app.services import automation as auto
+    from app.core.reports import BackupError
+    eng = create_engine("sqlite://")
+    payload = json.dumps({"format": "micei-backup-1", "tables": {}}).encode()
+    auto.restore_into(eng, payload)
+    from app.db.models import AppSetting
+    with eng.begin() as c:
+        c.execute(AppSetting.__table__.insert(), [{"key": "x", "value": "1"}])
+    with pytest.raises(BackupError):
+        auto.restore_into(eng, payload)

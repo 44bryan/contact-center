@@ -225,3 +225,76 @@ def verify_backup(db: Session, rec: BackupRecord) -> dict:
         result = {"ok": False, "error": str(exc)[:300]}
     db.commit()
     return result
+
+
+def _revive(table, row: dict) -> dict:
+    """Turn the ISO strings written by dump_database back into date and datetime values for the target table."""
+    out = dict(row)
+    for col in table.columns:
+        v = out.get(col.name)
+        if isinstance(v, str) and v:
+            kind = col.type.__class__.__name__
+            if kind == "DateTime":
+                out[col.name] = datetime.fromisoformat(v)
+            elif kind == "Date":
+                out[col.name] = date.fromisoformat(v[:10])
+    return out
+
+
+def restore_into(engine, payload: bytes) -> dict:
+    """Load a decrypted backup into the EMPTY database behind `engine` and return the row count per table.
+    This is only ever pointed at an isolated scratch database; it refuses a target that already holds rows."""
+    data = json.loads(payload)
+    if data.get("format") != "micei-backup-1":
+        raise BackupError("Unknown backup format")
+    Base.metadata.create_all(engine)
+    counts: dict[str, int] = {}
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if conn.execute(table.select().limit(1)).first() is not None:
+                raise BackupError(f"Restore target is not empty ({table.name}); refusing to overwrite")
+        for table in Base.metadata.sorted_tables:
+            rows = [_revive(table, r) for r in data["tables"].get(table.name, [])]
+            if rows:
+                conn.execute(table.insert(), rows)
+            counts[table.name] = len(rows)
+    return counts
+
+
+def rehearse_restore(db: Session, rec: BackupRecord) -> dict:
+    """Restore the backup into a throw-away SQLite file and compare it with the backup and with the live database.
+    The live database is only read. Nothing is overwritten."""
+    import tempfile
+    from sqlalchemy import create_engine, func
+    s = get_settings()
+    scratch = tempfile.mkdtemp(prefix="micei-restore-")
+    path = os.path.join(scratch, "restore-check.db")
+    engine = create_engine(f"sqlite:///{path}")
+    try:
+        with open(os.path.join(s.backup_dir, os.path.basename(rec.filename)), "rb") as fh:
+            payload = decrypt_backup(fh.read(), s.backup_key, rec.sha256)
+        expected = {n: len(r) for n, r in json.loads(payload)["tables"].items()}
+        restored = restore_into(engine, payload)
+        with engine.connect() as conn:
+            actual = {t.name: conn.execute(select(func.count()).select_from(t)).scalar_one() for t in Base.metadata.sorted_tables}
+        live = {t.name: db.execute(select(func.count()).select_from(t)).scalar_one() for t in Base.metadata.sorted_tables}
+        mismatched = [n for n, c in expected.items() if actual.get(n, 0) != c or restored.get(n, 0) != c]
+        changed_since = {n: {"backup": c, "live_now": live.get(n, 0)} for n, c in expected.items() if live.get(n, 0) != c}
+        result = {"ok": not mismatched, "tables": len(expected), "rows": sum(expected.values()),
+                  "mismatched_tables": mismatched, "changed_since_backup": changed_since}
+        rec.detail = (f"restore rehearsal ok: {result['tables']} tables, {result['rows']} rows" if result["ok"]
+                      else f"restore rehearsal FAILED: {', '.join(mismatched)[:240]}")
+        if result["ok"]:
+            rec.status = "verified"
+    except (OSError, BackupError, ValueError, KeyError) as exc:
+        result = {"ok": False, "error": str(exc)[:300]}
+        rec.status, rec.detail = "failed", ("restore rehearsal failed: " + str(exc))[:300]
+    finally:
+        engine.dispose()
+        try:
+            os.remove(path)
+            os.rmdir(scratch)
+        except OSError:
+            pass
+    db.commit()
+    return result

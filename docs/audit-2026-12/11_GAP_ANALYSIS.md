@@ -14,13 +14,10 @@
 - R-158 Patient and contact management: Privacy and deletion procedures [PARTIAL]. Retention policies exist; legal review pending. Fix: Data-protection review. Depends on: Hospital approval
 - R-171 AI voice contact centre: Issabel/Asterisk architecture [MISSING]. No integration code. Fix: Build ARI/AGI bridge. Depends on: PBX access
 - R-180 AI voice contact centre: Call history [MOCK ONLY]. Records exist but are simulated. Fix: to be defined. Depends on: PBX
-- R-284 Reporting and BI: Every KPI recomputed independently [NOT TESTED]. Not independently recomputed in this audit. Fix: Independent KPI test. Depends on: nothing external
 - R-330 Cybersecurity, privacy and auditing: Retention [PARTIAL]. Policies exist; legal review pending. Fix: to be defined. Depends on: Hospital approval
 - R-331 Cybersecurity, privacy and auditing: Deletion [PARTIAL]. Legal review pending. Fix: to be defined. Depends on: Hospital approval
 - R-335 Cybersecurity, privacy and auditing: Data leakage through AI [PARTIAL]. Names masked before model calls; external model use needs hospital authorisation. Fix: to be defined. Depends on: Authorisation
 - R-348 AI healthcare safety and governance: Response evaluation [PARTIAL]. Feedback buttons; no scored benchmark on the live model. Fix: to be defined. Depends on: nothing external
-- R-372 Backup and disaster recovery: Restore functionality [MISSING]. No restore function. Fix: Implement restore. Depends on: nothing external
-- R-375 Backup and disaster recovery: Restoration test in isolation [MISSING]. Never performed. Fix: Rehearse restore. Depends on: nothing external
 - R-417 Campaigns and WhatsApp broadcasts: Live sending verified [BLOCKED]. Simulated only. Fix: Live test. Depends on: Meta/SMTP
 - R-461 Surgery status tracker: Automatic sending [PARTIAL]. Off by default; live templates unapproved. Fix: to be defined. Depends on: Meta
 
@@ -51,6 +48,7 @@
 - R-263 Website chat and patient portal: Abuse protection [NOT TESTED]. No dedicated functional test located; only the access matrix and the page sweep touch it. Fix: Add widget end-to-end test. Depends on: nothing external
 - R-277 Reporting and BI: Financial reports [PARTIAL]. Estimated costs only. Fix: to be defined. Depends on: nothing external
 - R-282 Reporting and BI: Scheduled reports [PARTIAL]. Morning briefing only. Fix: to be defined. Depends on: nothing external
+- R-284 Reporting and BI: Every KPI recomputed independently [PARTIAL]. Dashboard totals recounted with plain SQL and match; other reports not yet recounted. Fix: Extend the recount to other reports. Depends on: nothing external
 - R-300 FinOps and AI cost management: Estimated versus actual [PARTIAL]. No invoice import. Fix: to be defined. Depends on: Billing data
 - R-307 User management and access control: Department restrictions [PARTIAL]. Patient scope exists; department-level data limits partial. Fix: to be defined. Depends on: nothing external
 - R-321 Cybersecurity, privacy and auditing: Rate limiting [PARTIAL]. Login and some routes. Fix: to be defined. Depends on: nothing external
@@ -59,6 +57,7 @@
 - R-329 Cybersecurity, privacy and auditing: Audit trail integrity [PARTIAL]. No tamper-proofing beyond permissions. Fix: to be defined. Depends on: nothing external
 - R-362 System monitoring and health: Failure alerts [PARTIAL]. In-app only; no external alerting. Fix: to be defined. Depends on: nothing external
 - R-367 Backup and disaster recovery: File backups [PARTIAL]. Database only. Fix: to be defined. Depends on: nothing external
+- R-372 Backup and disaster recovery: Restore functionality [PARTIAL]. Restore into an isolated scratch database exists and is tested; restoring over the live database is deliberately not offered. Fix: Document the manual recovery steps. Depends on: nothing external
 - R-373 Backup and disaster recovery: Disaster recovery procedures [PARTIAL]. Deployment documents only. Fix: to be defined. Depends on: nothing external
 - R-397 Email management: Live mailbox verified [BLOCKED]. Not exercised by this audit. Fix: Live test. Depends on: SMTP/IMAP
 - R-462 Surgery status tracker: Live EHR source [BLOCKED]. Excel is the source. Fix: to be defined. Depends on: EHR API specs
