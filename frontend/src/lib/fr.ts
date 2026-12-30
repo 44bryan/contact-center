@@ -3457,6 +3457,9 @@ Start fresh|Repartir à zéro
 Start a new conversation?|Démarrer une nouvelle conversation ?
 This conversation is closed and kept in the history. When the patient writes next, a new conversation starts: the assistant does not see the earlier messages and greets them again.|Cette conversation est fermée et conservée dans l'historique. Quand le patient écrira de nouveau, une nouvelle conversation démarre : l'assistant ne voit pas les anciens messages et le salue à nouveau.
 Closed. The patient's next message starts a new conversation.|Fermée. Le prochain message du patient démarre une nouvelle conversation.
+
+The test call to Groq worked.|Le test d’appel vers Groq a fonctionné.
+The test call failed: {x}|Le test d’appel a échoué : {x}
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

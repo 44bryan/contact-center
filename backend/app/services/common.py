@@ -64,6 +64,7 @@ def set_setting(db: Session, key: str, value, user_id: str | None = None) -> Non
         row.value, row.updated_by = {"v": value}, user_id
     else:
         db.add(AppSetting(key=key, value={"v": value}, updated_by=user_id))
+        db.flush()  # a second change to the same new setting in one request must find this row, not add a duplicate
 
 
 def audit(db: Session, user: User | None, action: str, entity: str = "", entity_id: str = "",
