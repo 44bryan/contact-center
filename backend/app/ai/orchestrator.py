@@ -278,6 +278,8 @@ class Orchestrator:
         if intent == "greeting":
             mem = ctx.memory or {}
             r.reply = msg("greeting_back", lang, name=mem["name"]) if mem.get("name") and mem.get("last_seen") else msg("greeting", lang)
+        elif intent == "opener":
+            r.reply = msg("opener", lang)
         elif intent == "thanks":
             r.reply = msg("thanks", lang)
             r.state["asked_more"] = True
@@ -439,12 +441,14 @@ class Orchestrator:
         convo = "\n".join(f"{'Patient' if m.role == 'user' else 'Assistant'}: {guardrails.mask_names(guardrails.redact(m.content), ctx.names)[:300]}" for m in before)
         ask = (f"<conversation>\n{convo}\n</conversation>\nLatest patient message: {guardrails.mask_names(guardrails.redact(ctx.text), ctx.names)}\n"
                "Rewrite the latest patient message as ONE complete question that makes sense on its own, in the same language. "
-               "Replace words like this, that, each, it with what they refer to. Answer with the question only.")
+               "Replace words like this, that, each, it with what they refer to. If the latest message is only a greeting, thanks, or does not ask anything yet, answer with exactly NONE. Answer with the question only.")
         try:
             res = self.provider.chat("You rewrite chat messages into standalone search questions. Output only the question.", [ChatMessage("user", ask)], temperature=0.0, max_tokens=60)
         except Exception:  # noqa: BLE001 - the normal search still runs
             return ""
         out = res.text.strip().strip('"')
+        if out.strip(". ").upper() == "NONE":
+            return ""
         return out[:300] if 3 <= len(out) <= 300 and "\n" not in out else ""
 
     def _knowledge(self, ctx: TurnContext, r: TurnResult) -> None:

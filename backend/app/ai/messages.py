@@ -7,6 +7,8 @@ M: dict[str, dict[str, str]] = {
         "fr": "Vous échangez avec l'assistant IA de {hospital}. Je peux vous renseigner sur nos services, nos tarifs et les rendez-vous, et vous mettre en relation avec notre personnel à tout moment (écrivez « agent »).",
     },
     "greeting": {"en": "Hello! How can I help you today?", "fr": "Bonjour ! Comment puis-je vous aider aujourd'hui ?"},
+    "opener": {"en": "Hello! Of course, I'd be glad to help. What would you like to know? I can tell you about consultation prices, opening hours, where we are, our services, or help you book an appointment.",
+               "fr": "Bonjour ! Avec plaisir. Que souhaitez-vous savoir ? Je peux vous renseigner sur les tarifs de consultation, les horaires, notre adresse, nos services, ou vous aider à prendre rendez-vous."},
     "thanks": {"en": "You're welcome. Is there anything else I can help you with?",
                "fr": "Je vous en prie. Puis-je vous aider pour autre chose ?"},
     "emergency": {

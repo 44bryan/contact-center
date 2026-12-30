@@ -103,6 +103,10 @@ def build_mime(db: Session, m: EmailMessage) -> Mime:
     return mime
 
 
+class ApiRefused(smtplib.SMTPException):
+    """The web e-mail service said no, in words. Unlike a lost connection, this is a known outcome: nothing was sent."""
+
+
 class ApiMailSession:
     """Sends through an e-mail company's web interface (HTTPS, port 443) instead of SMTP. Many hosts, Render's free plan included, block the
     SMTP ports, so this is the way mail leaves them. It offers the few calls the SMTP code uses, so everything else stays the same."""
@@ -175,7 +179,7 @@ class ApiMailSession:
                 body["attachments"] = [{"filename": n, "content": c} for n, c in files]
         r = httpx.post(self.ENDPOINTS[self.provider][0], json=body, headers=self._headers(), timeout=self.timeout)
         if r.status_code >= 300:
-            raise smtplib.SMTPException(f"The e-mail service refused the message ({r.status_code}): {r.text[:160]}")
+            raise ApiRefused(f"The e-mail service refused the message ({r.status_code}): {r.text[:200]}")
         return {}
 
 
@@ -209,7 +213,12 @@ def smtp_send(mime: Mime, recipients: list[str]) -> dict:
                 smtp.login(s.smtp_user, s.smtp_password)
             refused = smtp.send_message(mime, to_addrs=recipients)
         return {"status": "sent", "error": f"Refused: {', '.join(refused)}" if refused else ""}
-    except (smtplib.SMTPException, OSError) as exc:
+    except ApiRefused as exc:
+        return {"status": "failed", "error": str(exc)[:300]}
+    except smtplib.SMTPAuthenticationError as exc:
+        why = exc.smtp_error.decode(errors="replace") if isinstance(exc.smtp_error, bytes) else str(exc)
+        return {"status": "failed", "error": why[:300]}
+    except (smtplib.SMTPException, OSError):
         return {"status": "unknown", "error": "SMTP outcome unknown"}
 
 

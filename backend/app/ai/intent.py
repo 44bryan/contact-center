@@ -79,7 +79,19 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
     ("services", re.compile(
         r"\b(services?|specialt\w+|specialit\w+|departments?|departements?|what do you (offer|treat)|que proposez)\b")),
 ]
-_GREETING = re.compile(r"^(hi|hello|hey|good (morning|afternoon|evening)|bonjour|bonsoir|salut|coucou)\b[\s!.,]*(\w+)?[\s!.,]*$")
+_GREETING = re.compile(r"^(hi|hello|hey|good (day|morning|afternoon|evening)|greetings|bonjour|bonsoir|salut|coucou)\b(?:[\s!.,]*(?:good (?:day|morning|afternoon|evening)|there|everyone|all|team|sir|madam|please|\w+))?[\s!.,]*$")
+_HELLO = r"(hi|hello|hey|good (day|morning|afternoon|evening)|greetings|bonjour|bonsoir|salut|coucou)"
+# "Hi good day, it's for some inquiries": the patient says they want to ask something but has not asked it yet.
+_OPENER = re.compile(
+    rf"^(?:{_HELLO}[\s!.,]*)*(?:please|s'?il vous plait|svp|sir|madam|madame|monsieur|team|there|everyone|all)?[\s!.,]*"
+    r"(?:(?:i |we )?(?:have|got|had|would like to ask something|would like to ask|want to ask something|want to ask|wanted to ask|need to ask something|need to ask|would like to make|want to make|j'?ai|je voudrais poser|je veux poser)\s+"
+    r"(?:a |an |some |one |another |des |une |un )?(?:few |little )?(?:question|questions|inquiry|inquiries|enquiry|enquiries|information|info|renseignements?|questions?)|"
+    r"(?:it'?s|its|this is|that'?s|c'?est|ce sont)\s+(?:just |only )?(?:for|about|pour|a|some|des)\s*(?:a |an |some |one |des |une |un )?(?:few |little )?(?:question|questions|inquiry|inquiries|enquiry|enquiries|information|info|renseignements?)|"
+    r"(?:i |we )?(?:want|wish|would like|need|am looking|j'?aimerais|je voudrais|je souhaite)\s+(?:to )?(?:ask(?: you)?(?: something| a question)?|inquire|enquire|know something|some (?:help|information|info)|help|information|info|se renseigner|des renseignements|une information)|"
+    r"(?:can|could|may) (?:you|i|someone) (?:please )?(?:help|assist|ask)(?: me| us)?(?: please)?|"
+    r"(?:just |only )?(?:a |some )?(?:question|questions|inquiry|inquiries|enquiry|enquiries|renseignements?)(?: please)?|"
+    r"i need (?:some )?help|help me|besoin d'?aide)"
+    r"[\s!.,?]*(?:please|s'?il vous plait|svp|thanks|thank you|merci)?[\s!.,?]*$")
 _THANKS = re.compile(r"^(ok )?(thanks|thank you|thx|merci)( beaucoup| a lot| very much)?[\s!.,]*$")
 _YES = re.compile(r"^(yes|y|yeah|yep|oui|ok|okay|confirm|confirme|d'accord|je confirme|i confirm)\b")
 _NO = re.compile(r"^(no|n|non|nope|cancel|stop|annuler|annule|arreter)\b")
@@ -90,6 +102,8 @@ def classify_intent(text: str) -> str:
     for name, rx in _RULES:
         if rx.search(t):
             return name
+    if _OPENER.match(t):
+        return "opener"
     if _GREETING.match(t):
         return "greeting"
     if _THANKS.match(t):

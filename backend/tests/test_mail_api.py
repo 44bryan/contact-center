@@ -67,3 +67,18 @@ def test_a_rejected_key_is_explained_in_the_connection_test(monkeypatch):
     except smtplib.SMTPAuthenticationError as exc:
         text = _explain(exc)
     assert "Key not found" in text and "xkeysib" in text and "Authorised IPs" in text
+
+
+def test_a_refusal_from_the_web_service_is_recorded_in_words_not_as_unknown(monkeypatch):
+    import httpx
+    from app.core.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "smtp_host", "api:brevo")
+    monkeypatch.setattr(s, "smtp_from", "info@micei.org")
+    monkeypatch.setattr(s, "email_api_key", "k")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: SimpleNamespace(status_code=400, text='{"message":"Sender is not valid"}'))
+    msg = mail.Mime()
+    msg["From"], msg["To"], msg["Subject"] = "info@micei.org", "x@example.org", "Hi"
+    msg.set_content("hello")
+    out = mail.smtp_send(msg, ["x@example.org"])
+    assert out["status"] == "failed" and "Sender is not valid" in out["error"] and "400" in out["error"]
