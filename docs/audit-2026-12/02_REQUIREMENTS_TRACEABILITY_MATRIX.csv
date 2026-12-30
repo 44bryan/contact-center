@@ -1,0 +1,39 @@
+Module,Status,Evidence,Main gap,Severity,Dependency
+1 Executive dashboard,VERIFIED,Backend tests; browser sweep 252 views 0 problems,Figures checked on synthetic data only,P3,
+2 Unified inbox,PARTIAL,Tests for threads/takeover/media/pins/stars/archive/blocks; WhatsApp simulated,Real WhatsApp delivery not exercised by this audit; email/SMS/voice records simulated,P1,Meta live test
+3 AI agent studio,VERIFIED,Tests show agent settings change runtime behaviour (tools; Advanced agent),Real model behaviour not exercised,P2,Groq key
+4 AI providers,NOT TESTED,Adapters exist for Anthropic OpenAI-compatible Ollama Azure Bedrock Google; only mock used in tests,No live provider call has been made by this audit,P1,Provider keys
+5 RAG and knowledge base,PARTIAL,Hybrid keyword+hash-embedding retrieval; versioning/approval; website import; follow-up retrieval,Hash embedder not neural; no reranker; no OCR for scans; content mostly not yet loaded,P1,Hospital content
+6 WhatsApp integration,BLOCKED,Webhook signature/dedupe/window/template logic covered by tests,Live Meta connection unverified; templates need Meta approval,P1,Meta account
+7 Appointments,VERIFIED,Lifecycle tests: book/cancel/reschedule/double-booking/waiting list/reminders,EHR sync missing,P2,EHR
+8 EHR integration,MOCK ONLY,Local connector + mock_ehr with circuit breaker,No real EHR connector (API specs not available),P1,EHR API specs
+9 Patients and contacts,VERIFIED,Tests: import/merge/duplicates/consent/retention,Real data protection review pending,P2,Hospital approval
+10 Services and pricing,VERIFIED,Approval workflow; AI quotes approved prices only; hospital prices applied,Prices for other services not set,P2,Hospital prices
+11 AI voice contact centre,MOCK ONLY,STT/TTS are mocks; no Asterisk/Issabel/SIP code,Whole telephony layer missing,P1,PBX access
+12 Agent workspace,VERIFIED,Takeover/notes/saved replies/tasks tests,Not load tested,P3,
+13 Routing and escalation,VERIFIED,Routing/SLA tests,Not run against real traffic,P3,
+14 Complaints tickets feedback,VERIFIED,Ticket lifecycle; feedback campaigns joined to Feedback page,,P3,
+15 Automation and workflows,PARTIAL,Scheduler jobs and workflow tests; automatic updates added,Timing under real scheduler not observed over days,P2,Pilot
+16 Website chat and portal,PARTIAL,Web chat verified; no separate authenticated patient portal,Patient portal missing,P2,
+17 Reporting and BI,PARTIAL,Exports and BI assistant tests,Scheduled reports and every KPI not independently recomputed,P2,
+18 FinOps,PARTIAL,Estimated cost tracking from unit prices,Actual provider invoices not reconciled,P2,Provider billing
+19 Users and access control,VERIFIED,Security matrix test across routes/roles; MFA; lockout,External penetration test not done,P2,
+20 Security and privacy,PARTIAL,Matrix test; upload/SSRF checks; dependency audit doc,No external pentest; no live secret rotation test,P1,Security review
+21 AI healthcare safety,PARTIAL,Rule-based urgency/guardrails tested with mock; clinician proposal exists,Clinician approval pending; real-model multi-intent not evaluated,P0,Clinician review
+22 Monitoring and health,PARTIAL,Health page and worker heartbeat,No external alerting,P2,
+23 Backup and recovery,PARTIAL,Encrypted backup and integrity verify,Restore procedure not implemented or tested,P1,
+24 System settings,VERIFIED,Settings persistence tests,,P3,
+Email,PARTIAL,Threading/templates/suppression tests,Live mailbox not exercised by this audit,P2,SMTP/IMAP
+Newsletters,VERIFIED,Editor/approval/unsubscribe/images tests,Live delivery unverified,P2,
+Campaigns and broadcasts,VERIFIED,Approval and delivery tests (simulated sending),Live sending unverified,P2,Meta/SMTP
+Sentiment,PARTIAL,Heuristic classifier,No trained NLP model,P3,
+Quality assurance,VERIFIED,Permission and scoring tests,,P3,
+SLA management,VERIFIED,Deadline/breach tests,,P3,
+Referrals and outreach,VERIFIED,Create/status tests,,P3,
+Workforce,VERIFIED,Shifts/leave/availability tests,,P3,
+Notifications,VERIFIED,Tests,,P3,
+Surgery status tracker,VERIFIED,EHR+DOB check; lockout; import; notices,Source is Excel not EHR,P2,EHR
+Optical shop,VERIFIED,Orders/status/notify tests,,P3,
+Message calendar and feedback requests,VERIFIED,Tests; drafts need approval,Live sending unverified,P2,
+VIP and patient memory,VERIFIED,Tests,Memory not recorded for test chats by design,P3,
+Automatic update sending,PARTIAL,Tests for consent/hours/once-only; off by default,Live WhatsApp templates not approved or tested,P1,Meta templates
