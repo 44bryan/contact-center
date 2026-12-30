@@ -3453,6 +3453,10 @@ duplicate content|contenu en double
 This is the hospital's own website|Ceci est le site web de l'hôpital
 Save as drafts|Enregistrer en brouillons
 Pages saved as drafts|Pages enregistrées en brouillons
+Start fresh|Repartir à zéro
+Start a new conversation?|Démarrer une nouvelle conversation ?
+This conversation is closed and kept in the history. When the patient writes next, a new conversation starts: the assistant does not see the earlier messages and greets them again.|Cette conversation est fermée et conservée dans l'historique. Quand le patient écrira de nouveau, une nouvelle conversation démarre : l'assistant ne voit pas les anciens messages et le salue à nouveau.
+Closed. The patient's next message starts a new conversation.|Fermée. Le prochain message du patient démarre une nouvelle conversation.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

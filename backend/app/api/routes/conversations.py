@@ -170,6 +170,31 @@ def unarchive_conversation(conv_id: str, user: User = Depends(require("conversat
     return {"archived": False}
 
 
+class FreshIn(BaseModel):
+    forget_memory: bool = False
+
+
+@router.post("/conversations/{conv_id}/fresh")
+def start_fresh(conv_id: str, body: FreshIn, user: User = Depends(require("conversations.reply")), db: Session = Depends(get_db)):
+    """Close this conversation for good. The patient's next message opens a brand new one: no earlier messages are shown to the AI and it greets them again.
+    Nothing is deleted: the old conversation stays in the history. Optionally the AI's memory of the patient is erased too (needs patient editing rights)."""
+    c = _lock_thread(db, conv_id)
+    if body.forget_memory and not has_permission(user.role.permissions or [], "contacts.manage"):
+        raise HTTPException(403, "You are not allowed to erase what the assistant remembers")
+    c.status, c.control, c.resolved_by, c.resolved_at = "closed", "ai", user.id, svc.utcnow()
+    c.state = {}
+    for e in db.scalars(select(Escalation).where(Escalation.conversation_id == c.id, Escalation.status == "open")):
+        e.status = "resolved"
+    db.add(Message(conversation_id=c.id, direction="note", sender_type="system", body=f"Closed by {user.full_name}. The patient's next message starts a new conversation."))
+    if body.forget_memory:
+        from app.services import memory
+        memory.erase(db, c.contact_id)
+    audit(db, user, "conversation.fresh", "conversation", c.id, {"forget_memory": body.forget_memory})
+    db.commit()
+    hub.publish({"type": "conversation.updated", "id": c.id})
+    return {"closed": True}
+
+
 class BlockIn(BaseModel):
     reason: str = Field(default="", max_length=300)
 

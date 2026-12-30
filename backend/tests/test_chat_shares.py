@@ -59,3 +59,14 @@ def test_location_and_contact_go_as_real_whatsapp_messages():
     assert sent[0]["type"] == "location" and sent[0]["location"]["latitude"] == 3.85
     assert sent[1]["type"] == "contacts" and sent[1]["contacts"][0]["phones"][0]["phone"] == "+237677000001"
     assert sent[2]["type"] == "text"
+
+
+def test_start_fresh_closes_and_the_next_message_opens_a_new_conversation(client, admin):  # noqa: F811
+    first = client.post(f"{API}/simulator/inbound", headers=admin, json={"phone": "+237677855501", "name": "Fresh Sim", "text": "Hello"}).json()
+    old = first["conversation_id"]
+    r = client.post(f"{API}/conversations/{old}/fresh", headers=admin, json={})
+    assert r.status_code == 200 and r.json() == {"closed": True}
+    assert client.get(f"{API}/conversations/{old}", headers=admin).json()["status"] == "closed"
+    again = client.post(f"{API}/simulator/inbound", headers=admin, json={"phone": "+237677855501", "name": "Fresh Sim", "text": "Hello again"}).json()
+    assert again["conversation_id"] != old  # a new conversation: no earlier messages for the AI
+    assert client.post(f"{API}/conversations/{old}/fresh", headers={}, json={}).status_code == 401
