@@ -70,3 +70,17 @@ def test_an_address_typed_after_the_first_autosave_still_reaches_the_draft(clien
     assert again.status_code == 200 and again.json()["address"] == "typed.later@example.org"
     sent = client.post(f"{API}/email/drafts/{first.json()['id']}/send", headers=admin, json={})
     assert sent.status_code == 200 and sent.json()["address"] == "typed.later@example.org"
+
+
+def test_the_email_page_says_truthfully_whether_sending_is_live(client, admin, monkeypatch):  # noqa: F811
+    from app.core.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "app_mode", "sandbox")
+    monkeypatch.setattr(s, "outbound_bulk_enabled", False)
+    monkeypatch.setattr(s, "smtp_host", "api:brevo")
+    monkeypatch.setattr(s, "smtp_from", "info@micei.org")
+    off = client.get(f"{API}/email/delivery", headers=admin).json()
+    assert off["sending_live"] is False and off["why_not"] == ["OUTBOUND_BULK_ENABLED is not true on the server"]
+    monkeypatch.setattr(s, "outbound_bulk_enabled", True)
+    on = client.get(f"{API}/email/delivery", headers=admin).json()
+    assert on["sending_live"] is True and on["via"] == "brevo" and on["why_not"] == [] and on["incoming_live"] is False

@@ -3490,6 +3490,12 @@ Built-in drawings|Dessins intégrés
 No pictures|Aucune image
 The AI chooses a picture for each section. Your colours are sent with the description.|L’IA choisit une image pour chaque section. Vos couleurs sont envoyées avec la description.
 Real photographs need a photo service key on the server (PEXELS_API_KEY). Until then the built-in drawings are used.|Les vraies photographies demandent une clé de service de photos sur le serveur (PEXELS_API_KEY). D’ici là, les dessins intégrés sont utilisés.
+Sending is live through {x}. Emails to patients are really delivered.|L’envoi est actif via {x}. Les courriels aux patients sont réellement envoyés.
+Sending is simulated. Nothing leaves the server.|L’envoi est simulé. Rien ne quitte le serveur.
+APP_MODE is demo. Use sandbox to send real email|APP_MODE est demo. Utilisez sandbox pour envoyer de vrais courriels
+OUTBOUND_BULK_ENABLED is not true on the server|OUTBOUND_BULK_ENABLED n’est pas à true sur le serveur
+No mail service is set: add EMAIL_API_PROVIDER, EMAIL_API_KEY and SMTP_FROM, or SMTP_HOST and SMTP_FROM|Aucun service de courriel : ajoutez EMAIL_API_PROVIDER, EMAIL_API_KEY et SMTP_FROM, ou SMTP_HOST et SMTP_FROM
+Incoming email is off: no mailbox is connected (IMAP_HOST is empty). Sending works without it.|Le courriel entrant est désactivé : aucune boîte n’est connectée (IMAP_HOST est vide). L’envoi fonctionne sans lui.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

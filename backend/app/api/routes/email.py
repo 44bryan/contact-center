@@ -221,6 +221,22 @@ class IncomingIn(BaseModel):
     _subject = field_validator("subject")(classmethod(_one_line))
 
 
+@router.get("/delivery")
+def delivery_state(_: User = Depends(writer)):
+    """What will really happen to an email sent now, and why, in plain words. Never returns a value of a setting."""
+    s = get_settings()
+    why = []
+    if s.app_mode == "demo":
+        why.append("APP_MODE is demo. Use sandbox to send real email")
+    if not s.outbound_bulk_enabled:
+        why.append("OUTBOUND_BULK_ENABLED is not true on the server")
+    if not (s.smtp_host and s.smtp_from):
+        why.append("No mail service is set: add EMAIL_API_PROVIDER, EMAIL_API_KEY and SMTP_FROM, or SMTP_HOST and SMTP_FROM")
+    incoming = bool(s.imap_host and s.imap_user) and s.app_mode != "demo"
+    return {"sending_live": not why, "why_not": why, "incoming_live": incoming,
+            "via": s.smtp_host[4:] if s.smtp_host.startswith("api:") else ("smtp" if s.smtp_host else "")}
+
+
 @router.post("/simulate-incoming")
 def simulate_incoming(body: IncomingIn, user: User = Depends(require("conversations.reply", "ai.playground")),
                       db: Session = Depends(get_db)):

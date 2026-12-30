@@ -13,12 +13,24 @@ type Tab = "mail" | "templates" | "signature" | "mailboxes" | "figures";
 const FOLDER_ICON: Record<string, typeof Inbox> = { inbox: Inbox, mine: UserCheck, drafts: FileText, scheduled: Clock, sent: Send, problems: AlertTriangle, closed: Archive };
 const FOLDERS: [string, string][] = [["inbox", "Inbox"], ["mine", "Assigned to me"], ["drafts", "Drafts"], ["scheduled", "Scheduled"], ["sent", "Sent"], ["problems", "Not delivered"], ["closed", "Closed"]];
 
+function DeliveryNote() {
+  const { t } = useApp(); const q = useQuery<any>({ queryKey: ["email", "delivery"], queryFn: () => api("/email/delivery"), staleTime: 60000 });
+  const d = q.data; if (!d) return null;
+  return (
+    <>
+      {d.sending_live ? <Note tone="ok" icon={Mail}>{t("Sending is live through {x}. Emails to patients are really delivered.", { x: d.via })}</Note>
+        : <Note tone="warn" icon={Mail}>{t("Sending is simulated. Nothing leaves the server.")} {d.why_not.map((x: string) => t(x)).join(". ")}.</Note>}
+      {!d.incoming_live && <Note>{t("Incoming email is off: no mailbox is connected (IMAP_HOST is empty). Sending works without it.")}</Note>}
+    </>
+  );
+}
+
 export function EmailPage() {
   const { can } = useApp(); const [tab, setTab] = useState<Tab>("mail"); const admin = can("settings.manage"), lead = can("sla.supervise", "settings.manage");
   const items: [Tab, string][] = [["mail", "Mail"], ...(admin ? [["templates", "Templates"], ["mailboxes", "Mailboxes"]] as [Tab, string][] : []), ["signature", "My signature"], ...(lead ? [["figures", "Figures"] as [Tab, string]] : [])];
   return (
     <>
-      <Note tone="warn" icon={Mail}>Sending is simulated unless real delivery has been set up on the server. No mail server is connected for incoming email unless IT configured one.</Note>
+      <DeliveryNote />
       <PageHead left={<Tabs label="Email" value={tab} onChange={setTab} items={items} />} />
       {tab === "mail" ? <Mailroom /> : tab === "templates" ? <Templates /> : tab === "mailboxes" ? <Mailboxes /> : tab === "figures" ? <Figures /> : <Signature />}
     </>
