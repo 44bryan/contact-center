@@ -61,6 +61,7 @@ class Settings(BaseModel):
     sms_api_token: str = ""
     outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
     skip_send_approval: bool = False     # let one person submit + approve + schedule their own bulk messages (sandbox/testing only)
+    email_api_key: str = ""            # brevo or resend key, used instead of SMTP when EMAIL_API_PROVIDER is set
     voice_provider: str = ""            # twilio | json | empty = no live calls
     voice_secret: str = ""              # Twilio auth token, or the shared secret of the json provider (server settings only)
     voice_transfer_number: str = ""     # where a call goes when the caller needs a person; empty = a callback is promised instead
@@ -87,7 +88,9 @@ def get_settings() -> Settings:
         ehr_connector=os.getenv("EHR_CONNECTOR", "local"),
         mfa_encryption_key=os.getenv("MFA_ENCRYPTION_KEY", ""),
         upload_dir=os.getenv("UPLOAD_DIR", "./data/uploads"),
-        stt_api_url=os.getenv("STT_API_URL", ""), stt_api_key=os.getenv("STT_API_KEY", ""), stt_model=os.getenv("STT_MODEL", "whisper-1"),
+        stt_api_url=os.getenv("STT_API_URL") or ("https://api.groq.com/openai/v1/audio/transcriptions" if os.getenv("STT_PROVIDER", "").lower() == "groq" else ""),
+        stt_api_key=os.getenv("STT_API_KEY") or (os.getenv("GROQ_API_KEY", "") if os.getenv("STT_PROVIDER", "").lower() == "groq" else ""),
+        stt_model=os.getenv("STT_MODEL") or ("whisper-large-v3-turbo" if os.getenv("STT_PROVIDER", "").lower() == "groq" else "whisper-1"),
         seed_demo_data=_bool("SEED_DEMO_DATA", True),
         seed_admin_email=os.getenv("SEED_ADMIN_EMAIL", "admin@micei.local"),
         seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD", "ChangeMe-Demo-2026"),
@@ -101,11 +104,12 @@ def get_settings() -> Settings:
         run_scheduler=_bool("RUN_SCHEDULER", True),
         backup_dir=os.getenv("BACKUP_DIR", "./data/backups"),
         backup_key=os.getenv("BACKUP_KEY", ""),
-        smtp_host=os.getenv("SMTP_HOST", ""), smtp_port=int(os.getenv("SMTP_PORT", "587")),
+        smtp_host=(f"api:{os.getenv('EMAIL_API_PROVIDER', '').lower()}" if os.getenv("EMAIL_API_PROVIDER") and os.getenv("EMAIL_API_KEY") else os.getenv("SMTP_HOST", "")), smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", ""), smtp_password=os.getenv("SMTP_PASSWORD", ""),
         smtp_from=os.getenv("SMTP_FROM", ""), smtp_security=os.getenv("SMTP_SECURITY", "starttls").lower(),
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         skip_send_approval=_bool("SKIP_SEND_APPROVAL", False),
+        email_api_key=os.getenv("EMAIL_API_KEY", ""),
         voice_provider=os.getenv("VOICE_PROVIDER", "").lower(), voice_secret=os.getenv("VOICE_SECRET") or os.getenv("TWILIO_AUTH_TOKEN", ""), voice_transfer_number=os.getenv("VOICE_TRANSFER_NUMBER", ""),
         public_base_url=os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000",
         imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),

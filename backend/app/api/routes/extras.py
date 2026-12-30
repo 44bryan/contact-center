@@ -157,6 +157,31 @@ def backup_run(user: User = Depends(require("settings.manage")), db: Session = D
     return backup_out(rec)
 
 
+@router.post("/backups/new-key")
+def backup_new_key(user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """A fresh backup key to copy into the server settings as BACKUP_KEY. It is shown once and not stored here: whoever has it can read the backups."""
+    from app.core.reports import new_backup_key
+    audit(db, user, "backup.new_key", "backup", "", {})
+    db.commit()
+    return {"key": new_backup_key(), "already_set": bool(get_settings().backup_key)}
+
+
+@router.get("/backups/{backup_id}/download")
+def backup_download(backup_id: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """The encrypted backup file, to keep somewhere safe. Without the key it cannot be read."""
+    import os
+    rec = get_or_404(db, BackupRecord, backup_id)
+    path = os.path.join(get_settings().backup_dir, os.path.basename(rec.filename))
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        raise HTTPException(404, "The file is no longer on the server. On the free Render plan backup files are lost when the service restarts") from None
+    audit(db, user, "backup.download", "backup", rec.id, {"filename": rec.filename})
+    db.commit()
+    return Response(content=data, media_type="application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{os.path.basename(rec.filename)}"'})
+
+
 @router.post("/backups/{backup_id}/verify")
 def backup_verify(backup_id: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
     rec = get_or_404(db, BackupRecord, backup_id)

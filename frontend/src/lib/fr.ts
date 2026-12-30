@@ -3470,6 +3470,10 @@ Replace everything with this backup? This cannot be undone, except by restoring 
 Replace all data now|Remplacer toutes les données maintenant
 Backups are not yet made on a schedule or copied to another place. Test restore checks a backup in a scratch copy and changes nothing. Restore replaces all current data and makes a safety backup first. On the free Render plan the backup files are lost when the service restarts, so download or copy important ones.|Les sauvegardes ne sont pas encore planifiées ni copiées ailleurs. Tester la restauration vérifie une sauvegarde dans une copie temporaire sans rien changer. Restaurer remplace toutes les données actuelles après une sauvegarde de sécurité. Sur l'offre gratuite de Render, les fichiers de sauvegarde sont perdus au redémarrage du service : copiez les plus importants.
 PDF, Word, Excel, PowerPoint, CSV, text, or a scan or photo (PNG, JPG, TIFF), up to 15 MB. Scans are read with OCR on the server; check the text before publishing.|PDF, Word, Excel, PowerPoint, CSV, texte, ou un scan ou une photo (PNG, JPG, TIFF), jusqu'à 15 Mo. Les scans sont lus par OCR sur le serveur ; vérifiez le texte avant de publier.
+Make a key|Créer une clé
+Your backup key|Votre clé de sauvegarde
+I have copied it|Je l'ai copiée
+Download failed|Le téléchargement a échoué
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

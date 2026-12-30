@@ -103,8 +103,84 @@ def build_mime(db: Session, m: EmailMessage) -> Mime:
     return mime
 
 
+class ApiMailSession:
+    """Sends through an e-mail company's web interface (HTTPS, port 443) instead of SMTP. Many hosts, Render's free plan included, block the
+    SMTP ports, so this is the way mail leaves them. It offers the few calls the SMTP code uses, so everything else stays the same."""
+    ENDPOINTS = {"brevo": ("https://api.brevo.com/v3/smtp/email", "https://api.brevo.com/v3/account"),
+                 "resend": ("https://api.resend.com/emails", "https://api.resend.com/domains")}
+
+    def __init__(self, provider: str, key: str, timeout: int):
+        if provider not in self.ENDPOINTS or not key:
+            raise smtplib.SMTPException("EMAIL_API_PROVIDER must be brevo or resend, and EMAIL_API_KEY must be set")
+        self.provider, self.key, self.timeout = provider, key, timeout
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def close(self):
+        pass
+
+    def login(self, *a):
+        pass
+
+    def _headers(self):
+        return {"api-key": self.key} if self.provider == "brevo" else {"Authorization": f"Bearer {self.key}"}
+
+    def ehlo(self):
+        """Checks the key without sending anything."""
+        import httpx
+        r = httpx.get(self.ENDPOINTS[self.provider][1], headers=self._headers(), timeout=self.timeout)
+        if r.status_code == 401 and self.provider == "resend" and "restricted" in r.text.lower():
+            return 250, b"sending-only key"  # a key that can only send cannot list domains; that is fine
+        if r.status_code in (401, 403):
+            raise smtplib.SMTPAuthenticationError(r.status_code, b"The e-mail service did not accept the key")
+        r.raise_for_status()
+        return 250, b"ok"
+
+    def send_message(self, msg, from_addr=None, to_addrs=None, **kw):
+        import base64
+        from email.utils import getaddresses, parseaddr
+
+        import httpx
+        name, sender = parseaddr(str(msg["From"] or ""))
+        to = [a for _, a in getaddresses([str(msg["To"] or "")]) if a]
+        cc = [a for _, a in getaddresses([str(msg["Cc"] or "")]) if a]
+        bcc = [a for a in (to_addrs or []) if a not in to and a not in cc]
+        text_part, html_part = msg.get_body(("plain",)), msg.get_body(("html",))
+        text, html = (text_part.get_content() if text_part else ""), (html_part.get_content() if html_part else "")
+        files = [(p.get_filename() or "attachment", base64.b64encode(p.get_payload(decode=True) or b"").decode()) for p in msg.iter_attachments()]
+        if self.provider == "brevo":
+            body = {"sender": {"email": sender, **({"name": name} if name else {})}, "to": [{"email": a} for a in to or bcc[:1]], "subject": str(msg["Subject"] or ""),
+                    **({"htmlContent": html} if html else {"textContent": text or " "})}
+            if cc:
+                body["cc"] = [{"email": a} for a in cc]
+            if bcc and to:
+                body["bcc"] = [{"email": a} for a in bcc]
+            if files:
+                body["attachment"] = [{"name": n, "content": c} for n, c in files]
+        else:
+            body = {"from": f"{name} <{sender}>" if name else sender, "to": to or bcc[:1], "subject": str(msg["Subject"] or ""), "text": text or " "}
+            if html:
+                body["html"] = html
+            if cc:
+                body["cc"] = cc
+            if bcc and to:
+                body["bcc"] = bcc
+            if files:
+                body["attachments"] = [{"filename": n, "content": c} for n, c in files]
+        r = httpx.post(self.ENDPOINTS[self.provider][0], json=body, headers=self._headers(), timeout=self.timeout)
+        if r.status_code >= 300:
+            raise smtplib.SMTPException(f"The e-mail service refused the message ({r.status_code}): {r.text[:160]}")
+        return {}
+
+
 def open_smtp(s, timeout: int):
     """A connected, encrypted SMTP session. "none" is allowed only for a server on this machine, so a password never crosses a network in clear."""
+    if str(s.smtp_host).startswith("api:"):
+        return ApiMailSession(str(s.smtp_host)[4:], get_settings().email_api_key, timeout)
     mode = (s.smtp_security or "starttls").lower()
     if mode == "ssl":
         return smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=timeout, context=ssl.create_default_context())

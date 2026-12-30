@@ -30,6 +30,9 @@ def _explain(exc: Exception) -> str:
         return "The server refused the user name or password"
     if isinstance(exc, socket.gaierror):
         return "The server name could not be found. Check the spelling and the network"
+    if isinstance(exc, OSError) and exc.errno in (101, 113):  # network or host unreachable
+        return ("The server cannot reach that mail address and port. Some hosts, such as Render's free plan, block mail ports. "
+                "Set EMAIL_API_PROVIDER (brevo or resend) and EMAIL_API_KEY to send through the provider's web interface instead")
     if isinstance(exc, (ConnectionRefusedError,)):
         return "The server refused the connection. Check the port number and that the service is running"
     if isinstance(exc, (TimeoutError, socket.timeout)):
@@ -87,7 +90,7 @@ def test_email(db: Session) -> list[dict]:
             from app.services.mail import open_smtp
             with open_smtp(s, 8) as smtp:
                 smtp.ehlo()
-                out.append(_step("Connected and encrypted", True, f"{s.smtp_host}:{s.smtp_port} · {s.smtp_security}"))
+                out.append(_step("Connected and encrypted", True, (f"through the {s.smtp_host[4:].title()} web service (HTTPS), not SMTP" if s.smtp_host.startswith("api:") else f"{s.smtp_host}:{s.smtp_port} · {s.smtp_security}")))
                 if s.smtp_user:
                     smtp.login(s.smtp_user, s.smtp_password)
                     out.append(_step("Signed in", True, "the user name and password were accepted"))
