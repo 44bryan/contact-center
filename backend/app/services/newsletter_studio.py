@@ -256,16 +256,23 @@ def ai_check_description(text: str) -> str:
 def ai_parse(raw: str) -> dict:
     """Pull the JSON out of the model's answer and keep only blocks the studio understands. Raises ValueError with a plain message."""
     import json
-    m = re.search(r"\{.*\}", raw, re.S)
-    if not m:
-        raise ValueError("The AI did not return a design. Try again.")
-    try:
-        data = json.loads(m.group(0))
-    except ValueError as exc:
-        raise ValueError("The AI answer could not be read. Try again.") from exc
+    text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.S)  # some models print their reasoning first
+    data, dec = None, json.JSONDecoder()
+    for m in re.finditer(r"\{", text):  # the first object that parses and has blocks, even inside a code fence or after some words
+        try:
+            obj, _ = dec.raw_decode(text[m.start():])
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("blocks"), list):
+            data = obj
+            break
+    if data is None:
+        raise ValueError("The AI did not return a design. Try again." + (f" It answered: {text.strip()[:140]!r}" if text.strip() else " It sent an empty answer: the model may be busy or limited."))
     allowed = {"header": ("text", "sub"), "text": ("text",), "columns": ("columns",), "image": ("query", "alt"), "button": ("label", "url"), "divider": (), "footer": ("text",)}
     blocks, pictures_kept = [], 0
     for b in data.get("blocks", [])[:MAX_BLOCKS]:
+        if isinstance(b, dict) and isinstance(b.get("type"), str):
+            b = {**b, "type": b["type"].strip().lower()}
         if not isinstance(b, dict) or b.get("type") not in allowed:
             continue
         if b["type"] == "image":
@@ -282,6 +289,8 @@ def ai_parse(raw: str) -> dict:
             elif v is not None:
                 row[f] = str(v)[:3000]
         blocks.append(row)
+    if not any(b["type"] == "header" for b in blocks) and str(data.get("subject", "")).strip() and blocks:
+        blocks.insert(0, {"type": "header", "text": str(data["subject"])[:200], "sub": ""})  # the model forgot the title: use the subject
     if not any(b["type"] == "header" for b in blocks):
         raise ValueError("The AI did not return a usable design. Try again.")
     if not any(b["type"] == "footer" for b in blocks):

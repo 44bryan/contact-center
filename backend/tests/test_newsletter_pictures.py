@@ -117,3 +117,34 @@ def test_ai_made_pictures_use_the_image_service_and_only_download_from_the_photo
         pics._download("https://evil.example/x.jpg")
     with pytest.raises(ValueError):
         pics._download("http://images.pexels.com/x.jpg")
+
+
+def test_the_draft_reader_copes_with_fences_reasoning_and_a_missing_title():
+    import pytest
+    from app.services import newsletter_studio as s
+    fenced = "<think>let me plan {x}</think>Sure!\n```json\n" + AI_ANSWER + "\n```\nHope this helps."
+    assert [b["type"] for b in s.ai_parse(fenced)["blocks"]][0] == "header"
+    untitled = '{"subject": "Eye care", "blocks": [{"type": "TEXT", "text": "Hello"}]}'
+    d = s.ai_parse(untitled)
+    assert d["blocks"][0] == {"type": "header", "text": "Eye care", "sub": ""} and d["blocks"][1]["type"] == "text"
+    with pytest.raises(ValueError, match="empty answer"):
+        s.ai_parse("")
+    with pytest.raises(ValueError, match="It answered"):
+        s.ai_parse("I cannot help with that.")
+
+
+def test_a_bad_first_answer_is_retried_once(client, admin, monkeypatch):  # noqa: F811
+    from app.ai.providers.base import LLMResult
+    from app.services import ai_tasks
+    calls = []
+
+    class Flaky:
+        kind, capabilities, used = "openai_compatible", set(), None
+        def __init__(self): self.rows = [object()]
+        def chat(self, system, messages, **kw):
+            calls.append(len(messages))
+            return LLMResult(text="Sorry, here is a description instead." if len(calls) == 1 else AI_ANSWER, input_tokens=1, output_tokens=1, model="m", provider="groq")
+    monkeypatch.setattr(ai_tasks, "provider_for", lambda db, task, allow_external=False: Flaky())
+    monkeypatch.setattr(ai_tasks, "is_local", lambda row: False)
+    r = client.post(f"{API}/newsletter-studio/ai-draft", headers=admin, json={"description": "A newsletter about summer eye protection", "pictures": "none"})
+    assert r.status_code == 200 and calls == [1, 3] and r.json()["blocks"][0]["type"] == "header"

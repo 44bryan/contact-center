@@ -322,9 +322,15 @@ def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(
                "stock": "image blocks with a photo-library query for the hero and one or two other sections.", "ai": "image blocks; each query is a short description of the picture to create."}[mode]
     hospital = get_settings().hospital_name
     system = studio.AI_SYSTEM.format(hospital=hospital, language="French" if body.language == "fr" else "English", pictures=wording, palette=_palette_words(body.design))
+    ask = [ChatMessage(role="user", content=body.description.strip())]
     try:
-        result = provider.chat(system, [ChatMessage(role="user", content=body.description.strip())], max_tokens=2500)
-        draft = studio.ai_parse(result.text)
+        result = provider.chat(system, ask, max_tokens=6000)  # room for a reasoning model to think and still finish the design
+        try:
+            draft = studio.ai_parse(result.text)
+        except ValueError:  # one more try, with a firmer reminder
+            result = provider.chat(system, [*ask, ChatMessage(role="assistant", content=(result.text or "")[:1500]),
+                                            ChatMessage(role="user", content="That was not the JSON object. Reply again with ONLY the JSON object described, starting with { and ending with }.")], max_tokens=6000)
+            draft = studio.ai_parse(result.text)
     except ProviderError as exc:
         raise HTTPException(502, f"The AI provider did not answer: {exc}") from exc
     except ValueError as exc:
