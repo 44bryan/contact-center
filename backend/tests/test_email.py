@@ -59,3 +59,14 @@ def test_typed_address_for_someone_who_is_not_a_patient(client, admin):  # noqa:
         from sqlalchemy import delete
         db.execute(delete(EmailSuppression).where(EmailSuppression.email == "blocked-typed@example.org"))
         db.commit()
+
+
+def test_an_address_typed_after_the_first_autosave_still_reaches_the_draft(client, admin):  # noqa: F811
+    """The compose screen saves a draft before the address is chosen; the next save carries the draft's own thread id and the typed address."""
+    first = client.post(f"{API}/email/drafts", headers=admin, json={"subject": "Hello", "body": "Test"})
+    assert first.status_code == 201 and first.json()["address"] == ""
+    again = client.put(f"{API}/email/drafts/{first.json()['id']}", headers=admin,
+                       json={"thread_id": first.json()["thread_id"], "to": "Typed.Later@Example.org", "subject": "Hello", "body": "Test"})
+    assert again.status_code == 200 and again.json()["address"] == "typed.later@example.org"
+    sent = client.post(f"{API}/email/drafts/{first.json()['id']}/send", headers=admin, json={})
+    assert sent.status_code == 200 and sent.json()["address"] == "typed.later@example.org"

@@ -142,7 +142,47 @@ def test_sms(db: Session) -> list[dict]:
 
 
 def test_voice(db: Session) -> list[dict]:
-    return [_step("Telephone system link", None, "The Issabel/Asterisk adapter needs the PBX details first. See docs/TELEPHONY_INTEGRATION.md for what to collect.")]
+    s = get_settings()
+    base = s.public_base_url.rstrip("/")
+    steps = [_step("A telephone provider is chosen", bool(s.voice_provider), "VOICE_PROVIDER=" + s.voice_provider if s.voice_provider else "VOICE_PROVIDER is empty (twilio or json)"),
+             _step("The shared secret is set", bool(s.voice_secret), "VOICE_SECRET (or TWILIO_AUTH_TOKEN)" if s.voice_secret else "VOICE_SECRET is empty. Calls are refused without it"),
+             _step("The public address is https", base.startswith("https://"), base if base.startswith("https://") else "PUBLIC_BASE_URL must be the public https address, or the signature check fails"),
+             _step("Webhook address for the provider", None, f"{base}/api/v1/voice/{s.voice_provider or 'twilio'}"),
+             _step("A person can take over", None, "VOICE_TRANSFER_NUMBER is set" if s.voice_transfer_number else "Not set: callers who need a person are promised a callback")]
+    return steps + [_step("Live test", None, "Call the number from a test phone. Nothing is placed from here.")]
+
+
+def test_speech(db: Session) -> list[dict]:
+    from app.core import pilot
+    from app.services import media
+    s = get_settings()
+    steps = [_step("Speech service is set", media.transcription_configured(), s.stt_api_url if media.transcription_configured() else "Set STT_PROVIDER=groq (uses GROQ_API_KEY), or STT_API_URL and STT_API_KEY"),
+             _step("AI is allowed to read voice notes", pilot.ai_mode() == "demo", "ok" if pilot.ai_mode() == "demo" else "PILOT_AI_MODE is set. Remove it to allow transcription")]
+    if media.transcription_configured():
+        try:
+            import httpx
+            r = httpx.get(s.stt_api_url.rsplit("/audio/", 1)[0] + "/models", headers={"Authorization": f"Bearer {s.stt_api_key}"}, timeout=8)
+            steps.append(_step("The service accepts the key", r.status_code == 200, f"answer {r.status_code}" if r.status_code != 200 else "no audio was sent"))
+        except Exception as exc:  # noqa: BLE001
+            steps.append(_step("The service accepts the key", False, _explain(exc)))
+    steps.append(_step("Spoken replies", None, "Phone calls are spoken by the telephone provider. WhatsApp voice-note replies are not built"))
+    return steps
+
+
+def test_backup(db: Session) -> list[dict]:
+    import os
+    s = get_settings()
+    ok_dir = True
+    try:
+        os.makedirs(s.backup_dir, exist_ok=True)
+        probe = os.path.join(s.backup_dir, ".probe")
+        open(probe, "w").close()
+        os.remove(probe)
+    except OSError:
+        ok_dir = False
+    return [_step("BACKUP_KEY is set", bool(s.backup_key), "set" if s.backup_key else "Press Make a key on the Backups page, then add it as BACKUP_KEY"),
+            _step("The backup folder can be written", ok_dir, s.backup_dir),
+            _step("Files survive a restart", None, "On Render's free plan they do not. Download important backups")]
 
 
 def test_ehr(db: Session) -> list[dict]:
@@ -159,7 +199,7 @@ def test_webhooks(db: Session) -> list[dict]:
             _step("Webhooks received in the last 7 days", None, f"{n} recorded")]
 
 
-TESTS = {"ai": test_ai, "database": test_database, "worker": test_worker, "email": test_email, "whatsapp": test_whatsapp, "sms": test_sms, "voice": test_voice, "ehr": test_ehr, "webhooks": test_webhooks}
+TESTS = {"ai": test_ai, "database": test_database, "worker": test_worker, "email": test_email, "whatsapp": test_whatsapp, "sms": test_sms, "voice": test_voice, "speech": test_speech, "backup": test_backup, "ehr": test_ehr, "webhooks": test_webhooks}
 
 
 def run(db: Session, key: str) -> dict:

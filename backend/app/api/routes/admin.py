@@ -456,16 +456,16 @@ def health_status(_: User = Depends(require("health.view")), db: Session = Depen
 SETUP_STEPS = {
     "ai": ["Add a provider in AI Providers (a local Ollama or vLLM address needs no key).", "Put its key in the server environment, never in this screen.", "Choose which AI job uses it under AI tasks.", "Press Test."],
     "whatsapp": ["Create a Meta app with the WhatsApp product and a TEST phone number.", "Set the five WHATSAPP_ values on the server.", "Register https://<your address>/webhooks/whatsapp as the callback with the verify token.", "Add only authorised test recipients. Keep WHATSAPP_LIVE_ENABLED off until the hospital approves."],
-    "email": ["Create a dedicated mailbox for the contact centre.", "Set SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD and SMTP_FROM; add IMAP_* for incoming mail.", "Press Test: it connects and signs in but sends nothing.", "Send a test newsletter to an isolated mailbox first."],
+    "email": ["Create a dedicated mailbox for the contact centre.", "Set SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD and SMTP_FROM, or, where the host blocks mail ports, EMAIL_API_PROVIDER (brevo or resend), EMAIL_API_KEY and SMTP_FROM; add IMAP_* for incoming mail.", "Press Test: it connects and signs in but sends nothing.", "Send a test newsletter to an isolated mailbox first."],
     "sms": ["Get the gateway's HTTP address and token from the provider.", "Set SMS_API_URL and SMS_API_TOKEN, and the field names the gateway expects.", "Test with one authorised number in the provider's console."],
-    "voice": ["Collect the PBX details listed in docs/TELEPHONY_INTEGRATION.md.", "Create a restricted AMI or ARI user for this application.", "Nothing connects until IT approves the network path."],
+    "voice": ["Get a real phone number from a provider such as Twilio. A text-only sender name cannot receive calls.", "Set VOICE_PROVIDER, VOICE_SECRET and PUBLIC_BASE_URL on the server (see docs/VOICE_PROVIDER_SETUP.md).", "Point the number at the webhook address shown by Test, then call it."],
     "ehr": ["Ask the EHR supplier for the API documents listed in docs/EHR_INTEGRATION_REQUIREMENTS.md.", "A read-only service account and a test environment are needed first."],
-    "backup": ["Generate a key (see .env.example), keep a copy outside the server.", "Test a restore on a copy."],
+    "backup": ["Press Make a key on the Backups page and add it as BACKUP_KEY on the server. Keep a copy outside the server.", "Create a backup, then use Test restore."],
     "webchat": ["Add the website address to CORS_ORIGINS.", "Paste the snippet from Website chat into the page."],
     "worker": ["Run python -m app.worker as its own service, with RUN_SCHEDULER=false on the API.", "Check this row shows a recent cycle."],
     "database": ["SQLite is fine for a pilot. For production use PostgreSQL (docs/POSTGRESQL_MIGRATION.md)."],
     "webhooks": ["Set WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET.", "The address must be public HTTPS."],
-    "speech": ["Choose a speech-to-text provider under AI tasks (a local one works).", "No transcript is made until a provider is set. Voice notes stay playable either way."],
+    "speech": ["Set STT_PROVIDER=groq on the server (it uses GROQ_API_KEY), or STT_API_URL and STT_API_KEY for another service.", "Voice notes go to that service, so the hospital must agree first.", "Press Test."],
 }
 
 
@@ -476,6 +476,9 @@ def _extra_items(db: Session) -> list[dict]:
     fresh = bool(hb.get("at")) and (utcnow() - datetime.fromisoformat(hb["at"])).total_seconds() < 300
     bind = db.get_bind().dialect.name
     base = {"needs": [], "optional": [], "remaining": []}
+    from app.core import pilot
+    from app.services import media
+    stt_ready = media.transcription_configured() and pilot.ai_mode() == "demo"
     return [
         {**base, "key": "worker", "name": "Background worker", "status": "live" if fresh else "not_configured", "missing": [] if fresh else ["A running worker or scheduler"],
          "remaining": ["Runs reminders, campaigns, email, workflows, reply targets and clean-up notices."]},
@@ -483,8 +486,10 @@ def _extra_items(db: Session) -> list[dict]:
         {**base, "key": "webhooks", "name": "Incoming webhooks", "status": "live" if (s.whatsapp_verify_token and s.whatsapp_app_secret) else "not_configured",
          "needs": [{"name": n, "set": bool(os.getenv(n))} for n in ("WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET")],
          "missing": [n for n in ("WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET") if not os.getenv(n)], "remaining": ["Needs a public HTTPS address."]},
-        {**base, "key": "speech", "name": "Speech to text and text to speech", "status": "not_configured", "missing": ["A speech provider chosen under AI tasks"],
-         "remaining": ["Voice notes are stored and played. No transcript is made until a provider is set."]},
+        {**base, "key": "speech", "name": "Speech to text and text to speech", "status": "live" if stt_ready else "not_configured",
+         "needs": [{"name": "STT_PROVIDER", "set": bool(os.getenv("STT_PROVIDER") or os.getenv("STT_API_URL"))}],
+         "missing": [] if stt_ready else ["STT_PROVIDER=groq (or STT_API_URL and STT_API_KEY)"] + ([] if pilot.ai_mode() == "demo" else ["Remove PILOT_AI_MODE"]),
+         "remaining": ["Voice notes are transcribed so the AI can answer them." if stt_ready else "Voice notes are stored and played. No transcript is made until a speech service is set.", "Phone calls are spoken by the telephone provider. WhatsApp voice-note replies are not built."]},
     ]
 
 
@@ -507,8 +512,6 @@ def integrations(_: User = Depends(require("settings.manage", "health.view")), d
 @router.post("/integrations/{key}/test")
 def test_integration(key: str, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
     """A safe connection check. It never sends a message to a patient or any other person."""
-    if key == "speech":
-        key = "ai"
     if key not in diagnostics.TESTS:
         raise HTTPException(404, "There is no automatic test for this one")
     result = diagnostics.run(db, key)

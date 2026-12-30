@@ -28,7 +28,7 @@ export function Composer({ start, onDone }: { start: Draft; onDone: (threadId?: 
   const save = () => {
     const run = chain.current.catch(() => undefined).then(async () => {
       const x = current.current;
-      const body = { thread_id: x.thread_id ?? null, contact_id: x.contact_id ?? null, to: !x.contact_id && !x.thread_id && x.to ? x.to : null, mailbox_id: x.mailbox_id || null, cc: list(x.cc), bcc: list(x.bcc), subject: x.subject, body: x.body };
+      const body = { thread_id: x.thread_id ?? null, contact_id: x.contact_id ?? null, to: !x.contact_id && x.to ? x.to : null, mailbox_id: x.mailbox_id || null, cc: list(x.cc), bcc: list(x.bcc), subject: x.subject, body: x.body };
       setSaved("saving");
       try {
         const r = x.id ? await api(`/email/drafts/${x.id}`, { method: "PUT", body }) : await api("/email/drafts", { body });

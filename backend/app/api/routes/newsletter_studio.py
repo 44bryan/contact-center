@@ -144,13 +144,19 @@ class TestSend(BaseModel):
 
 @router.post("/newsletters/{newsletter_id}/test-send")
 def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db: Session = Depends(get_db)):
-    """A test copy to a member of staff. With no mail provider connected it is kept in the test mailbox, and the answer says so."""
+    """A single test copy to any address a member of staff types: it need not be a contact, a member or staff. One address at a time, never a list.
+    With no mail provider connected it is kept in the test mailbox, and the answer says so."""
     n = get_or_404(db, Newsletter, newsletter_id)
     to = body.to.strip().lower()
     if not ADDRESS.match(to):
         raise HTTPException(422, "Enter an email address")
-    if not db.scalar(select(User.id).where(func.lower(User.email) == to, User.is_active.is_(True))):
-        raise HTTPException(422, "A test can only go to the email address of a member of staff")
+    from app.db.models import AuditLog, EmailSuppression
+    if db.scalar(select(EmailSuppression.id).where(EmailSuppression.email == to)):
+        raise HTTPException(409, "This address asked not to receive email, or its mailbox does not exist")
+    since = utcnow() - timedelta(hours=24)
+    sent_today = db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.action == "newsletter.test_send", AuditLog.user_id == user.id, AuditLog.created_at >= since)) or 0
+    if sent_today >= 30:
+        raise HTTPException(429, "You have sent 30 test emails in the last 24 hours. Try again tomorrow")
     check = studio.validate(n.blocks or [], n.design, n.subject)
     if check["errors"]:
         raise HTTPException(422, check["errors"][0])
@@ -158,12 +164,12 @@ def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db
     html, text = studio.render(n.blocks, n.design, {"first_name": "Test", "name": "Test Recipient"}, subject=f"[TEST] {subject}", preheader=n.preheader,
                                unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
     s = get_settings()
-    live = bool(s.smtp_host and s.smtp_from)
+    live = bool(s.smtp_host and s.smtp_from) and s.app_mode != "demo"
     if live:
         from app.channels.voice import SmtpEmailSender
         r = SmtpEmailSender(s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password, s.smtp_from).send(to, f"[TEST] {subject}", text, html=html)
         if not r.get("ok"):
-            raise HTTPException(502, "The mail server refused the test email")
+            raise HTTPException(502, r.get("error") or "The mail server refused the test email")
         audit(db, user, "newsletter.test_send", "newsletter", n.id, {"delivered": True})
         db.commit()
         return {"delivered": True, "captured": False, "message": "The test email was handed to the mail server."}

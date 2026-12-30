@@ -67,9 +67,11 @@ def test_a_test_email_without_a_provider_is_kept_not_delivered(client, admin, st
     client.put(f"{API}/newsletters/{nid}/design", headers=admin, json={"blocks": GOOD})
     r = client.post(f"{API}/newsletters/{nid}/test-send", headers=admin, json={"to": "it@studio.test"})
     assert r.status_code == 200 and r.json()["delivered"] is False and r.json()["captured"] is True and "nothing was delivered" in r.json()["message"]
-    assert client.post(f"{API}/newsletters/{nid}/test-send", headers=admin, json={"to": "stranger@outside.test"}).status_code == 422  # staff addresses only
+    outside = client.post(f"{API}/newsletters/{nid}/test-send", headers=admin, json={"to": "stranger@outside.test"})  # anyone, not only staff or contacts
+    assert outside.status_code == 200 and outside.json()["captured"] is True
+    assert client.post(f"{API}/newsletters/{nid}/test-send", headers=admin, json={"to": "not-an-address"}).status_code == 422
     box = client.get(f"{API}/newsletter-studio/test-mailbox", params={"newsletter_id": nid}, headers=admin).json()["items"]
-    assert len(box) == 1 and box[0]["subject"].startswith("[TEST]") and "Test" in box[0]["html"]
+    assert len(box) == 2 and box[0]["subject"].startswith("[TEST]") and "Test" in box[0]["html"]
     empty = new_newsletter(client, admin)
     assert client.post(f"{API}/newsletters/{empty}/test-send", headers=admin, json={"to": "it@studio.test"}).status_code == 422  # nothing designed yet
 

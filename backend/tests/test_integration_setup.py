@@ -57,3 +57,23 @@ def test_plain_smtp_is_refused_for_a_remote_server():
     from app.services.mail import open_smtp
     with pytest.raises((smtplib.SMTPException, OSError)):
         open_smtp(SimpleNamespace(smtp_security="none", smtp_host="mail.example.org", smtp_port=25), 1)
+
+
+def test_speech_voice_and_backup_report_what_is_really_set(client, admin, monkeypatch):  # noqa: F811
+    from app.core.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "stt_api_url", "")
+    monkeypatch.setattr(s, "stt_api_key", "")
+    monkeypatch.setattr(s, "voice_provider", "")
+    monkeypatch.setattr(s, "backup_key", "")
+    items = {i["key"]: i for i in client.get(f"{API}/integrations/status", headers=admin).json()["items"]}
+    assert items["speech"]["status"] == "not_configured" and "STT_PROVIDER" in " ".join(items["speech"]["missing"])
+    assert items["voice"]["name"] == "Telephone calls" and items["voice"]["status"] != "live"
+    for key in ("speech", "voice", "backup"):
+        r = client.post(f"{API}/integrations/{key}/test", headers=admin)
+        assert r.status_code == 200 and r.json()["steps"], key
+    assert client.post(f"{API}/integrations/backup/test", headers=admin).json()["ok"] is False   # no key yet
+    monkeypatch.setattr(s, "stt_api_url", "https://api.groq.com/openai/v1/audio/transcriptions")
+    monkeypatch.setattr(s, "stt_api_key", "k")
+    again = {i["key"]: i for i in client.get(f"{API}/integrations/status", headers=admin).json()["items"]}
+    assert again["speech"]["status"] == "live"
