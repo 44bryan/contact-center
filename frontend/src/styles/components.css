@@ -513,7 +513,7 @@ dialog.navd .railtools{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))
      The thread pane is a flex column: header (fixed) → messages (scrollable) → composer (fixed at bottom).
      The composer sits directly above the keyboard; messages scroll above it. */
   .kbd body,.kbd html{overflow:hidden!important;height:var(--vvh,100dvh)!important}
-  .kbd .app{position:fixed!important;top:0!important;left:0!important;right:0!important;height:var(--vvh,100dvh)!important;overflow:hidden!important}
+  .kbd .app{position:fixed!important;top:var(--vvt,0px)!important;left:0!important;right:0!important;height:var(--vvh,100dvh)!important;overflow:hidden!important}
 
   /* Hide everything except the thread when typing */
   .kbd .app:has(.inbox[data-pane=thread]) header.bar,

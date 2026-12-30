@@ -209,20 +209,24 @@ function Shell() {
     const v = window.visualViewport; if (!v) return;
     const f = () => {
       const root = document.documentElement;
-      const h = Math.round(v.height);
-      root.style.setProperty("--vvh", `${h}px`);
-      const isKbd = window.innerWidth <= 720 && v.height < window.innerHeight - 120;
+      root.style.setProperty("--vvh", `${Math.round(v.height)}px`);
+      // Where the visible part starts. A phone browser may slide the visible area down when the keyboard opens; the app follows it,
+      // so the reply box stays directly above the keyboard instead of at the top of the screen.
+      root.style.setProperty("--vvt", `${Math.round(v.offsetTop)}px`);
+      const el = document.activeElement as HTMLElement | null;
+      const typing = !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes((el as HTMLInputElement).type)) || el.isContentEditable);
+      const isKbd = window.innerWidth <= 720 && typing && (v.height < screen.height - 120 || v.height < window.innerHeight - 120 || v.offsetTop > 0 || window.innerHeight < screen.height * 0.75);
       root.classList.toggle("kbd", isKbd);
       if (isKbd) {
-        // Prevent iOS from scrolling the page behind the fixed app shell
-        window.scrollTo(0, 0);
         // Scroll messages to the bottom so the latest text is visible above the composer
         const log = document.querySelector(".pane.thread .log");
         if (log) requestAnimationFrame(() => log.scrollTo(0, log.scrollHeight));
       }
     };
+    const onFocus = () => setTimeout(f, 120);
+    document.addEventListener("focusin", onFocus); document.addEventListener("focusout", onFocus);
     f(); v.addEventListener("resize", f); v.addEventListener("scroll", f);
-    return () => { v.removeEventListener("resize", f); v.removeEventListener("scroll", f); };
+    return () => { v.removeEventListener("resize", f); v.removeEventListener("scroll", f); document.removeEventListener("focusin", onFocus); document.removeEventListener("focusout", onFocus); };
   }, []);
   const [wide, setWide] = useState(false); const [narrow, setNarrow] = useState(() => window.innerWidth < 1700);
   useEffect(() => { const f = () => setNarrow(window.innerWidth < 1700); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
