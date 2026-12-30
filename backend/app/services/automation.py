@@ -298,3 +298,43 @@ def rehearse_restore(db: Session, rec: BackupRecord) -> dict:
             pass
     db.commit()
     return result
+
+
+def restore_live(engine, payload: bytes) -> dict:
+    """Replace the content of the database behind `engine` with the backup, in ONE transaction.
+    If anything fails the transaction rolls back and the current data is untouched."""
+    from sqlalchemy import text
+    data = json.loads(payload)
+    if data.get("format") != "micei-backup-1":
+        raise BackupError("Unknown backup format")
+    tables = Base.metadata.sorted_tables
+    counts: dict[str, int] = {}
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            names = ", ".join(f'"{t.name}"' for t in tables)
+            conn.execute(text(f"TRUNCATE TABLE {names} RESTART IDENTITY CASCADE"))
+        else:
+            for table in reversed(tables):
+                conn.execute(table.delete())
+        for table in tables:
+            rows = [_revive(table, r) for r in data["tables"].get(table.name, [])]
+            if rows:
+                conn.execute(table.insert(), rows)
+            counts[table.name] = len(rows)
+    return counts
+
+
+def restore_backup(db: Session, rec: BackupRecord, user_id: str | None, engine=None) -> dict:
+    """Restore a backup over the live database. Order: the file must pass a rehearsal into a scratch database,
+    then a safety backup of the CURRENT data is written, then the live data is replaced in one transaction."""
+    from app.db.session import engine as live_engine
+    s = get_settings()
+    rehearsal = rehearse_restore(db, rec)
+    if not rehearsal.get("ok"):
+        raise BackupError("The rehearsal failed, so nothing was changed: " + str(rehearsal.get("error") or rehearsal.get("mismatched_tables")))
+    safety = create_backup(db, user_id)
+    with open(os.path.join(s.backup_dir, os.path.basename(rec.filename)), "rb") as fh:
+        payload = decrypt_backup(fh.read(), s.backup_key, rec.sha256)
+    db.close()  # release this session's connection before the table swap
+    counts = restore_live(engine or live_engine, payload)
+    return {"ok": True, "tables": len(counts), "rows": sum(counts.values()), "safety_backup": safety.filename}

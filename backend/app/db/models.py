@@ -1524,3 +1524,18 @@ class WsTicket(Base):
     session_id: Mapped[str] = mapped_column(String(48), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class VoiceSession(Base):
+    """Links a provider's call id to our CallRecord, and remembers the last turn so a repeated request is answered the same way."""
+    __tablename__ = "voice_sessions"
+    id: Mapped[str] = pk()
+    provider: Mapped[str] = mapped_column(String(20))
+    call_sid: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    call_id: Mapped[str] = mapped_column(ForeignKey("call_records.id"), index=True)
+    silences: Mapped[int] = mapped_column(Integer, default=0)
+    last_key: Mapped[str] = mapped_column(String(64), default="")
+    last_reply: Mapped[str] = mapped_column(Text, default="")
+    last_language: Mapped[str] = mapped_column(String(2), default="en")
+    last_action: Mapped[str] = mapped_column(String(10), default="listen")
+    created_at: Mapped[datetime] = created()

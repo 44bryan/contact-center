@@ -251,3 +251,38 @@ def test_restore_refuses_a_target_that_already_has_data():
         c.execute(AppSetting.__table__.insert(), [{"key": "x", "value": "1"}])
     with pytest.raises(BackupError):
         auto.restore_into(eng, payload)
+
+
+def test_restore_replaces_current_data_and_rolls_back_on_failure(tmp_path, monkeypatch):
+    import json
+    import pytest
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+    from app.core.config import get_settings
+    from app.db.models import AppSetting, Base
+    from app.services import automation as auto
+    s = get_settings()
+    monkeypatch.setattr(s, "backup_key", new_backup_key())
+    monkeypatch.setattr(s, "backup_dir", str(tmp_path))
+    eng = create_engine(f"sqlite:///{tmp_path / 'live.db'}")
+    Base.metadata.create_all(eng)
+    Session = sessionmaker(eng)
+    with Session() as db:
+        db.add(AppSetting(key="keep", value={"v": 1}))
+        db.commit()
+        rec = auto.create_backup(db, None)
+        fname, digest = rec.filename, rec.sha256
+        db.add(AppSetting(key="added-after-backup", value={"v": 2}))
+        db.commit()
+    payload = auto.decrypt_backup((tmp_path / fname).read_bytes(), s.backup_key, digest)
+    counts = auto.restore_live(eng, payload)
+    assert counts["app_settings"] == 1
+    with Session() as db:
+        assert [r.key for r in db.scalars(select(AppSetting))] == ["keep"]   # the later change is gone
+    # a broken backup must leave the current data exactly as it was
+    broken = json.loads(payload)
+    broken["tables"]["app_settings"] = [{"key": "dup", "value": {}}, {"key": "dup", "value": {}}]
+    with pytest.raises(Exception):
+        auto.restore_live(eng, json.dumps(broken).encode())
+    with Session() as db:
+        assert [r.key for r in db.scalars(select(AppSetting))] == ["keep"]

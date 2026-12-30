@@ -3460,6 +3460,16 @@ Closed. The patient's next message starts a new conversation.|Fermée. Le procha
 
 The test call to Groq worked.|Le test d’appel vers Groq a fonctionné.
 The test call failed: {x}|Le test d’appel a échoué : {x}
+Test restore|Tester la restauration
+Restore test passed. The backup matches.|Test de restauration réussi. La sauvegarde correspond.
+Restore complete. Sign in again if asked.|Restauration terminée. Reconnectez-vous si on vous le demande.
+The restore test found differences|Le test de restauration a trouvé des différences
+Restore this backup?|Restaurer cette sauvegarde ?
+ALL current data (conversations, patients, settings) is replaced by the data in this backup. Anything newer than the backup is lost. A safety backup of the current data is made first, and the file is tested before anything changes.|TOUTES les données actuelles (conversations, patients, paramètres) sont remplacées par celles de cette sauvegarde. Tout ce qui est plus récent est perdu. Une sauvegarde de sécurité des données actuelles est faite d'abord, et le fichier est testé avant tout changement.
+Replace everything with this backup? This cannot be undone, except by restoring the safety backup.|Tout remplacer par cette sauvegarde ? Cette action est irréversible, sauf en restaurant la sauvegarde de sécurité.
+Replace all data now|Remplacer toutes les données maintenant
+Backups are not yet made on a schedule or copied to another place. Test restore checks a backup in a scratch copy and changes nothing. Restore replaces all current data and makes a safety backup first. On the free Render plan the backup files are lost when the service restarts, so download or copy important ones.|Les sauvegardes ne sont pas encore planifiées ni copiées ailleurs. Tester la restauration vérifie une sauvegarde dans une copie temporaire sans rien changer. Restaurer remplace toutes les données actuelles après une sauvegarde de sécurité. Sur l'offre gratuite de Render, les fichiers de sauvegarde sont perdus au redémarrage du service : copiez les plus importants.
+PDF, Word, Excel, PowerPoint, CSV, text, or a scan or photo (PNG, JPG, TIFF), up to 15 MB. Scans are read with OCR on the server; check the text before publishing.|PDF, Word, Excel, PowerPoint, CSV, texte, ou un scan ou une photo (PNG, JPG, TIFF), jusqu'à 15 Mo. Les scans sont lus par OCR sur le serveur ; vérifiez le texte avant de publier.
 `;
 export const FR: Record<string, string> = {};
 for (const line of SRC.trim().split('\n')) {

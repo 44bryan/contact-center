@@ -14,8 +14,8 @@ from app.core.automation import SlidingWindowLimiter
 from app.core.config import get_settings
 from app.core.reports import PERIODS, REPORT_COLUMNS, BackupError, aggregate, to_csv, to_pdf, to_xlsx
 from app.core.security import utcnow
-from app.db.models import AutomationRun, BackupRecord, CallRecord, Contact, Conversation, ConversationTag, Message, Notification, SavedReply, SurveyResponse, User, WorkflowDefinition, WorkflowRun, uid
-from app.db.session import get_db
+from app.db.models import AuditLog, AutomationRun, BackupRecord, CallRecord, Contact, Conversation, ConversationTag, Message, Notification, SavedReply, SurveyResponse, User, WorkflowDefinition, WorkflowRun, uid
+from app.db.session import SessionLocal, get_db
 from app.services import automation as auto
 from app.services import conversation as svc
 from app.services.common import audit, get_setting, set_setting
@@ -176,6 +176,28 @@ def backup_rehearse(backup_id: str, user: User = Depends(require("settings.manag
     return {**result, "record": backup_out(rec)}
 
 
+class RestoreIn(BaseModel):
+    confirm: str = Field(default="", max_length=20)
+
+
+@router.post("/backups/{backup_id}/restore")
+def backup_restore(backup_id: str, body: RestoreIn, user: User = Depends(require("settings.manage")), db: Session = Depends(get_db)):
+    """Replaces ALL current data with this backup. The file is rehearsed first and a safety backup of the current data is written."""
+    rec = get_or_404(db, BackupRecord, backup_id)
+    if body.confirm != "RESTORE":
+        raise HTTPException(422, "Type RESTORE to confirm. This replaces all current data with the backup.")
+    uid, name = user.id, rec.filename
+    try:
+        result = auto.restore_backup(db, rec, uid)
+    except (BackupError, OSError, ValueError) as exc:
+        raise HTTPException(409, str(exc)[:300]) from None
+    with SessionLocal() as fresh:  # the data was replaced: record the action in the restored data
+        fresh.add(AuditLog(user_id=None, actor=user.email, action="backup.restore", entity="backup", entity_id=backup_id,
+                           detail={"filename": name, "rows": result["rows"], "safety_backup": result["safety_backup"]}))
+        fresh.commit()
+    return result
+
+
 # ---------------------------------------------------------------- simulated voice calls
 def call_out(c: CallRecord) -> dict:
     end = c.ended_at or utcnow()
@@ -253,7 +275,8 @@ def call_hangup(call_id: str, _: User = Depends(require("conversations.reply", "
 def calls(page: Page = Depends(), _: User = Depends(require("conversations.view")), db: Session = Depends(get_db)):
     rows = db.scalars(select(CallRecord).order_by(CallRecord.started_at.desc()).limit(page.limit).offset(page.offset)).all()
     return {"items": [call_out(c) for c in rows],
-            "live_voice": False, "note": "Live Issabel/Asterisk integration is not implemented; all calls here are simulated."}
+            "live_voice": bool(get_settings().voice_provider and get_settings().voice_secret), "provider": get_settings().voice_provider or None,
+            "note": ("Live calls are connected through " + get_settings().voice_provider + ". Calls marked simulated are tests.") if get_settings().voice_provider and get_settings().voice_secret else "No telephone provider is connected. All calls here are simulated."}
 
 
 # ---------------------------------------------------------------- saved replies

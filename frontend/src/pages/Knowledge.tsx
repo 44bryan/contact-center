@@ -33,7 +33,7 @@ function AddDocument({ onClose, onDone }: { onClose: () => void; onDone: (id: st
       <Field label="Title" wide hint={file ? "Leave empty to use the name of the file." : undefined}><Input name="title" required={!file} minLength={3} maxLength={200} /></Field>
       <Field label="Category"><Select name="cat" key={String(!!cats.data)} defaultValue="Frequently asked questions" opts={(cats.data?.items ?? ["Frequently asked questions"]).map((c: string): [string, string] => [c, c])} /></Field><Field label="Language"><Select name="lang" opts={LANGS} /></Field>
       <Field label="Access" wide hint="Patients only ever see public documents."><Select name="access" opts={["public", "internal", "restricted"]} /></Field>
-      <Field label="File" wide hint="PDF, Word, Excel, PowerPoint, CSV or text, up to 15 MB. Scanned pages cannot be read."><Input type="file" accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt,.md" onChange={(e) => { setFile(e.target.files?.[0] ?? null); save.reset(); }} /></Field>
+      <Field label="File" wide hint="PDF, Word, Excel, PowerPoint, CSV, text, or a scan or photo (PNG, JPG, TIFF), up to 15 MB. Scans are read with OCR on the server; check the text before publishing."><Input type="file" accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.md" onChange={(e) => { setFile(e.target.files?.[0] ?? null); save.reset(); }} /></Field>
       {!file && <Field label="Or write the content" wide><Textarea name="text" rows={7} required minLength={10} maxLength={400000} /></Field>}
     </div></FormDrawer>
   );

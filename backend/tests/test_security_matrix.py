@@ -40,6 +40,7 @@ PUBLIC = {
     ("GET", "/"),                                    # service banner
     ("GET", "/webhooks/whatsapp"),                   # Meta subscription check; needs the verify token
     ("POST", "/webhooks/whatsapp"),                  # Meta delivery; needs a valid HMAC signature
+    ("POST", "/api/v1/voice/{provider_name}"),       # telephone provider calls; needs a valid provider signature (Twilio HMAC-SHA1 or JSON HMAC-SHA256)
 }
 
 # Routes that change data but ask only for a "view" permission. Each checks the real right inside the function.

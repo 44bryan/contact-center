@@ -61,6 +61,9 @@ class Settings(BaseModel):
     sms_api_token: str = ""
     outbound_bulk_enabled: bool = False  # real campaign/newsletter sending; off means every delivery is simulated
     skip_send_approval: bool = False     # let one person submit + approve + schedule their own bulk messages (sandbox/testing only)
+    voice_provider: str = ""            # twilio | json | empty = no live calls
+    voice_secret: str = ""              # Twilio auth token, or the shared secret of the json provider (server settings only)
+    voice_transfer_number: str = ""     # where a call goes when the caller needs a person; empty = a callback is promised instead
     public_base_url: str = "http://localhost:8000"  # address patients reach, used in unsubscribe links
     sms_field_to: str = "to"
     sms_field_text: str = "text"
@@ -103,6 +106,7 @@ def get_settings() -> Settings:
         smtp_from=os.getenv("SMTP_FROM", ""), smtp_security=os.getenv("SMTP_SECURITY", "starttls").lower(),
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         skip_send_approval=_bool("SKIP_SEND_APPROVAL", False),
+        voice_provider=os.getenv("VOICE_PROVIDER", "").lower(), voice_secret=os.getenv("VOICE_SECRET") or os.getenv("TWILIO_AUTH_TOKEN", ""), voice_transfer_number=os.getenv("VOICE_TRANSFER_NUMBER", ""),
         public_base_url=os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000",
         imap_host=os.getenv("IMAP_HOST", ""), imap_port=int(os.getenv("IMAP_PORT", "993")), imap_user=os.getenv("IMAP_USER", ""),
         imap_password=os.getenv("IMAP_PASSWORD", ""), imap_address=os.getenv("IMAP_ADDRESS", ""),

@@ -4,12 +4,22 @@ from __future__ import annotations
 import csv
 import io
 
-ALLOWED_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".csv", ".pptx", ".txt", ".md"}
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".csv", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 MAX_BYTES = 15 * 1024 * 1024
 
 
 class ExtractionError(Exception):
     pass
+
+
+def ocr_ext():
+    from app.rag.ocr import IMAGE_EXTENSIONS
+    return IMAGE_EXTENSIONS
+
+
+def _Unavailable():
+    from app.rag.ocr import OcrUnavailable
+    return OcrUnavailable
 
 
 MAX_ARCHIVE_ENTRIES = 2000
@@ -51,7 +61,14 @@ def extract_text(filename: str, data: bytes) -> str:
             text = "\n".join(" | ".join(c.strip() for c in row) for row in rows)
         elif ext == ".pdf":
             from pypdf import PdfReader
-            text = "\n\n".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(data)).pages)
+            reader = PdfReader(io.BytesIO(data))
+            text = "\n\n".join((page.extract_text() or "") for page in reader.pages)
+            if len(text.strip()) < 20 * max(1, len(reader.pages)) / 4:  # almost no text layer: a scanned document
+                from app.rag import ocr
+                text = ocr.read_pdf_images(reader)
+        elif ext in ocr_ext():
+            from app.rag import ocr
+            text = ocr.read_image(data)
         elif ext == ".docx":
             import docx
             text = "\n\n".join(p.text for p in docx.Document(io.BytesIO(data)).paragraphs if p.text.strip())
@@ -76,9 +93,11 @@ def extract_text(filename: str, data: bytes) -> str:
             text = "\n\n".join(parts)
     except ExtractionError:
         raise
+    except _Unavailable() as exc:
+        raise ExtractionError(str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - corrupted or password-protected file
         raise ExtractionError(f"Could not read '{filename}': the file appears corrupted or unreadable") from exc
     text = text.replace("\x00", "").strip()
     if not text:
-        raise ExtractionError("No text could be extracted (scanned document? OCR is not enabled)")
+        raise ExtractionError("No text could be found in this file. If it is a scan or photo, make sure it is sharp, upright and well lit")
     return text

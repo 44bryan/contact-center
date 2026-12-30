@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
+from app.api.routes import voice as voice_routes
 from app.api.routes import admin, ai, attendance, auth_users, email, campaigns, conversations, extras, knowledge, operations, newsletter_studio, engagement, optical, surgery as surgery_routes, quality, patients, referrals, sla, subscriptions, surveys, tasks, workspace, wallboard, workflows, workforce, governance, costs_usage, whatsapp_templates
 from app.core.config import get_settings
 from app.core.ratelimit import RateLimitMiddleware
@@ -66,6 +67,7 @@ for module in (auth_users, patients, newsletter_studio, engagement, optical, sur
 app.include_router(extras.public_router, prefix="/api/v1")
 app.include_router(newsletter_studio.public_router, prefix="/api/v1")  # newsletter pictures for email programs (random names only)
 app.include_router(surveys.public_router, prefix="/api/v1")  # survey answers (no staff login, one answer page per link, rate-limited)  # website chat (no staff login, rate-limited)
+app.include_router(voice_routes.public_router, prefix="/api/v1")  # live calls: the provider's web requests, checked by signature
 app.include_router(conversations.webhook_router)  # /webhooks/whatsapp and /ws
 
 
