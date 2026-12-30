@@ -53,6 +53,32 @@ DOCS = [
 ]
 
 
+LOCATION = [
+    ("Where the hospital is and how to get there", "Hospital locations and directions", "en",
+     "The Magrabi ICO Cameroon Eye Institute (MICEI) is in Obak village, on the road to Okola, Centre region, Cameroon. Directions on Google Maps: https://maps.app.goo.gl/FXWueG5VpsciZtXA8 . "
+     "You can call the hospital on +237 679 993 789 or write to info@micei.org if you are lost on the way."),
+    ("Où se trouve l'hôpital et comment s'y rendre", "Hospital locations and directions", "fr",
+     "L'Institut ophtalmologique Magrabi ICO Cameroun (MICEI) se trouve au village d'Obak, sur la route d'Okola, région du Centre, Cameroun. Itinéraire sur Google Maps : https://maps.app.goo.gl/FXWueG5VpsciZtXA8 . "
+     "Vous pouvez appeler l'hôpital au +237 679 993 789 ou écrire à info@micei.org si vous vous perdez en chemin."),
+]
+
+
+def add_location(db: Session) -> None:
+    """The address and map link, so "where is the hospital" and "I need directions" are answered from an approved document."""
+    if get_setting(db, "hospital_location_v3"):
+        return
+    for title, category, lang, content in LOCATION:
+        digest = checksum(content)
+        if db.scalar(select(Document.id).where(Document.checksum == digest, Document.status != "archived")):
+            continue
+        doc = Document(title=title, category=category, language=lang, access_level="public", content=content, checksum=digest, status="published", source_filename="hospital details")
+        db.add(doc)
+        db.flush()
+        index_document(db, doc)
+    set_setting(db, "hospital_location_v3", {"at": utcnow().isoformat()})
+    db.commit()
+
+
 def update_hours(db: Session) -> None:
     """The days were added later: replace the hours text published by an earlier start-up."""
     if get_setting(db, "hospital_hours_v2"):
@@ -74,6 +100,7 @@ def update_hours(db: Session) -> None:
 def apply(db: Session) -> dict:
     if get_setting(db, FLAG):
         update_hours(db)
+        add_location(db)
         return {"applied": False}
     made = retired = 0
     for sample in db.scalars(select(Document).where(Document.is_sample.is_(True), Document.category == "Opening hours", Document.status != "archived")):
@@ -94,6 +121,7 @@ def apply(db: Session) -> dict:
             retired += 1
         for category, amount in PRICES:
             db.add(ServicePrice(service_id=svc.id, category=category, amount_xaf=amount, price_type="fixed", status="approved", effective_from=local_now().date(), is_illustrative=False))
+    add_location(db)
     set_setting(db, "hospital_hours_v2", {"at": utcnow().isoformat()})
     set_setting(db, FLAG, {"at": utcnow().isoformat(), "documents": made, "retired_example_prices": retired})
     db.commit()

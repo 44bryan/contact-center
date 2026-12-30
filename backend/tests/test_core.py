@@ -622,3 +622,27 @@ def test_surgery_status_needs_both_checks_and_locks_after_three_failures():
     c2.say("status of my surgery"); c2.say("EHR9999")
     r = c2.say("01/01/1990")
     assert r.escalate and r.escalation_reason == "status_check_locked"
+
+
+def test_location_questions_find_a_location_document():
+    from app.ai.textutil import content_tokens
+    from app.rag.core import Chunk, HashingEmbedder, HybridRetriever
+    e = HashingEmbedder()
+    docs = [("Location", "The Magrabi ICO Cameroon Eye Institute is in Obak village, on the road to Okola."), ("Opening hours", "The hospital is open Monday to Friday from 7:30 to 15:30.")]
+    r = HybridRetriever([Chunk(str(i), str(i), t, x, "en", "public", e.embed(t + " " + x)) for i, (t, x) in enumerate(docs)], e)
+    for q in ("where is the hospital", "where is the hospital located", "what is your address", "how do I find you", "où se trouve l'hôpital", "adresse de l'hôpital"):
+        top = r.search(q, k=1)[0]
+        assert top.chunk.title == "Location" and top.score >= 0.5, q
+    assert content_tokens("hospital's") == content_tokens("hospital")
+
+
+def test_follow_up_question_uses_the_previous_message():
+    """"Yes I need directions, where is that?" alone matches nothing; with the question before it, it finds the address."""
+    from app.ai.providers import ChatMessage
+    emb = HashingEmbedder()
+    kb = [Chunk("c1", "d1", "Where the hospital is", "MICEI is in Obak village, on the road to Okola. Directions: https://maps.app.goo.gl/x", "en", "public", emb.embed("Where the hospital is MICEI is in Obak village, on the road to Okola. Directions"))]
+    orch = Orchestrator(build_provider(ProviderConfig(kind="mock", extra={})), ToolRegistry(InMemoryBackend(TODAY)), HybridRetriever(kb, emb), InMemoryIdentity(),
+                        OrchestratorConfig(), None, today=lambda: TODAY)
+    history = [ChatMessage("user", "Please where is the hospital located ?"), ChatMessage("assistant", "MICEI is in Obak village.")]
+    r = orch.handle(TurnContext("c", "ct", "Yes I need directions where is that ??", history=history, first_turn=False))
+    assert "retrieval:follow-up" in r.steps and "Obak" in r.reply

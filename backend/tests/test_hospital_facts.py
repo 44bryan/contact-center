@@ -14,7 +14,7 @@ def test_facts_applied_once_and_replace_examples(client, admin):  # noqa: F811
         set_setting(db, hf.FLAG, None)
         db.commit()
         r = hf.apply(db)
-        assert r["applied"] is True and r["documents"] == 6
+        assert r["applied"] is True and r["documents"] == 6  # hours, booking, surgery preparation (location is added separately)
         docs = {d.title: d for d in db.scalars(select(Document).where(Document.source_filename == "hospital details"))}
         assert docs["Opening hours"].status == "published" and "Monday to Friday from 7:30 to 15:30" in docs["Opening hours"].content and "Saturday from 7:30 to 12:00" in docs["Opening hours"].content
         assert docs["Preparing for eye surgery"].status == "draft"  # clinical wording: a clinician approves it first

@@ -45,8 +45,26 @@ def stem(tok: str) -> str:
     return tok
 
 
+# Different ways of asking the same thing are matched together, so "where is the hospital", "your address" and "où se trouve l'hôpital"
+# all find a document that says "located in Obak". Applied to the question and to the documents alike.
+_SAME = {w: "location" for w in ("location", "located", "locate", "locat", "address", "addres", "adresse", "situe", "situee", "situes", "trouve", "trouver", "find", "directions", "direction",
+                                 "itineraire", "map", "lieu", "emplacement", "ou", "route", "chemin", "come", "venir", "arriver", "reach", "atteindre")}
+_SAME.update({w: "hospital" for w in ("hopital", "clinic", "clinique", "institute", "institut", "micei", "centre", "center")})
+_ELISION = re.compile(r"^(?:l|d|j|n|s|m|t|c|qu)'")
+
+
 def content_tokens(text: str) -> list[str]:
-    return [stem(t) for t in tokens(text) if t not in STOPWORDS and len(t) > 1]
+    out = []
+    for t in tokens(text):
+        t = _ELISION.sub("", t).replace("'s", "").strip("'")  # l'hopital -> hopital, hospital's -> hospital
+        if t == "where":
+            out.append("location")  # a "where" question is about places
+            continue
+        if t in STOPWORDS or len(t) <= 1:
+            continue
+        t = stem(t)
+        out.append(_SAME.get(t, t))
+    return out
 
 
 _WEEKDAYS = {
