@@ -43,6 +43,7 @@ How to sound (this is a WhatsApp chat with a real person):
 - If the patient says "this", "each", "that" or "it", use the earlier messages to know what they mean.
 - If the sources cover only part of the question, answer that part clearly and say plainly what you cannot confirm, then offer to ask the staff.
 - If asked, say you are the hospital's AI assistant. Never claim to be a person.
+- The sources may be written in French or English whatever language the patient uses. Read them in either language and answer in the patient's language, translating faithfully. Keep numbers, prices, names, phone numbers and web addresses exactly as written.
 """
 
 LANG_NAMES = {"en": "English", "fr": "French"}
@@ -374,6 +375,61 @@ class Orchestrator:
         names = [row.get(f"name_{lang}") or row.get("name_en") for row in rows[:12]]
         r.reply, r.confidence = msg("services_header", lang) + "\n" + "\n".join(f"• {n}" for n in names), 1.0
 
+    PRICE_ASK = re.compile(r"\b(price|prices|pricing|priced|cost|costs|how much|fee|fees|charge|charges|tarif|tarifs|prix|combien|coute|coutent|frais|payer|pay)\b", re.I)
+
+    def _price_block(self, ctx: TurnContext, r: TurnResult) -> str:
+        """The approved prices as a source, when the patient asks about money inside a bigger question (pricing and waiting time, say).
+        Prices are not in the documents: they live in the approved price list, which is the only place they may come from."""
+        if not self.PRICE_ASK.search(ctx.text.lower()):
+            return ""
+        try:
+            r.steps.append("tool:get_consultation_price")
+            rows = self.tools.call("get_consultation_price", {"query": ctx.text}, DEFAULT_AGENTS["pricing"].allowed_tools, identity_verified=False)
+        except Exception:  # noqa: BLE001 - no price block is better than a failed answer
+            return ""
+        lines = []
+        for row in rows[:8]:
+            if row.get("price_type") == "assessment" or row.get("amount_xaf") is None or row.get("is_illustrative"):
+                continue
+            name = row.get("service_en") or ""
+            label = f"{name} ({row['category']})" if row.get("category") else name
+            lines.append(f"- {label}: " + f"{int(row['amount_xaf']):,}".replace(",", " ") + " FCFA")
+        return ("[P] Approved consultation prices (the only prices that may be quoted)\n" + "\n".join(lines) + "\n---") if lines else ""
+
+    def _translate(self, text: str, to_lang: str, names: tuple = ()) -> str:
+        """The question in the other language, so a French page can answer an English question and the other way round.
+        The search matches words, not meaning, so without this a question in one language cannot find a page in the other."""
+        if getattr(self.provider, "kind", "mock") == "mock" or not text.strip():
+            return ""
+        try:
+            res = self.provider.chat(f"Translate the user's message into {LANG_NAMES.get(to_lang, 'English')}. Output only the translation, nothing else.",
+                                     [ChatMessage("user", guardrails.mask_names(guardrails.redact(text), names)[:400])],
+                                     temperature=0.0, max_tokens=80)
+        except Exception:  # noqa: BLE001 - the normal search still runs
+            return ""
+        out = res.text.strip().strip('"')
+        return out if 2 <= len(out) <= 400 and "\n" not in out else ""
+
+    def _find(self, query: str, lang: str, ctx: TurnContext, r: TurnResult) -> list:
+        """Search in the patient's language and, when that finds little, in the other language too (pages are in both)."""
+        def search(q: str, lg: str) -> list:
+            return [h for h in self.retriever.search(q, language=lg, allowed_access=("public",), k=5) if h.score >= self.cfg.confidence_threshold]
+        hits = search(query, lang)
+        if hits and hits[0].score >= 0.75:
+            return hits
+        other = "fr" if lang == "en" else "en"
+        translated = self._translate(query, other, ctx.names)
+        if translated:
+            more = search(translated, other)
+            if more:
+                r.steps.append("retrieval:translated")
+                best: dict[str, object] = {h.chunk.id: h for h in hits}
+                for h in more:
+                    if h.chunk.id not in best or best[h.chunk.id].score < h.score:
+                        best[h.chunk.id] = h
+                hits = sorted(best.values(), key=lambda h: -h.score)[:5]
+        return hits
+
     def _standalone(self, ctx: TurnContext) -> str:
         """A short follow-up ("how does each of this work?") means nothing alone. Ask the model to restate it as a full question
         using the earlier messages, as a chat assistant does. Only the patient's own words and the assistant's earlier replies are used."""
@@ -399,8 +455,7 @@ class Orchestrator:
             if standalone:
                 query = standalone
                 r.steps.append("retrieval:rewritten")
-        hits = [h for h in self.retriever.search(query, language=lang, allowed_access=("public",), k=5)
-                if h.score >= self.cfg.confidence_threshold]
+        hits = self._find(query, lang, ctx, r)
         if not hits:
             # A follow-up such as "yes I need directions, where is that?" only makes sense with the question before it
             before = [m.content for m in ctx.history if m.role == "user" and m.content.strip() and m.content.strip() != ctx.text.strip()]
@@ -426,6 +481,9 @@ class Orchestrator:
                 r.flags.append("indirect_injection_removed")
             blocks.append(f"[{i}] {h.chunk.title}\n{clean}\n---")
             r.sources.append({"document_id": h.chunk.document_id, "chunk_id": h.chunk.id, "title": h.chunk.title, "score": h.score})
+        price = self._price_block(ctx, r)
+        if price:
+            blocks.append(price)
         sources_text = "\n".join(blocks)
         extractive = guardrails.sanitize_source(hits[0].chunk.text)[0][:900]
         profile = self._profile(r.agent)
@@ -463,6 +521,9 @@ class Orchestrator:
         if svcs:
             facts.append("Services: " + ", ".join(svcs[:40]) + ".")
         sources_text = "[1] About the hospital\n" + "\n".join(facts) + "\n---"
+        price = self._price_block(ctx, r)
+        if price:
+            sources_text += "\n" + price
         profile = self._profile(r.agent)
         system = (profile.system_instructions + "\n" + POLICY.format(hospital=self.cfg.hospital_name, language=LANG_NAMES.get(lang, "English"))
                   + "\nIf asked to recommend a hospital, say you can only speak for " + self.cfg.hospital_name + " and describe what it offers from the sources."
