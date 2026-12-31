@@ -233,10 +233,18 @@ def ai_picture(prompt: str) -> dict | None:
     return {"url": base_url() + name, "source": "ai", "credit": "Picture made by an AI image model"}
 
 
-def choose(query: str, alt: str, mode: str, variant: int = 0) -> dict:
-    """A picture for one block. Tries what the editor asked for, then falls back to a drawing, so a block is never left empty."""
-    found = ai_picture(query or alt) if mode == "ai" else stock_photo(query or alt, variant) if mode == "stock" else None
+def choose(query: str, alt: str, mode: str, variant: int = 0, topic: str = "") -> dict:
+    """A picture for one block. Tries what the editor asked for, then simpler words, then the newsletter's own topic, then a drawing."""
+    found = None
+    if mode == "ai":
+        found = ai_picture(f"{query or alt}. Context: {topic}" if topic else (query or alt))
+    elif mode == "stock":
+        words = [query, alt, " ".join((query or alt).split()[:2]), topic]
+        for w in dict.fromkeys(x.strip() for x in words if x and x.strip()):
+            found = stock_photo(w, variant)
+            if found:
+                break
     if found:
         return {**found, "alt": alt}
-    key = sample_for(f"{query} {alt}")
+    key = sample_for(f"{query} {alt} {topic}")
     return {"url": f"{base_url()}sample-{key}.jpg", "source": "sample", "credit": "", "alt": alt or SAMPLES[key][0]}

@@ -236,9 +236,9 @@ Design rules:
 - Write in {language}. Plain, warm, short sentences for patients. Subject under 60 characters, preheader under 100.
 - Structure: header, then a hero image, then a short opening paragraph, then the body in two or three small sections, then one clear button, then the footer.
 - Use {pictures} Use at most 3 image blocks, never two images in a row, and keep each section short. Use "columns" for two tips side by side and a divider between sections.
-- Image "query" words describe a calm, positive scene such as "optician eye test", "family smiling outdoors", "healthy eyes eating vegetables", "sunglasses summer". Never ask for surgery, injuries, children's faces, or sick people.
+- Every image "query" must be about the newsletter's own subject in the description (for a glaucoma screening day: "eye examination", "optician checking eyes"; for sunglasses: "sunglasses summer"). Never a generic picture. Use words a photo library understands, for example "optician eye test", "family smiling outdoors", "healthy eyes eating vegetables", "sunglasses summer". Never ask for surgery, injuries, children's faces, or sick people.
 - The newsletter uses these colours: {palette}. Match the mood of the colours in your wording (calm for blues and greens, energetic for orange, caring for rose, modern for violet). Do not write colour codes.
-- You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links.
+- You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links. Make the button label say what happens, such as "Book your screening".
 - Never invent facts: no dates, prices, doctor names, phone numbers or medical claims that the description does not give; write a short bracketed gap such as [date] instead.
 - Never include patient information."""
 _PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}\d")

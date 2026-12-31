@@ -158,8 +158,9 @@ def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db
     if sent_today >= 30:
         raise HTTPException(429, "You have sent 30 test emails in the last 24 hours. Try again tomorrow")
     check = studio.validate(n.blocks or [], n.design, n.subject)
-    if check["errors"]:
-        raise HTTPException(422, check["errors"][0])
+    errors = [e for e in check["errors"] if "(button): the link must start" not in e]  # a test may go out before the links are chosen
+    if errors:
+        raise HTTPException(422, errors[0])
     subject = ((n.subject_fr if body.language == "fr" else "") or n.subject)
     html, text = studio.render(n.blocks, n.design, {"first_name": "Test", "name": "Test Recipient"}, subject=f"[TEST] {subject}", preheader=n.preheader,
                                unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
@@ -283,7 +284,7 @@ def _palette_words(design: dict) -> str:
     return ", ".join(got) or "the hospital's blue and white"
 
 
-def _resolve_pictures(blocks: list[dict], mode: str) -> tuple[list[dict], list[str]]:
+def _resolve_pictures(blocks: list[dict], mode: str, topic: str = "") -> tuple[list[dict], list[str]]:
     from app.services import newsletter_images as pics
     out, credits = [], []
     for b in blocks:
@@ -292,7 +293,7 @@ def _resolve_pictures(blocks: list[dict], mode: str) -> tuple[list[dict], list[s
             continue
         if mode == "none":
             continue
-        got = pics.choose(b.get("query", ""), b.get("alt", ""), mode)
+        got = pics.choose(b.get("query", ""), b.get("alt", ""), mode, 0, topic)
         out.append({"type": "image", "url": got["url"], "alt": got["alt"] or "A picture for this newsletter", "link": "", "source": got["source"]})
         if got["credit"]:
             credits.append(got["credit"])
@@ -335,7 +336,11 @@ def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(
         raise HTTPException(502, f"The AI provider did not answer: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(502, str(exc)) from exc
-    draft["blocks"], credits = _resolve_pictures(draft["blocks"], mode)
+    draft["blocks"], credits = _resolve_pictures(draft["blocks"], mode, " ".join(body.description.split()[:8]))
+    site = get_settings().hospital_website
+    for b in draft["blocks"]:
+        if b["type"] == "button" and not b.get("url") and studio.safe_url(site):
+            b["url"] = site  # a visible starting point; staff replace it with the exact page
     audit(db, user, "newsletter.ai_draft", "newsletter", "", {"provider": result.provider, "model": result.model, "characters": len(body.description), "pictures": mode})
     db.commit()
     return {**draft, "provider": result.provider, "model": result.model, "external": not ai_tasks.is_local(provider.used), "pictures": mode, "credits": credits}

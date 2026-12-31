@@ -65,7 +65,7 @@ def test_the_draft_gets_the_chosen_colours_and_real_stock_photos(client, admin, 
     pic = j["blocks"][1]
     assert pic["source"] == "stock" and pic["url"].startswith("https://hospital.example/api/v1/public/newsletter-images/") and pic["alt"] == "Sunglasses on a table"
     assert j["credits"] == ["Photo by Ann on Pexels"]
-    assert [b for b in j["blocks"] if b["type"] == "button"][0]["url"] == ""                    # a link the model made up is never kept
+    assert [b for b in j["blocks"] if b["type"] == "button"][0]["url"] == "https://micei.org"   # the model's made-up link is dropped; the hospital's own site is the starting point
     got = client.get(f"{API}/public/newsletter-images/{pic['url'].rsplit('/', 1)[1]}")
     assert got.status_code == 200 and Image.open(io.BytesIO(got.content)).size == (1200, 560)  # copied here, one wide shape, metadata gone
 
@@ -148,3 +148,20 @@ def test_a_bad_first_answer_is_retried_once(client, admin, monkeypatch):  # noqa
     monkeypatch.setattr(ai_tasks, "is_local", lambda row: False)
     r = client.post(f"{API}/newsletter-studio/ai-draft", headers=admin, json={"description": "A newsletter about summer eye protection", "pictures": "none"})
     assert r.status_code == 200 and calls == [1, 3] and r.json()["blocks"][0]["type"] == "header"
+
+
+def test_a_test_email_may_go_out_before_the_button_links_are_chosen(client, admin):  # noqa: F811
+    from tests.test_newsletter_studio import new_newsletter
+    nid = new_newsletter(client, admin)
+    blocks = [{"type": "header", "text": "Hi", "sub": ""}, {"type": "button", "label": "Book", "url": ""}, {"type": "footer", "text": ""}]
+    assert client.put(f"{API}/newsletters/{nid}/design", headers=admin, json={"blocks": blocks}).status_code == 200
+    r = client.post(f"{API}/newsletters/{nid}/test-send", headers=admin, json={"to": "anyone@example.org"})
+    assert r.status_code == 200, r.text
+
+
+def test_a_search_with_no_result_tries_simpler_words_then_the_newsletter_topic(monkeypatch):
+    from app.services import newsletter_images as pics
+    tried = []
+    monkeypatch.setattr(pics, "stock_photo", lambda q, v=0: tried.append(q) or ({"url": "u", "source": "stock", "credit": "c"} if q == "glaucoma screening" else None))
+    got = pics.choose("friendly optician checking patient eyes", "", "stock", 0, "glaucoma screening")
+    assert got["source"] == "stock" and tried == ["friendly optician checking patient eyes", "friendly optician", "glaucoma screening"]
