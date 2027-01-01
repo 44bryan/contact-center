@@ -15,7 +15,7 @@ _FR = {
     "svp", "mon", "ma", "mes", "oui", "non", "demain", "heure", "heures", "coute", "tarif",
     "tarifs", "plainte", "annuler", "docteur", "medecin", "yeux", "oeil", "quels", "quel", "vos",
     "votre", "sont", "etes", "suis", "j'ai", "c'est", "aujourd'hui", "horaires", "ouvert",
-    "parler", "quelqu'un", "enfant", "besoin", "comment", "du", "de", "un",
+    "parler", "quelqu'un", "enfant", "besoin", "comment", "du", "de", "un", "ca", "va", "revoir", "bientot", "bonne", "journee",
 }
 _EN = {
     "hello", "hi", "hey", "i", "want", "would", "like", "appointment", "price", "how", "much",
@@ -97,8 +97,34 @@ _YES = re.compile(r"^(yes|y|yeah|yep|oui|ok|okay|confirm|confirme|d'accord|je co
 _NO = re.compile(r"^(no|n|non|nope|cancel|stop|annuler|annule|arreter)\b")
 
 
+# Small talk: the WHOLE message must be chit-chat, so "how are you, what does a consultation cost" is still a question.
+_LEAD = rf"^(?:(?:{_HELLO}|ok|okay|oh|and|so|alors|et)\b[\s!.,]*)*"
+_TAIL = r"(?:[\s!.,?]*(?:there|sir|madam|team|doctor|docteur|today|aujourd'?hui))?[\s!.,?:)]*$"
+
+
+def _small(pattern: str) -> re.Pattern[str]:
+    return re.compile(_LEAD + r"(?:" + pattern + r")" + _TAIL)
+
+
+_SMALL_TALK: list[tuple[str, re.Pattern[str]]] = [
+    ("how_are_you", _small(
+        r"how (?:are|r) (?:you|u|ya)(?: all)?(?: doing| today)?|how(?:'?s| is) (?:it going|your day|everything)|how do you do|how you (?:dey|doing)|"
+        r"(?:comment )?(?:ca|sa) va(?: bien)?|comment (?:allez[- ]vous|vas[- ]tu|tu vas|vous allez)|vous allez bien|tu vas bien")),
+    ("who_are_you", _small(
+        r"who (?:are|r) (?:you|u)|what are you|(?:are|r) (?:you|u) (?:a |an )?(?:real |actual )?(?:robot|bot|human|person|machine|ai)|"
+        r"am i (?:talking|speaking|chatting) (?:to|with) (?:a |an )?(?:robot|bot|human|real person|person|machine)|what(?:'?s| is) your name|"
+        r"qui (?:etes[- ]vous|es[- ]tu)|vous etes qui|(?:etes[- ]vous|es[- ]tu|vous etes|tu es) (?:un |une )?(?:robot|bot|humain|personne|machine|ia)|comment (?:vous appelez[- ]vous|tu t'appelles)")),
+    ("bye", _small(r"(?:good ?)?bye(?:[- ]bye)?|see (?:you|u)(?: later| soon)?|have a (?:good|nice|great) (?:day|one|evening)|good ?night|au revoir|a bientot|a plus(?: tard)?|bonne (?:journee|soiree|nuit)")),
+    ("ack", re.compile(r"^(?:ok|okay|okey|alright|all right|cool|great|nice|fine|good|perfect|noted|i see|got it|sure|d'accord|d'acc|super|parfait|tres bien|bien|entendu|ca marche|je vois)"
+                       r"(?: (?:ok|okay|thanks|thank you|merci))?[\s!.,]*$")),
+]
+
+
 def classify_intent(text: str) -> str:
     t = normalize(text)
+    for name, rx in _SMALL_TALK:  # first, so "are you a real person?" is answered instead of read as a request for staff
+        if rx.match(t):
+            return name
     for name, rx in _RULES:
         if rx.search(t):
             return name

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.security import utcnow
 from app.db.models import Contact, PatientMemory
 
-QUIET = {"greeting", "opener", "thanks", "closing", "survey", "human", "unknown"}
+QUIET = {"greeting", "opener", "how_are_you", "who_are_you", "ack", "bye", "thanks", "closing", "survey", "human", "unknown"}
 
 
 def recall(db: Session, contact_id: str) -> dict:

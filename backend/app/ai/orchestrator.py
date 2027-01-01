@@ -277,11 +277,14 @@ class Orchestrator:
         lang = r.language
         if intent == "greeting":
             mem = ctx.memory or {}
-            r.reply = msg("greeting_back", lang, name=mem["name"]) if mem.get("name") and mem.get("last_seen") else msg("greeting", lang)
-        elif intent == "opener":
-            r.reply = msg("opener", lang)
-        elif intent == "thanks":
-            r.reply = msg("thanks", lang)
+            if mem.get("name") and mem.get("last_seen") and not any(m.role == "assistant" for m in ctx.history):
+                r.reply = msg("greeting_back", lang, name=mem["name"])
+            else:
+                r.reply = self._vary(ctx, "greeting", lang)
+        elif intent in ("opener", "how_are_you", "who_are_you", "bye"):
+            r.reply = self._vary(ctx, intent, lang, hospital=self.cfg.hospital_name)
+        elif intent in ("thanks", "ack"):
+            r.reply = self._vary(ctx, intent, lang)
             r.state["asked_more"] = True
         elif intent == "clinical":
             self._escalate(r, "clinical_question", "high", msg("clinical", lang))
@@ -314,6 +317,13 @@ class Orchestrator:
     # ------------------------------------------------------------------ helpers
     def _profile(self, key: str) -> AgentProfile:
         return self.agents.get(key) or self.agents.get("general") or DEFAULT_AGENTS["general"]
+
+    @staticmethod
+    def _vary(ctx: TurnContext, key: str, lang: str, **kw) -> str:
+        """The usual wording, or the second one when the last reply already used it: people notice a sentence sent twice."""
+        text = msg(key, lang, **kw)
+        last = next((m.content for m in reversed(ctx.history) if m.role == "assistant"), "")
+        return msg(f"{key}_again", lang, **kw) if text in last else text
 
     def _call(self, r: TurnResult, ctx: TurnContext, name: str, **args):
         r.steps.append(f"tool:{name}")

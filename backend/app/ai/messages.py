@@ -164,6 +164,27 @@ M.update({
 })
 
 
+# Small talk. Each has a second wording ("_again") so the patient never gets the same line twice in a row.
+M.update({
+    "how_are_you": {"en": "I'm doing well, thank you for asking! How about you? Tell me what I can help you with.",
+                    "fr": "Je vais bien, merci de demander ! Et vous ? Dites-moi comment je peux vous aider."},
+    "how_are_you_again": {"en": "Still doing fine, thank you! Is there something about the hospital I can help you with, like prices, opening hours or an appointment?",
+                          "fr": "Toujours bien, merci ! Puis-je vous renseigner sur l'hôpital : les tarifs, les horaires ou un rendez-vous ?"},
+    "who_are_you": {"en": "I'm the {hospital} AI assistant, not a person. I can help with services, prices, opening hours and appointments. If you'd rather talk to our staff, just write \"agent\".",
+                    "fr": "Je suis l'assistant IA de {hospital}, pas une personne. Je peux vous aider pour les services, les tarifs, les horaires et les rendez-vous. Pour parler à notre personnel, écrivez « agent »."},
+    "who_are_you_again": {"en": "I'm an automated assistant for {hospital}. Write \"agent\" whenever you want a member of our team.",
+                          "fr": "Je suis un assistant automatique de {hospital}. Écrivez « agent » quand vous souhaitez parler à un membre de notre équipe."},
+    "ack": {"en": "Great. Is there anything else you'd like to know?", "fr": "Parfait. Souhaitez-vous savoir autre chose ?"},
+    "ack_again": {"en": "Sure. I'm here if you have another question.", "fr": "Très bien. Je suis là si vous avez une autre question."},
+    "bye": {"en": "Goodbye, and take care. Write to us again any time.", "fr": "Au revoir, prenez soin de vous. Écrivez-nous quand vous voulez."},
+    "bye_again": {"en": "Bye for now!", "fr": "À bientôt !"},
+    "greeting_again": {"en": "Hi again! What can I help you with: prices, opening hours, our location or an appointment?",
+                       "fr": "Rebonjour ! Que puis-je faire pour vous : les tarifs, les horaires, notre adresse ou un rendez-vous ?"},
+    "opener_again": {"en": "Go ahead, what is your question?", "fr": "Je vous écoute, quelle est votre question ?"},
+    "thanks_again": {"en": "My pleasure!", "fr": "Avec plaisir !"},
+})
+
+
 def msg(key: str, lang: str, **kw) -> str:
     text = M[key].get(lang) or M[key]["en"]
     return text.format(**kw) if kw else text
