@@ -1,6 +1,7 @@
 """MICEI Intelligent Contact Centre — API application."""
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,6 +23,15 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(
 settings = get_settings()
 
 
+def _refresh_search() -> None:
+    from app.services.hospital import refresh_search_index
+    try:
+        with SessionLocal() as db:
+            logging.getLogger("micei.search").info("search index updated for %s documents", refresh_search_index(db))
+    except Exception:  # noqa: BLE001 - search still works by words
+        logging.getLogger("micei.search").exception("could not update the search index")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Demo/sandbox convenience. In production run `alembic upgrade head` instead (AUTO_CREATE_TABLES=false).
@@ -33,6 +43,8 @@ async def lifespan(_: FastAPI):
             seed_demo(db)
         from app.services import hospital_facts
         hospital_facts.apply(db)
+    if settings.voyage_api_key:  # in the background: the site must not wait for an outside service to start
+        threading.Thread(target=_refresh_search, daemon=True).start()
     if settings.run_scheduler:
         start_scheduler()
     yield

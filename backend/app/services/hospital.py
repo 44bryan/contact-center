@@ -8,6 +8,7 @@ the appointment system of record. When the MICEI EHR becomes the authority, impl
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import select, update
@@ -21,6 +22,7 @@ from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.models import (Appointment, AppointmentSlot, Contact, DemoOutbox, Department, Document, DocumentChunk,
                            HospitalService, IdentitySession, ServicePrice, Ticket)
+from app.rag import voyage
 from app.rag.core import Chunk, HashingEmbedder, HybridRetriever, chunk_text
 from app.services.common import get_setting, local_now, new_ref
 
@@ -296,6 +298,20 @@ class DbIdentity:
 EMBEDDER = HashingEmbedder()
 
 
+@lru_cache(maxsize=4096)
+def _word_vector(text: str) -> list[float]:
+    return EMBEDDER.embed(text)
+
+
+def _meaning_vectors(doc: Document, pieces: list[str]) -> tuple[list, str] | None:
+    """Vectors by meaning for a public document, when Voyage is set up and answers."""
+    model = voyage.configured()
+    if not model or doc.access_level != "public" or not pieces:
+        return None
+    vectors = model.documents([f"{doc.title}\n{p}" for p in pieces])
+    return (vectors, model.name) if vectors else None
+
+
 def checksum(text: str) -> str:
     return hashlib.sha256(text.strip().encode()).hexdigest()
 
@@ -305,15 +321,36 @@ def index_document(db: Session, doc: Document) -> int:
     doc.chunks.clear()
     db.flush()
     pieces = chunk_text(doc.content)
+    meaning = _meaning_vectors(doc, pieces)
     for i, piece in enumerate(pieces):
-        doc.chunks.append(DocumentChunk(idx=i, text=piece, embedding=EMBEDDER.embed(f"{doc.title} {piece}")))
-    doc.embedder = EMBEDDER.name
+        vector = meaning[0][i] if meaning else EMBEDDER.embed(f"{doc.title} {piece}")
+        doc.chunks.append(DocumentChunk(idx=i, text=piece, embedding=vector))
+    doc.embedder = meaning[1] if meaning else EMBEDDER.name
     return len(pieces)
+
+
+def refresh_search_index(db: Session) -> int:
+    """Give published public documents their vectors by meaning (after the Voyage key or model is added or changed)."""
+    model, done = voyage.configured(), 0
+    if not model:
+        return 0
+    for doc in db.scalars(select(Document).where(Document.status == "published", Document.access_level == "public", Document.embedder != model.name)).all():
+        chunks = list(doc.chunks)
+        meaning = _meaning_vectors(doc, [c.text for c in chunks])
+        if not meaning:
+            continue
+        for chunk, vector in zip(chunks, meaning[0]):
+            chunk.embedding = vector
+        doc.embedder = meaning[1]
+        db.commit()
+        done += 1
+    return done
 
 
 def load_retriever(db: Session, include_internal: bool = False) -> HybridRetriever:
     """Only PUBLISHED, unexpired documents are ever retrievable. Access level is filtered again at search time."""
     today = local_now().date()
+    model = voyage.configured()
     q = (select(DocumentChunk, Document).join(Document, DocumentChunk.document_id == Document.id)
          .where(Document.status == "published"))
     chunks = []
@@ -322,5 +359,9 @@ def load_retriever(db: Session, include_internal: bool = False) -> HybridRetriev
             continue
         if doc.access_level == "restricted" or (doc.access_level == "internal" and not include_internal):
             continue
-        chunks.append(Chunk(chunk.id, doc.id, doc.title, chunk.text, doc.language, doc.access_level, chunk.embedding))
-    return HybridRetriever(chunks, EMBEDDER)
+        words, meaning = chunk.embedding, None
+        if doc.embedder and doc.embedder != EMBEDDER.name:  # stored by meaning: the word vector is worked out here
+            words = _word_vector(f"{doc.title} {chunk.text}")
+            meaning = chunk.embedding if model and doc.embedder == model.name else None
+        chunks.append(Chunk(chunk.id, doc.id, doc.title, chunk.text, doc.language, doc.access_level, words, meaning))
+    return HybridRetriever(chunks, EMBEDDER, model)

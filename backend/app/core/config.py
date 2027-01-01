@@ -63,6 +63,9 @@ class Settings(BaseModel):
     skip_send_approval: bool = False     # let one person submit + approve + schedule their own bulk messages (sandbox/testing only)
     hospital_website: str = "https://micei.org"  # where newsletter buttons point until staff choose a better page
     email_webhook_secret: str = ""     # lets the mail service report bounces to /api/v1/public/email-events (16+ characters)
+    voyage_api_key: str = ""           # search the knowledge base by meaning (Voyage AI); empty = local word search
+    voyage_model: str = "voyage-4"
+    voyage_min_similarity: float = 0.45  # how close a passage must be to count; tune with the Knowledge search test
     pexels_api_key: str = ""           # stock photos for newsletters (free key from pexels.com)
     image_api_url: str = ""            # an OpenAI-style images endpoint for AI-made pictures
     image_api_key: str = ""
@@ -116,6 +119,8 @@ def get_settings() -> Settings:
         outbound_bulk_enabled=_bool("OUTBOUND_BULK_ENABLED", False),
         skip_send_approval=_bool("SKIP_SEND_APPROVAL", False),
         email_api_key=os.getenv("EMAIL_API_KEY", ""), email_webhook_secret=os.getenv("EMAIL_WEBHOOK_SECRET", ""),
+        voyage_api_key=os.getenv("VOYAGE_API_KEY", ""), voyage_model=os.getenv("VOYAGE_MODEL") or "voyage-4",
+        voyage_min_similarity=float(os.getenv("VOYAGE_MIN_SIMILARITY") or 0.45),
         hospital_website=os.getenv("HOSPITAL_WEBSITE", "https://micei.org"), pexels_api_key=os.getenv("PEXELS_API_KEY", ""), image_api_url=os.getenv("IMAGE_API_URL", ""), image_api_key=os.getenv("IMAGE_API_KEY", ""), image_model=os.getenv("IMAGE_MODEL", ""),
         voice_provider=os.getenv("VOICE_PROVIDER", "").lower(), voice_secret=os.getenv("VOICE_SECRET") or os.getenv("TWILIO_AUTH_TOKEN", ""), voice_transfer_number=os.getenv("VOICE_TRANSFER_NUMBER", ""),
         public_base_url=os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000",

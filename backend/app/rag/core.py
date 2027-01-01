@@ -77,6 +77,7 @@ class Chunk:
     language: str
     access_level: str  # public | internal | restricted
     embedding: list[float]
+    semantic: list[float] | None = None  # a vector by meaning, when an outside search model made one
 
 
 @dataclass
@@ -94,12 +95,17 @@ class HybridRetriever:
     0.6 * share of the question's content words present in the chunk + 0.4 * cosine similarity.
     """
 
-    def __init__(self, chunks: list[Chunk], embedder: Embedder | None = None):
+    def __init__(self, chunks: list[Chunk], embedder: Embedder | None = None, semantic=None):
         self.chunks = chunks
+        self.semantic = semantic
         self.embedder = embedder or HashingEmbedder()
         self._tokens = [content_tokens(c.title + " " + c.text) for c in chunks]
         self._df = Counter(t for toks in self._tokens for t in set(toks))
         self._avg_len = (sum(len(t) for t in self._tokens) / len(self._tokens)) if self._tokens else 0.0
+
+    @property
+    def name(self) -> str:
+        return self.semantic.name if self.semantic else self.embedder.name
 
     def _bm25(self, q: list[str], i: int, k1: float = 1.5, b: float = 0.75) -> float:
         toks = self._tokens[i]
@@ -127,16 +133,25 @@ class HybridRetriever:
         cos = {i: float(np.dot(q_vec, np.array(self.chunks[i].embedding, dtype=np.float32))) if self.chunks[i].embedding else 0.0
                for i in idx}
         bm = {i: self._bm25(q_tokens, i) for i in idx}
-        rank_cos = {i: r for r, i in enumerate(sorted(idx, key=lambda j: -cos[j]))}
+        meaning: dict[int, float] = {}
+        if self.semantic and any(self.chunks[i].semantic for i in idx):
+            asked = self.semantic.query(query)
+            if asked:
+                q_sem = np.array(asked, dtype=np.float32)
+                meaning = {i: float(np.dot(q_sem, np.array(self.chunks[i].semantic, dtype=np.float32)))
+                           for i in idx if self.chunks[i].semantic and len(self.chunks[i].semantic) == len(q_sem)}
+        rank_cos = {i: r for r, i in enumerate(sorted(idx, key=lambda j: -meaning.get(j, cos[j])))}
         rank_bm = {i: r for r, i in enumerate(sorted(idx, key=lambda j: -bm[j]))}
         q_set = set(q_tokens)
         hits = []
         for i in idx:
             coverage = len(q_set & set(self._tokens[i])) / len(q_set)
             conf = 0.6 * coverage + 0.4 * max(0.0, cos[i])
+            if i in meaning:  # never lower than the word search, so turning this on cannot lose an answer
+                conf = max(conf, self.semantic.confidence(meaning[i]))
             rrf = 1 / (60 + rank_cos[i]) + 1 / (60 + rank_bm[i])
             if language and self.chunks[i].language == language:
                 rrf *= 1.15  # prefer sources already written in the patient's language
-            hits.append((rrf, Hit(self.chunks[i], round(min(1.0, conf), 3), round(cos[i], 3), round(coverage, 3))))
+            hits.append((rrf, Hit(self.chunks[i], round(min(1.0, conf), 3), round(meaning.get(i, cos[i]), 3), round(coverage, 3))))
         hits.sort(key=lambda x: (-x[1].score, -x[0]))
         return [h for _, h in hits[:k]]

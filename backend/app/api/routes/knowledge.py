@@ -206,7 +206,7 @@ def retrieval_test(body: SearchIn, _: User = Depends(require("knowledge.view")),
     retriever = load_retriever(db, include_internal=body.include_internal)
     access = ("public", "internal") if body.include_internal else ("public",)
     hits = retriever.search(body.query, language=body.language, allowed_access=access, k=5)
-    return {"embedder": retriever.embedder.name, "indexed_chunks": len(retriever.chunks),
+    return {"embedder": retriever.name, "indexed_chunks": len(retriever.chunks),
             "hits": [{"document_id": h.chunk.document_id, "title": h.chunk.title, "language": h.chunk.language,
                       "access_level": h.chunk.access_level, "score": h.score, "cosine": h.cosine, "coverage": h.coverage,
                       "text": h.chunk.text} for h in hits]}
