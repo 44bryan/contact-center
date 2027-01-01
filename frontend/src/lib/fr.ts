@@ -950,7 +950,7 @@ Added under every email you write.|Ajoutée sous chaque e-mail que vous rédigez
 Signature|Signature
 Signature saved|Signature enregistrée
 Sending stays simulated until OUTBOUND_BULK_ENABLED is true.|L’envoi reste simulé tant que OUTBOUND_BULK_ENABLED n’est pas activé.
-Bounces and delivery receipts are not processed.|Les rejets et accusés de réception ne sont pas traités.
+Set EMAIL_WEBHOOK_SECRET and add the webhook in Brevo to track bounces and deliveries.|Définissez EMAIL_WEBHOOK_SECRET et ajoutez le webhook dans Brevo pour suivre les rejets et les remises.
 A real records connector|Un véritable connecteur de dossiers
 Only a development stand-in exists. The supplier's technical documents are needed.|Seul un substitut de développement existe. La documentation technique du fournisseur est nécessaire.
 Last 30 days: {a} attended, {b} did not ({p}). Times are in Cameroon local time.|30 derniers jours : {a} venus, {b} absents ({p}). Heures locales du Cameroun.

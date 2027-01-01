@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.automation import SlidingWindowLimiter
 
-EXEMPT = ("/api/v1/health", "/webhooks/", "/ws")
+EXEMPT = ("/api/v1/health", "/webhooks/", "/ws", "/api/v1/public/email-events")  # delivery reports arrive in bursts and carry their own secret
 
 
 def limit_per_minute() -> int:

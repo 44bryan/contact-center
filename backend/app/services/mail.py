@@ -117,6 +117,7 @@ class ApiMailSession:
         if provider not in self.ENDPOINTS or not key:
             raise smtplib.SMTPException("EMAIL_API_PROVIDER must be brevo or resend, and EMAIL_API_KEY must be set")
         self.provider, self.key, self.timeout = provider, key, timeout
+        self.last_id = ""  # the service's own id for the last message, used to match its delivery reports
 
     def __enter__(self):
         return self
@@ -180,6 +181,11 @@ class ApiMailSession:
         r = httpx.post(self.ENDPOINTS[self.provider][0], json=body, headers=self._headers(), timeout=self.timeout)
         if r.status_code >= 300:
             raise ApiRefused(f"The e-mail service refused the message ({r.status_code}): {r.text[:200]}")
+        try:
+            got = r.json()
+            self.last_id = str(got.get("messageId") or got.get("id") or "")[:200]
+        except (ValueError, AttributeError):
+            self.last_id = ""  # the message was accepted; only report matching is lost
         return {}
 
 
@@ -212,7 +218,7 @@ def smtp_send(mime: Mime, recipients: list[str]) -> dict:
             if s.smtp_user:
                 smtp.login(s.smtp_user, s.smtp_password)
             refused = smtp.send_message(mime, to_addrs=recipients)
-        return {"status": "sent", "error": f"Refused: {', '.join(refused)}" if refused else ""}
+        return {"status": "sent", "error": f"Refused: {', '.join(refused)}" if refused else "", "external_id": getattr(smtp, "last_id", "")}
     except ApiRefused as exc:
         return {"status": "failed", "error": str(exc)[:300]}
     except smtplib.SMTPAuthenticationError as exc:
@@ -239,6 +245,8 @@ def deliver(db: Session, m: EmailMessage) -> None:
     if "timeout" in str(result.get("error", "")).lower():
         result["status"] = "unknown"
     m.status, m.error = result["status"], (result.get("error") or "")[:300]
+    if result.get("external_id"):  # sent through a web service: this is the Message-ID the recipient sees and reports refer to
+        m.message_id = result["external_id"]
     if m.status in ("sent", "simulated"):
         m.sent_at = utcnow()
     elif result.get("safe_to_retry") is True and m.attempts < MAX_ATTEMPTS:  # confirmed non-delivery only

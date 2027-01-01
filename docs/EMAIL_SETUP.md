@@ -122,3 +122,12 @@ domain host:
 - [ ] Test newsletter to staff only, then a small group of authorised recipients, in English and French
 - [ ] A bounce, an unsubscribe and a retry each tested and seen in the suppression list
 - [ ] `OUTBOUND_BULK_ENABLED=true` set last, with hospital approval
+
+## Bounce and delivery reports (Brevo)
+
+1. Set `EMAIL_WEBHOOK_SECRET` on the server to 16 or more random characters, then redeploy.
+2. In Brevo, add a **transactional** webhook to `https://brevo:YOUR_SECRET@YOUR-SITE/api/v1/public/email-events`.
+3. Tick: delivered, hard bounce, invalid email, blocked, error, spam, unsubscribed.
+4. Send one test newsletter and check that Brevo's webhook log shows a 200 answer.
+
+Bounced, spam and unsubscribed addresses stop receiving bulk email. This only covers Brevo; Resend reports are not handled.

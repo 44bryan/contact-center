@@ -1,14 +1,17 @@
 """What a patient has agreed to receive, and the public unsubscribe page linked from emails."""
 from __future__ import annotations
 
+import base64
+import hmac
 from html import escape
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_or_404, require
+from app.core.config import get_settings
 from app.db.models import Contact, User
 from app.db.session import get_db
 from app.services.common import audit
@@ -84,3 +87,33 @@ def unsubscribe(token: str, db: Session = Depends(get_db)):
     audit(db, None, "contact.unsubscribe", "contact", contact.id, {"channel": "email"})
     db.commit()
     return _page("You will not receive further emails.", "Vous ne recevrez plus d’e-mails.")
+
+
+def _webhook_allowed(authorization: str) -> bool:
+    """The shared secret, as a Bearer token or as the password in https://brevo:SECRET@host/..."""
+    secret = get_settings().email_webhook_secret
+    scheme, _, value = authorization.partition(" ")
+    if scheme.lower() == "basic":
+        try:
+            value = base64.b64decode(value, validate=True).decode().partition(":")[2]
+        except (ValueError, UnicodeDecodeError):
+            return False
+    elif scheme.lower() != "bearer":
+        return False
+    return bool(secret) and hmac.compare_digest(value.encode(), secret.encode())
+
+
+@router.post("/public/email-events")
+def email_events(body: dict | list[dict], authorization: str = Header(default=""), db: Session = Depends(get_db)):
+    """Brevo's delivery reports. Off (404) until EMAIL_WEBHOOK_SECRET is set."""
+    if len(get_settings().email_webhook_secret) < 16:
+        raise HTTPException(404, "Not found")
+    if not _webhook_allowed(authorization):
+        raise HTTPException(401, "Not allowed")
+    from app.services.email_events import apply_event
+    events = body if isinstance(body, list) else [body]
+    for e in events[:500]:
+        apply_event(db, str(e.get("event", "")), str(e.get("email", ""))[:200], str(e.get("message-id", ""))[:200])
+        db.flush()
+    db.commit()
+    return {"received": len(events[:500])}

@@ -60,7 +60,7 @@ def connector_status(db: Session) -> list[dict]:
               remaining=["A public HTTPS address for the webhook.", *wa_templates_remaining(db)]),
         _item("email", "Email", ["EMAIL_API_PROVIDER", "EMAIL_API_KEY", "SMTP_FROM"] if os.getenv("EMAIL_API_PROVIDER") else ["SMTP_HOST", "SMTP_FROM", "SMTP_USER", "SMTP_PASSWORD"], True, False, optional=["SMTP_PORT"],
               live=s.outbound_bulk_enabled and s.app_mode != "demo",
-              remaining=["Sending stays simulated until OUTBOUND_BULK_ENABLED is true.", "Bounces and delivery receipts are not processed."]),
+              remaining=["Sending stays simulated until OUTBOUND_BULK_ENABLED is true.", *([] if len(s.email_webhook_secret) >= 16 else ["Set EMAIL_WEBHOOK_SECRET and add the webhook in Brevo to track bounces and deliveries."])]),
         _item("sms", "SMS gateway", ["SMS_API_URL", "SMS_API_TOKEN"], True, True, optional=["SMS_FIELD_TO", "SMS_FIELD_TEXT", "SMS_SENDER_ID"],
               live=s.app_mode != "demo", remaining=["Check the message format in the provider's documentation."]),
         _item("voice", "Telephone calls", ["VOICE_PROVIDER", "VOICE_SECRET"], True, True, optional=["VOICE_TRANSFER_NUMBER", "PUBLIC_BASE_URL"], live=bool(s.voice_provider and s.voice_secret),

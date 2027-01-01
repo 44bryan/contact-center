@@ -89,7 +89,7 @@ class SmtpEmailSender:
                 if self.user:
                     smtp.login(self.user, self.password)
                 smtp.send_message(msg)
-            return {"ok": True, "status": "sent"}
+            return {"ok": True, "status": "sent", "external_id": getattr(smtp, "last_id", "") or None}
         except (smtplib.SMTPException, OSError) as exc:
             return {"ok": False, "status": "unknown", "error": "SMTP outcome unknown"}
 

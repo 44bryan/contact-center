@@ -24,6 +24,7 @@ pillow>=10
 
 # AI provider SDKs (at least one needed for live AI)
 openai>=1.30
+anthropic>=0.40
 google-genai>=1.0
 # Tests
 pytest>=8.0

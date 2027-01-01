@@ -9,6 +9,7 @@ SDKs are imported lazily so the hospital only installs the provider(s) it actual
 """
 from __future__ import annotations
 
+import re
 import time
 
 from .base import Capabilities, ChatMessage, LLMProvider, LLMResult, ProviderError
@@ -36,14 +37,25 @@ class AnthropicProvider(LLMProvider):
         client = anthropic.Anthropic(api_key=_need(self.config.api_key, "Anthropic API key"), timeout=float(self.config.extra.get("timeout_s", 30)), max_retries=0)
         mdl = _need(model or self.config.model, "Anthropic model id")
         t0 = time.monotonic()
+        # temperature is never sent: current Claude models reject it
+        request = {"model": mdl, "system": system, "max_tokens": max_tokens, "messages": [{"role": m.role, "content": m.content} for m in messages]}
+        extra_body = {}
+        if re.match(r"claude-(opus|sonnet|haiku|fable)-5", mdl):  # these think before answering, and the thinking counts towards max_tokens
+            request["max_tokens"] = max(max_tokens, 4000)
+            extra_body["output_config"] = {"effort": self.config.extra.get("effort", "low")}
+        if re.fullmatch(r"claude-(opus-5(-[56])?|sonnet-5-[56]|fable-5-[12])", mdl):  # a declined request is retried on another Claude model
+            extra_body["fallbacks"] = "default"
+            request["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
+        if extra_body:
+            request["extra_body"] = extra_body
         try:
-            resp = client.messages.create(
-                model=mdl, system=system, max_tokens=max_tokens, temperature=temperature,
-                messages=[{"role": m.role, "content": m.content} for m in messages])
+            resp = client.messages.create(**request)
         except Exception as exc:  # noqa: BLE001
             raise ProviderError(f"Anthropic call failed: {exc}") from exc
         text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
-        return LLMResult(text, resp.usage.input_tokens, resp.usage.output_tokens, mdl, self.kind,
+        if getattr(resp, "stop_reason", "") == "refusal" or not text.strip():
+            raise ProviderError(f"Anthropic gave no usable answer (stop reason: {getattr(resp, 'stop_reason', 'unknown')})")
+        return LLMResult(text, resp.usage.input_tokens, resp.usage.output_tokens, getattr(resp, "model", None) or mdl, self.kind,
                          int((time.monotonic() - t0) * 1000))
 
 
