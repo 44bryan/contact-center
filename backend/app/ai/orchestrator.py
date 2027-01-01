@@ -48,6 +48,15 @@ How to sound (this is a WhatsApp chat with a real person):
 """
 
 LANG_NAMES = {"en": "English", "fr": "French"}
+# What people often ask together with a price ("where are you and how much is a consultation?"), each with the plain question to search for.
+ALSO_ASKED = (
+    (re.compile(r"\b(where|located|location|address|directions?|adresse|situ[ée]e?s?|trouvez|itin[ée]raire)\b|\bo[uù] (?:est|[êe]tes)", re.I),
+     {"en": "Where is the hospital located?", "fr": "Où se trouve l'hôpital ?"}),
+    (re.compile(r"\b(opening|hours|open|close[sd]?|closing|horaires?|ouvert\w*|ouvrez|fermez|ferm[ée]\w*)\b", re.I),
+     {"en": "What are the opening hours?", "fr": "Quels sont les horaires d'ouverture ?"}),
+    (re.compile(r"\b(phone|telephone|téléphone|contact number|your number|num[ée]ro)\b", re.I),
+     {"en": "What is the hospital phone number?", "fr": "Quel est le numéro de téléphone de l'hôpital ?"}),
+)
 INFO_INTENTS = {"price", "services", "optical"}  # answered in the middle of a request without losing it
 ADVANCED_INTENTS = {"knowledge", "surgery_status", "optical", "admission", "appointment_book", "appointment_view", "appointment_cancel", "appointment_reschedule"}
 FLOW_INTENT = {"book": "appointment_book", "cancel": "appointment_cancel", "reschedule": "appointment_reschedule", "verify": "identity_verification", "complaint": "complaint"}
@@ -307,6 +316,7 @@ class Orchestrator:
             self._start_admission(ctx, r)
         elif intent == "price":
             self._prices(ctx, r)
+            self._also_asked(ctx, r)
         elif intent == "services":
             self._services(ctx, r)
         elif intent == "appointment_book":
@@ -387,6 +397,22 @@ class Orchestrator:
         if any(row.get("is_illustrative") for row in rows):
             lines.append(msg("price_demo", lang))
         r.reply, r.confidence = "\n".join(lines), 1.0
+
+    def _also_asked(self, ctx: TurnContext, r: TurnResult) -> None:
+        """The other half of a two-part question, answered from the approved documents and put before the price list.
+        Nothing is added when the documents do not cover it."""
+        answers = []
+        for asked, question in ALSO_ASKED:
+            if asked.search(ctx.text):
+                sub = TurnResult(state=dict(r.state), language=r.language, agent=r.agent)
+                self._knowledge(replace(ctx, text=question[r.language]), sub)
+                if sub.sources and sub.reply and not sub.escalate and sub.reply not in answers:
+                    answers.append(sub.reply)
+                    r.sources += sub.sources
+                    r.flags += sub.flags
+                    r.usage = sub.usage or r.usage
+        if answers:
+            r.reply = "\n\n".join(answers + [r.reply])
 
     def _services(self, ctx: TurnContext, r: TurnResult) -> None:
         lang = r.language

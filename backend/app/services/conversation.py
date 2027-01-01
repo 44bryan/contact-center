@@ -13,6 +13,7 @@ import contextvars
 import os
 from urllib.parse import urlsplit
 import re
+import threading
 
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select
@@ -189,12 +190,19 @@ def get_or_create_contact(db: Session, sender: str, name: str, synthetic: bool) 
     return contact
 
 
+# One patient's messages are answered one after the other. Without this, "Good morning" sent a second after "Hi" is read while the first
+# reply is still being sent, and the patient gets the same answer twice. A fixed set of locks: two patients rarely share one, and then only wait.
+# This holds within one server process, which is how the system is deployed.
+_SENDER_LOCKS = tuple(threading.Lock() for _ in range(64))
+
+
 def handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender_name: str = "",
                    external_id: str | None = None, **kw) -> dict:
     """The duplicate marker is saved before the message is processed. If processing then fails, the marker is removed again, so the
     provider's retry is handled instead of being dropped as a duplicate (otherwise a database error would lose the patient's message)."""
     try:
-        return _handle_inbound(db, channel=channel, sender=sender, text=text, sender_name=sender_name, external_id=external_id, **kw)
+        with _SENDER_LOCKS[hash((channel, sender)) % len(_SENDER_LOCKS)]:
+            return _handle_inbound(db, channel=channel, sender=sender, text=text, sender_name=sender_name, external_id=external_id, **kw)
     except Exception:
         db.rollback()
         if external_id:

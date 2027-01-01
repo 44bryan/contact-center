@@ -430,3 +430,42 @@ def test_concurrent_claim_and_worker_loss(client):
     with SessionLocal() as db, pytest.raises(HTTPException) as failure:
         reserve(db, "synthetic-claim", "template", "once", ["test"])
     assert failure.value.status_code == 409
+
+
+def test_messages_sent_seconds_apart_are_handled_one_at_a_time(client, monkeypatch):
+    """"Hi" and "Good morning" arrive while the first reply is still being sent: the patient still gets one greeting."""
+    import threading
+    import time
+
+    from app.db.session import SessionLocal
+    from app.services import conversation as svc
+
+    def slow_send(conv, body):
+        time.sleep(0.8)
+        return {"ok": True, "external_id": None, "status": "simulated"}
+
+    monkeypatch.setattr(svc, "deliver", slow_send)
+    replies = {}
+
+    def send(text):
+        db = SessionLocal()
+        try:
+            replies[text] = svc.handle_inbound(db, channel="whatsapp", sender="+237600123999", text=text, synthetic=True).get("reply")
+        finally:
+            db.close()
+
+    first, second = threading.Thread(target=send, args=("Hi",)), threading.Thread(target=send, args=("Good morning",))
+    first.start()
+    time.sleep(0.2)
+    second.start()
+    first.join()
+    second.join()
+    assert replies["Hi"] and replies["Good morning"] is None
+
+
+def test_a_price_question_with_a_location_question_answers_both(client):
+    token = client.post(f"{API}/public/webchat/session", json={"consent": True, "language": "en"}).json()["token"]
+    ask = "Please where are you located at what are the prices like for consultation ?"
+    reply = client.post(f"{API}/public/webchat/message", json={"token": token, "text": ask}).json()["reply"]
+    alone = client.post(f"{API}/public/webchat/message", json={"token": token, "text": "Where is the hospital located?"}).json()["reply"]
+    assert "FCFA" in reply and alone.split("\n")[0][:60] in reply
