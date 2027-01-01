@@ -53,3 +53,19 @@ def test_chit_chat_never_hands_over_or_repeats():
     assert not any(t.escalate for t in turns)
     assert all(a != b for a, b in zip(replies, replies[1:]))
     assert replies[1] == msg("how_are_you", "en") and replies[2] == msg("how_are_you_again", "en")
+
+
+def test_two_greetings_in_a_row_get_one_answer(monkeypatch):
+    """"Hi" then "Good morning" on WhatsApp is one greeting; after anything else, a greeting is answered again."""
+    class Tools:
+        executions: list = []
+    bot = Orchestrator(provider=None, tools=Tools(), retriever=None, identity=None)
+    history, state, replies = [], {}, []
+    for text in ["Hi", "Good morning", "how are you", "hello"]:
+        r = bot.handle(TurnContext("c", "p", text, state=state, history=list(history), may_stay_quiet=True))
+        state = r.state
+        history.append(ChatMessage("user", text))
+        if r.reply:
+            history.append(ChatMessage("assistant", r.reply))
+        replies.append(r.reply)
+    assert replies[0] and replies[1] == "" and replies[2] and replies[3]

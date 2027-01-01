@@ -13,6 +13,7 @@ delivery and audit are the caller's job (app/services/conversation.py).
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Callable, Protocol
@@ -115,6 +116,7 @@ class TurnContext:
     first_turn: bool = False
     names: tuple[str, ...] = ()  # masked before text goes to a model
     memory: dict = field(default_factory=dict)  # what is remembered about this patient (name, relatives, recent topics)
+    may_stay_quiet: bool = False  # a text chat, where not answering a second "hello" is what a person would do
 
 
 @dataclass
@@ -133,6 +135,7 @@ class TurnResult:
     confidence: float | None = None
     flags: list[str] = field(default_factory=list)
     identity_verified: bool = False
+    silent: bool = False  # nothing to send, on purpose
     survey_rating: int | None = None
     steps: list[str] = field(default_factory=list)
     names: list[str] = field(default_factory=list)  # other people the patient asked about (a daughter's glasses), for the memory
@@ -166,6 +169,8 @@ class Orchestrator:
             r.flags.append("tool_denied")
             self._escalate(r, "tool_not_authorised", "normal", msg("handoff", r.language))
         r.tool_calls = list(self.tools.executions)
+        if r.intent != "greeting":
+            r.state.pop("greeted_at", None)
         if ctx.first_turn and r.reply:
             disclosure = msg("disclosure", r.language, hospital=self.cfg.hospital_name)
             r.reply = f"{r.reply}\n\n{disclosure}" if r.intent == "emergency" else f"{disclosure}\n\n{r.reply}"
@@ -276,6 +281,12 @@ class Orchestrator:
     def _dispatch(self, intent: str, ctx: TurnContext, r: TurnResult) -> None:
         lang = r.language
         if intent == "greeting":
+            # "Hi" then "Good morning" is one greeting sent in two messages: it is answered once.
+            just_greeted = time.time() - r.state.get("greeted_at", 0) < 120 and ctx.history and ctx.history[-1].role == "assistant"
+            if ctx.may_stay_quiet and just_greeted:
+                r.silent = True
+                return
+            r.state["greeted_at"] = time.time()
             mem = ctx.memory or {}
             if mem.get("name") and mem.get("last_seen") and not any(m.role == "assistant" for m in ctx.history):
                 r.reply = msg("greeting_back", lang, name=mem["name"])

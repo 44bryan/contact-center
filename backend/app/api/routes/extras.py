@@ -474,7 +474,7 @@ def webchat_message(body: WebMessageIn, db: Session = Depends(get_db)):
         return {"reply": msg("rate_limited", "en"), "handled_by": "system"}
     res = svc.handle_inbound(db, channel="webchat", sender=f"web:{sid}", text=body.text,
                              synthetic=get_settings().app_mode == "demo")
-    return {"reply": res.get("reply"), "handled_by": res.get("handled_by"), "escalated": bool(res.get("escalated"))}
+    return {"reply": res.get("reply"), "handled_by": res.get("handled_by"), "escalated": bool(res.get("escalated")), "silent": bool(res.get("silent"))}
 
 
 class WebPollIn(BaseModel):

@@ -93,7 +93,7 @@
       input.readOnly = false; error.textContent = "";
       if (d.handled_by === "system" && d.reply) { error.textContent = d.reply; return; }
       input.value = ""; poll();
-      if (!d.reply) add("bot", T[lang].waiting);
+      if (!d.reply && !d.silent) add("bot", T[lang].waiting);
     }).catch(function () { busy = false; send.disabled = false; input.readOnly = false; error.textContent = T[lang].error; });
   };
   langBtn.onclick = function () { lang = lang === "en" ? "fr" : "en"; labels(); };

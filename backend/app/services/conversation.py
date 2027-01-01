@@ -322,7 +322,8 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     ctx = TurnContext(conversation_id=conv.id, contact_id=contact.id, text=text, state=dict(conv.state or {}),
                       history=history, preferred_language=conv.language or contact.preferred_language,
                       identity_verified=verified, first_turn=first_turn,
-                      names=(contact.display_name or "", sender_name or ""), memory=memory_svc.recall(db, contact.id))
+                      names=(contact.display_name or "", sender_name or ""), memory=memory_svc.recall(db, contact.id),
+                      may_stay_quiet=channel in ("whatsapp", "sms", "webchat"))
     try:
         orchestrator = build_orchestrator(db, synthetic or is_test, preview=is_test, external=ai_free)
         r = orchestrator.handle(ctx)
@@ -342,6 +343,12 @@ def _handle_inbound(db: Session, *, channel: str, sender: str, text: str, sender
     db.refresh(conv)
     if conv.control == "human":
         return {**base, "handled_by": "human", "reply": None, "discarded_ai_reply": True}
+
+    if r.silent:  # a second greeting: recorded, nothing sent
+        conv.state, conv.status = r.state, "awaiting_patient"
+        db.commit()
+        hub.publish({"type": "conversation.updated", "id": conv.id})
+        return {**base, "handled_by": "ai", "reply": None, "silent": True, "escalated": False}
 
     # 16-19. deliver, record, update status
     usage = r.usage or {}
