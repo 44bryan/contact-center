@@ -161,7 +161,7 @@ def test_send(newsletter_id: str, body: TestSend, user: User = Depends(EDIT), db
     errors = [e for e in check["errors"] if "(button): the link must start" not in e]  # a test may go out before the links are chosen
     if errors:
         raise HTTPException(422, errors[0])
-    subject = ((n.subject_fr if body.language == "fr" else "") or n.subject)
+    subject = studio.fill_subject((n.subject_fr if body.language == "fr" else "") or n.subject, n.design, {"first_name": "Test", "name": "Test Recipient"})
     html, text = studio.render(n.blocks, n.design, {"first_name": "Test", "name": "Test Recipient"}, subject=f"[TEST] {subject}", preheader=n.preheader,
                                unsubscribe_url="https://example.invalid/unsubscribe", french=body.language == "fr")
     s = get_settings()

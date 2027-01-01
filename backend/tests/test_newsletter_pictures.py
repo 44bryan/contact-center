@@ -165,3 +165,8 @@ def test_a_search_with_no_result_tries_simpler_words_then_the_newsletter_topic(m
     monkeypatch.setattr(pics, "stock_photo", lambda q, v=0: tried.append(q) or ({"url": "u", "source": "stock", "credit": "c"} if q == "glaucoma screening" else None))
     got = pics.choose("friendly optician checking patient eyes", "", "stock", 0, "glaucoma screening")
     assert got["source"] == "stock" and tried == ["friendly optician checking patient eyes", "friendly optician", "glaucoma screening"]
+
+
+def test_placeholders_in_the_subject_are_filled():
+    from app.services import newsletter_studio as s
+    assert s.fill_subject("Happy New Year {{first_name}} from {{hospital}}!", {"hospital": "MICEI"}, {"first_name": "Ann"}) == "Happy New Year Ann from MICEI!"

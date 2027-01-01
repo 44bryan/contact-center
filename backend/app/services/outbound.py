@@ -129,7 +129,7 @@ def message_for(kind: str, item, contact: Contact) -> tuple[str, str]:
     french = contact.preferred_language == "fr"
     stop = "\n\nPour ne plus recevoir ces messages, répondez STOP." if french else "\n\nReply STOP to stop these messages."
     if kind == "newsletter":
-        subject = (item.subject_fr if french else "") or item.subject
+        subject = studio.fill_subject((item.subject_fr if french else "") or item.subject, item.design, studio_ctx(contact))
         if not item.text_content.strip():
             return subject, ""
         link = f"{get_settings().public_base_url.rstrip('/')}/api/v1/public/unsubscribe?token={unsubscribe_token(contact.id)}"

@@ -89,6 +89,11 @@ def _fill(text: str, ctx: dict) -> str:
     return re.sub(r"\{\{\s*(\w+)\s*\}\}", lambda m: ctx.get(m[1], ""), text)
 
 
+def fill_subject(subject: str, design: dict | None, ctx: dict) -> str:
+    """The subject line with its placeholders filled, as the body already is."""
+    return _fill(subject, {"hospital": design_of(design)["hospital"], "first_name": "", "name": "", **ctx}).strip()
+
+
 def _inline(text: str, ctx: dict, color: str) -> str:
     """Bold, italic and [links](https://...) over escaped text."""
     t = escape(_fill(text, {k: v for k, v in ctx.items()}))
