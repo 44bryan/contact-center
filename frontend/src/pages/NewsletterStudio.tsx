@@ -125,7 +125,7 @@ export function Studio({ id, onClose }: { id: string; onClose: () => void }) {
           </section>
         </div>
       </>}
-      {aiOpen && <AiDraft design={design} onClose={() => setAiOpen(false)} onUse={(d) => { if (blocks.length > 1 && !window.confirm(t("Replace the current design with this draft?"))) return; edit(() => d.blocks); setMeta((m) => ({ ...m, subject: d.subject || m.subject, preheader: d.preheader || m.preheader })); setSel(0); setAiOpen(false); toast("Draft added. Check every detail and add your links."); }} />}
+      {aiOpen && <AiDraft design={design} onClose={() => setAiOpen(false)} onUse={(d) => { if (blocks.length > 1 && !window.confirm(t("Replace the current design with this draft?"))) return; edit(() => d.blocks); if (d.design) setDesign((x: any) => ({ ...x, ...d.design })); setMeta((m) => ({ ...m, subject: d.subject || m.subject, preheader: d.preheader || m.preheader })); setSel(0); setAiOpen(false); toast("Draft added. Check every detail and add your links."); }} />}
       {gallery && <TemplateGallery items={tpl.data?.items ?? []} onClose={() => setGallery(false)} onPick={(k) => { setGallery(false); apply(k); }} />}
     </Dialog>
   );
@@ -198,7 +198,7 @@ function AiDraft({ onClose, onUse, design }: { onClose: () => void; onUse: (d: a
           <Select value={kind} opts={[...(srcs.data?.stock ? [["stock", "Real photographs"]] : []), ...(srcs.data?.ai ? [["ai", "Pictures made by AI"]] : []), ["samples", "Built-in drawings"], ["none", "No pictures"]] as [string, string][]} onChange={(e) => setPictures(e.target.value)} /></Field>
         {go.error && <ErrorNote error={go.error} />}
         {d && <div className="stack g8"><p className="small sec">{t("Draft by {x}.", { x: `${d.provider} ${d.model}` })}{d.external ? ` ${t("The description left this server.")}` : ""}</p>
-          <p><b>{d.subject}</b></p><ol className="small stack g4" style={{ margin: 0, paddingLeft: 18 }}>{d.blocks.map((b: any, i: number) => <li key={i}><span className="mut">{b.type}</span> {b.type === "image" ? <img src={b.url} alt={b.alt} width={160} style={{ display: "block", borderRadius: 6, marginTop: 4 }} /> : (b.text ?? b.label ?? (b.columns ?? []).join(" | "))}</li>)}</ol>{!!d.credits?.length && <p className="small sec">{d.credits.join(" · ")}</p>}</div>}
+          <p><b>{d.subject}</b></p>{d.design && <p className="row small sec">{t("Colours from your description")}{Object.values(d.design as Record<string, string>).map((c, i) => <span key={i} title={c} style={{ width: 18, height: 18, borderRadius: 4, background: c, border: "1px solid var(--line)" }} />)}</p>}<ol className="small stack g4" style={{ margin: 0, paddingLeft: 18 }}>{d.blocks.map((b: any, i: number) => <li key={i}><span className="mut">{b.type}</span> {b.type === "image" ? <img src={b.url} alt={b.alt} width={160} style={{ display: "block", borderRadius: 6, marginTop: 4 }} /> : (b.text ?? b.label ?? (b.columns ?? []).join(" | "))}</li>)}</ol>{!!d.credits?.length && <p className="small sec">{d.credits.join(" · ")}</p>}</div>}
         <div className="row wrap"><Button kind="primary" busy={go.isPending} disabled={text.trim().length < 10} onClick={() => go.mutate()}>{t(d ? "Make another" : "Write a draft")}</Button>{d && <Button onClick={() => onUse(d)}>{t("Use this draft")}</Button>}<Button kind="quiet" onClick={onClose}>{t("Cancel")}</Button></div>
       </div>
     </Dialog>

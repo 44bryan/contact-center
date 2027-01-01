@@ -242,7 +242,9 @@ Design rules:
 - Structure: header, then a hero image, then a short opening paragraph, then the body in two or three small sections, then one clear button, then the footer.
 - Use {pictures} Use at most 3 image blocks, never two images in a row, and keep each section short. Use "columns" for two tips side by side and a divider between sections.
 - Every image "query" must be about the newsletter's own subject in the description (for a glaucoma screening day: "eye examination", "optician checking eyes"; for sunglasses: "sunglasses summer"). Never a generic picture. Use words a photo library understands, for example "optician eye test", "family smiling outdoors", "healthy eyes eating vegetables", "sunglasses summer". Never ask for surgery, injuries, children's faces, or sick people.
-- The newsletter uses these colours: {palette}. Match the mood of the colours in your wording (calm for blues and greens, energetic for orange, caring for rose, modern for violet). Do not write colour codes.
+- The newsletter uses these colours: {palette}. Match the mood of the colours in your wording (calm for blues and greens, energetic for orange, caring for rose, modern for violet). Do not write colour codes in the text.
+- Only if the description asks for particular colours, add "colours": {{"brand":"#RRGGBB","accent":"#RRGGBB","background":"#RRGGBB"}} to the object: brand is a deep colour that white text can be read on, accent a soft light colour, background a very light one.
+- When the description asks for particular objects, scenes or colours in the pictures (candles, fireworks, gold), every image "query" must name them.
 - You may use **bold**, lists starting with "- ", and the placeholders {{{{first_name}}}} and {{{{hospital}}}}. Leave every button url empty: staff add real links. Make the button label say what happens, such as "Book your screening".
 - Never invent facts: no dates, prices, doctor names, phone numbers or medical claims that the description does not give; write a short bracketed gap such as [date] instead.
 - Never include patient information."""
@@ -256,6 +258,29 @@ def ai_check_description(text: str) -> str:
     if _PERSONAL.search(text):
         return "The description looks like it contains a phone number or email address. Remove personal details: the description is sent to the AI provider."
     return ""
+
+
+_COLOUR_WORDS = re.compile(r"\b(colou?rs?|couleurs?|red|rouge|blue|bleue?|green|verte?|yellow|jaune|orange|purple|violet(te)?|pink|rose|gold(en)?|dor[ée]e?|silver|argent[ée]?|"
+                           r"black|noire?|white|blanc(he)?|brown|marron|gr[ae]y|gris|teal|turquoise|navy|maroon|bordeaux|beige|cream|cr[èe]me|amber|magenta|cyan)s?\b|#[0-9a-f]{6}", re.I)
+
+
+def asks_for_colours(description: str) -> bool:
+    return bool(_COLOUR_WORDS.search(description or ""))
+
+
+def readable_colours(raw) -> dict:
+    """Colours a model proposed, kept only when valid and nudged until text on them can be read."""
+    out = {}
+    for key, against, toward in (("brand", "#FFFFFF", 0), ("accent", DEFAULT_DESIGN["ink"], 255), ("background", DEFAULT_DESIGN["ink"], 255)):
+        value = str(raw.get(key, "")).strip() if isinstance(raw, dict) else ""
+        if not HEX.match(value):
+            continue
+        for _ in range(20):
+            if contrast(value, against) >= 4.5:
+                break
+            value = "#" + "".join(f"{round(int(value[i:i + 2], 16) * 0.85 + toward * 0.15):02X}" for i in (1, 3, 5))
+        out[key] = value.upper()
+    return out
 
 
 def ai_parse(raw: str) -> dict:
@@ -300,4 +325,5 @@ def ai_parse(raw: str) -> dict:
         raise ValueError("The AI did not return a usable design. Try again.")
     if not any(b["type"] == "footer" for b in blocks):
         blocks.append({"type": "footer", "text": ""})
-    return {"subject": str(data.get("subject", ""))[:300], "preheader": str(data.get("preheader", ""))[:200], "blocks": blocks}
+    colours = readable_colours(data.get("colours") or data.get("colors"))
+    return {"subject": str(data.get("subject", ""))[:300], "preheader": str(data.get("preheader", ""))[:200], "blocks": blocks, **({"design": colours} if colours else {})}

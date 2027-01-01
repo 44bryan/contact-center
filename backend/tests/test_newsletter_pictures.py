@@ -170,3 +170,12 @@ def test_a_search_with_no_result_tries_simpler_words_then_the_newsletter_topic(m
 def test_placeholders_in_the_subject_are_filled():
     from app.services import newsletter_studio as s
     assert s.fill_subject("Happy New Year {{first_name}} from {{hospital}}!", {"hospital": "MICEI"}, {"first_name": "Ann"}) == "Happy New Year Ann from MICEI!"
+
+
+def test_described_colours_are_used_and_kept_readable():
+    from app.services import newsletter_studio as s
+    got = s.ai_parse(json.dumps({"subject": "x", "colours": {"brand": "#FFD700", "accent": "#222222", "background": "nonsense"},
+                                 "blocks": [{"type": "header", "text": "x"}]}))["design"]
+    assert set(got) == {"brand", "accent"}
+    assert s.contrast(got["brand"], "#FFFFFF") >= 4.5 and s.contrast(got["accent"], s.DEFAULT_DESIGN["ink"]) >= 4.5
+    assert s.asks_for_colours("candles in warm gold") and s.asks_for_colours("des bougies dorées") and not s.asks_for_colours("a screening day with candles")

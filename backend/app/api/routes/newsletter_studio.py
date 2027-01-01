@@ -320,7 +320,7 @@ def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(
     available = pics.sources()
     mode = body.pictures if body.pictures in ("none", "samples") or available.get(body.pictures) else "samples"
     wording = {"none": "no image blocks.", "samples": "image blocks for the hero and one more picture; they are filled with built-in drawings.",
-               "stock": "image blocks with a photo-library query for the hero and one or two other sections.", "ai": "image blocks; each query is a short description of the picture to create."}[mode]
+               "stock": "image blocks with a photo-library query for the hero and one or two other sections.", "ai": "image blocks; each query is one full sentence describing the picture to create, with the objects and colours the description asks for."}[mode]
     hospital = get_settings().hospital_name
     system = studio.AI_SYSTEM.format(hospital=hospital, language="French" if body.language == "fr" else "English", pictures=wording, palette=_palette_words(body.design))
     ask = [ChatMessage(role="user", content=body.description.strip())]
@@ -336,7 +336,11 @@ def ai_draft(body: AIDraftIn, user: User = Depends(EDIT), db: Session = Depends(
         raise HTTPException(502, f"The AI provider did not answer: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(502, str(exc)) from exc
-    draft["blocks"], credits = _resolve_pictures(draft["blocks"], mode, " ".join(body.description.split()[:8]))
+    if not studio.asks_for_colours(body.description):
+        draft.pop("design", None)  # the colours picked in the studio stay unless the description asks for others
+    # an image model gets the whole description, so no detail is lost; a photo library only searches a few words
+    topic = body.description.strip() if mode == "ai" else " ".join(body.description.split()[:8])
+    draft["blocks"], credits = _resolve_pictures(draft["blocks"], mode, topic)
     site = get_settings().hospital_website
     for b in draft["blocks"]:
         if b["type"] == "button" and not b.get("url") and studio.safe_url(site):

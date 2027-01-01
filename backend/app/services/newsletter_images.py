@@ -158,7 +158,7 @@ STOCK_HOSTS = ("images.pexels.com",)
 PEXELS_URL = "https://api.pexels.com/v1/search"
 KEYWORDS = (("screen", "screening"), ("check", "checkup"), ("appoint", "checkup"), ("remind", "checkup"), ("sun", "sunglasses"), ("thank", "thanks"),
             ("feedback", "thanks"), ("eye", "eyecare"), ("vision", "eyecare"), ("glasses", "eyecare"), ("tip", "eyecare"))
-STYLE = "Soft, friendly, modern flat illustration for a hospital newsletter, wide format, calm colours, no text, no letters, no logos, no faces of real people, nothing graphic or medical-procedure related. Subject: "
+STYLE = "Soft, friendly, modern flat illustration for a hospital newsletter, wide format, calm colours unless others are described, no text, no letters, no logos, no faces of real people, nothing graphic or medical-procedure related. Subject: "
 
 
 def sources() -> dict:
@@ -219,7 +219,7 @@ def ai_picture(prompt: str) -> dict | None:
     if not (s.image_api_url and s.image_api_key and prompt.strip()):
         return None
     try:
-        body = {"prompt": STYLE + prompt.strip()[:300], "n": 1, "size": "1536x1024"}
+        body = {"prompt": STYLE + prompt.strip()[:1200], "n": 1, "size": "1536x1024"}
         if s.image_model:
             body["model"] = s.image_model
         r = httpx.post(s.image_api_url, json=body, headers={"Authorization": f"Bearer {s.image_api_key}"}, timeout=90)
